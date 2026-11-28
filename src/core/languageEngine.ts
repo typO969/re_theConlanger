@@ -2137,9 +2137,18 @@ export class WordGenerator {
       return this.generateWord(syllables, depth + 1);
     }
 
-    const joined = this.state.GeneratorOptions.hyphenateSyllables
-      ? pieces.map((s) => this.engine.orthography.render(s.join(''))).join('-').toLowerCase()
-      : this.engine.orthography.render(derived.finalSurface).toLowerCase();
+    const joined =
+      this.state.GeneratorOptions.hyphenateSyllables && derived.syllables.length > 0
+        ? derived.syllables
+            .map((syl, idx) => {
+              const sylPhones = [...syl.onset, ...syl.nucleus, ...syl.coda].join('');
+              const rendered = this.engine.orthography.render(sylPhones).toLowerCase();
+              return idx === derived.stressIndex && this.state.StressPattern !== 'None'
+                ? `ˈ${rendered}`
+                : rendered;
+            })
+            .join('-')
+        : this.engine.orthography.render(derived.finalSurface).toLowerCase();
 
     return joined;
   }
@@ -3778,6 +3787,24 @@ export function validateProject(state: LanguageProjectState): DiagnosticIssue[] 
         severity: 'warning',
         subsystem: 'Orthography',
         message: `IPA symbol "${p.symbol}" has no active orthography mapping rule.`,
+      });
+    }
+  }
+
+  const glyphKeys = new Set(Object.keys(state.WritingSystem.glyphs).map((k) => k.toLowerCase()));
+  if (glyphKeys.size > 0) {
+    const missingGraphemes = Array.from(
+      new Set(
+        state.OrthographyRules.filter((r) => r.Enabled && r.Grapheme.trim())
+          .map((r) => r.Grapheme.trim().toLowerCase())
+          .filter((g) => g.length <= 4 && !glyphKeys.has(g))
+      )
+    ).slice(0, 6);
+    if (missingGraphemes.length > 0) {
+      issues.push({
+        severity: 'warning',
+        subsystem: 'WritingSystem',
+        message: `Writing system lacks custom glyph(s) for grapheme(s): ${missingGraphemes.join(', ')} (fallback strokes used).`,
       });
     }
   }

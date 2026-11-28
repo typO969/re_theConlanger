@@ -25,6 +25,8 @@ public sealed class RenderedGlyphItem
     public double ExitY { get; init; }
 }
 
+public sealed record ParadigmMatrixRow(string FeatureCombo, string UnderlyingForm, string SurfaceForm, string Orthography, string Origin);
+
 public sealed class PipelineOptionItem(string id, string name, string description)
 {
     public string Id { get; } = id;
@@ -283,6 +285,9 @@ public sealed class MainViewModel : ViewModelBase
         ApplyLanguageWritingPresetCommand = new RelayCommand(ApplyLanguageWritingPreset);
         NextEngineSeedCommand = new RelayCommand(() => { WsEngineSeed++; RefreshWritingCanvas(); });
         AddGlyphCommand = new RelayCommand(AddCustomGlyph, () => !string.IsNullOrWhiteSpace(NewGlyphId));
+        AutoFillMissingGlyphsCommand = new RelayCommand(AutoFillMissingGlyphs);
+        UndoSelectedGlyphStrokeCommand = new RelayCommand(UndoSelectedGlyphStroke);
+        ClearSelectedGlyphPathCommand = new RelayCommand(ClearSelectedGlyphPath);
         AddFeaturicRuleCommand = new RelayCommand(AddFeaturicRule, () => !string.IsNullOrWhiteSpace(NewFeaturicName) && !string.IsNullOrWhiteSpace(NewFeaturicPath));
         RemoveFeaturicRuleCommand = new RelayCommand(p => RemoveFeaturicRule(p as FeaturicAssemblyRule));
 
@@ -400,6 +405,7 @@ public sealed class MainViewModel : ViewModelBase
     public ObservableCollection<DiachronicRuleSpec> DiachronicRulesCollection { get; } = new();
     public ObservableCollection<DiachronicCognateDiff> DiachronicCognateDiffs { get; } = new();
     public ObservableCollection<DiachronicAffixDiff> DiachronicAffixDiffs { get; } = new();
+    public ObservableCollection<ParadigmMatrixRow> InspectorParadigmRows { get; } = new();
 
     public IReadOnlyList<DiachronicPresetSpec> DiachronicPresets => _diachronicPresets;
     public string SelectedDiachronicPresetId { get => _selectedDiachronicPresetId; set => SetField(ref _selectedDiachronicPresetId, value); }
@@ -1033,6 +1039,9 @@ public sealed class MainViewModel : ViewModelBase
     public RelayCommand ApplyBoustrophedonPresetCommand { get; }
     public RelayCommand NextEngineSeedCommand { get; }
     public RelayCommand AddGlyphCommand { get; }
+    public RelayCommand AutoFillMissingGlyphsCommand { get; }
+    public RelayCommand UndoSelectedGlyphStrokeCommand { get; }
+    public RelayCommand ClearSelectedGlyphPathCommand { get; }
     public RelayCommand AddFeaturicRuleCommand { get; }
     public RelayCommand RemoveFeaturicRuleCommand { get; }
     public RelayCommand GenerateBatchCommand { get; }
@@ -1475,6 +1484,97 @@ public sealed class MainViewModel : ViewModelBase
         CommitAndRefresh($"Added glyph '{id}'");
     }
 
+    private void AutoFillMissingGlyphs()
+    {
+        int added = WritingSystemEngine.EnsureMissingGlyphs(_project);
+        SyncCollectionsFromProject();
+        CommitAndRefresh(added > 0
+            ? $"Auto-generated {added} missing glyph(s) for active phonology & orthography"
+            : "All active phonemes and graphemes already have glyph definitions");
+    }
+
+    private string GetActiveVariantPath() => SelectedGlyphVariant switch
+    {
+        "Initial" => SelectedGlyphInitialPath,
+        "Medial" => SelectedGlyphMedialPath,
+        "Final" => SelectedGlyphFinalPath,
+        _ => SelectedGlyphSvgPath
+    };
+
+    private void SetActiveVariantPath(string path)
+    {
+        switch (SelectedGlyphVariant)
+        {
+            case "Initial":
+                SelectedGlyphInitialPath = path;
+                break;
+            case "Medial":
+                SelectedGlyphMedialPath = path;
+                break;
+            case "Final":
+                SelectedGlyphFinalPath = path;
+                break;
+            default:
+                SelectedGlyphSvgPath = path;
+                break;
+        }
+    }
+
+    public void AppendGlyphStroke(string svgSubpath)
+    {
+        if (ActiveGlyph is null || string.IsNullOrWhiteSpace(svgSubpath)) return;
+        var current = GetActiveVariantPath().Trim();
+        var next = string.IsNullOrEmpty(current) ? svgSubpath.Trim() : $"{current} {svgSubpath.Trim()}";
+        SetActiveVariantPath(next);
+        StatusMessage = $"Added stroke to '{SelectedGlyphId}' ({SelectedGlyphVariant})";
+    }
+
+    private void UndoSelectedGlyphStroke()
+    {
+        if (ActiveGlyph is null) return;
+        var current = GetActiveVariantPath().Trim();
+        if (string.IsNullOrEmpty(current)) return;
+        int lastMove = current.LastIndexOf('M');
+        if (lastMove <= 0)
+        {
+            SetActiveVariantPath("");
+        }
+        else
+        {
+            SetActiveVariantPath(current[..lastMove].TrimEnd());
+        }
+        StatusMessage = $"Undid last stroke on '{SelectedGlyphId}'";
+    }
+
+    private void ClearSelectedGlyphPath()
+    {
+        if (ActiveGlyph is null) return;
+        SetActiveVariantPath("");
+        StatusMessage = $"Cleared {SelectedGlyphVariant} path on '{SelectedGlyphId}'";
+    }
+
+    public void SetSelectedGlyphAnchor(bool isEntering, double x, double y)
+    {
+        if (ActiveGlyph is null) return;
+        double cx = Math.Round(Math.Clamp(x, 0, 100), 1);
+        double cy = Math.Round(Math.Clamp(y, 0, 100), 1);
+        if (isEntering)
+        {
+            ActiveGlyph.EnteringAnchor = new AnchorPoint(cx, cy);
+            OnPropertyChanged(nameof(SelectedGlyphEnterX));
+            OnPropertyChanged(nameof(SelectedGlyphEnterY));
+        }
+        else
+        {
+            ActiveGlyph.ExitingAnchor = new AnchorPoint(cx, cy);
+            OnPropertyChanged(nameof(SelectedGlyphExitX));
+            OnPropertyChanged(nameof(SelectedGlyphExitY));
+        }
+        RefreshWritingCanvas();
+        RefreshOutputScriptPreview();
+        ScheduleAutosave();
+    }
+
     private void AddFeaturicRule()
     {
         if (string.IsNullOrWhiteSpace(NewFeaturicName) || string.IsNullOrWhiteSpace(NewFeaturicPath)) return;
@@ -1689,6 +1789,74 @@ public sealed class MainViewModel : ViewModelBase
             lines.Add($"[{afx.EffectiveAffixType}] {afx.Name} [{afx.FeatureName}={afx.FeatureValue}{condStr}]: {string.Join(" ", derivedForm.SurfacePhones)} -> {writtenForm}");
         }
         InspectorLexemeText = string.Join(Environment.NewLine, lines);
+
+        // Dynamic Full Inflectional Paradigm Matrix
+        var paradigmRows = new List<ParadigmMatrixRow>();
+        var seenCombos = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var activePosAffixes = _project.Affixes
+            .Where(a => a.Enabled && string.Equals(a.Pos, lex.Pos, StringComparison.OrdinalIgnoreCase)
+                && !string.IsNullOrWhiteSpace(a.FeatureName) && !string.IsNullOrWhiteSpace(a.FeatureValue))
+            .ToList();
+
+        var featureAxes = activePosAffixes
+            .GroupBy(a => a.FeatureName.Trim(), StringComparer.OrdinalIgnoreCase)
+            .Select(g => (Name: g.Key, Values: g.Select(x => x.FeatureValue.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).Take(4).ToList()))
+            .Take(3)
+            .ToList();
+
+        var featureSets = new List<List<Feat>> { new() };
+        foreach (var axis in featureAxes)
+        {
+            var expanded = new List<List<Feat>>();
+            foreach (var existingSet in featureSets)
+            {
+                expanded.Add(existingSet);
+                foreach (var val in axis.Values)
+                {
+                    if (expanded.Count >= 24) break;
+                    var clone = new List<Feat>(existingSet) { new Feat(axis.Name, val) };
+                    expanded.Add(clone);
+                }
+                if (expanded.Count >= 24) break;
+            }
+            featureSets = expanded;
+        }
+
+        void AddParadigmRow(string label, IReadOnlyList<Feat> feats)
+        {
+            if (!seenCombos.Add(label)) return;
+            var inflected = RealizeSingleWordDetailed(morph, lex.Lemma, lex.Pos, feats);
+            var derivedForm = PhonologyEngine.Derive(inflected.Phones, _project, pluginRules);
+            var ctx = new RealizedWordContext(derivedForm.SurfacePhones, lex.Lemma, lex.Pos, feats, lex.Spelling, inflected.IsIrregular);
+            var writtenForm = orth.RenderWords(new[] { ctx }, _project).Text;
+            paradigmRows.Add(new ParadigmMatrixRow(
+                label,
+                string.Join(" ", inflected.Phones),
+                string.Join(" ", derivedForm.SurfacePhones),
+                writtenForm,
+                inflected.IsIrregular ? "Irregular" : "Regular"));
+        }
+
+        foreach (var fs in featureSets.Take(24))
+        {
+            var label = fs.Count == 0 ? "Base / Citation" : string.Join(", ", fs.Select(f => $"{f.Name}={f.Value}"));
+            AddParadigmRow(label, fs);
+        }
+
+        if (lex.Irregulars is not null)
+        {
+            foreach (var kv in lex.Irregulars)
+            {
+                var eq = kv.Key.IndexOf('=');
+                if (eq > 0)
+                {
+                    var fn = kv.Key[..eq].Trim();
+                    var fv = kv.Key[(eq + 1)..].Trim();
+                    AddParadigmRow($"{fn}={fv}", new[] { new Feat(fn, fv) });
+                }
+            }
+        }
+        ReplaceCollection(InspectorParadigmRows, paradigmRows);
 
         var syntax = _engine.ResolveSyntax(_project);
         var tree = syntax.Generate(new SentenceSpec(_project.ClauseTemplate.ToString(), 6, new Dictionary<string, string> { ["Tense"] = "Past" }), _project, new Random(3));

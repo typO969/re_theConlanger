@@ -24,8 +24,23 @@
             <Button Content="Refresh Inspectors" Command="{Binding RefreshInspectorsCommand}" />
         </StackPanel>
 
-        <GroupBox Grid.Row="1" Grid.Column="0" Header="1. Lexeme Inflection &amp; Paradigm" Margin="0,0,8,0">
-            <TextBox Text="{Binding InspectorLexemeText, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="12.5" Background="#F8FAFC" BorderThickness="0" />
+        <GroupBox Grid.Row="1" Grid.Column="0" Header="1. Lexeme &amp; Full Inflectional Paradigm Matrix" Margin="0,0,8,0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="1*" />
+                    <RowDefinition Height="1.35*" />
+                </Grid.RowDefinitions>
+                <TextBox Grid.Row="0" Text="{Binding InspectorLexemeText, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="12" Background="#F8FAFC" BorderThickness="0" Margin="0,0,0,6" />
+                <DataGrid Grid.Row="1" ItemsSource="{Binding InspectorParadigmRows}" AutoGenerateColumns="False" IsReadOnly="True" FontSize="11.5">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Features" Binding="{Binding FeatureCombo}" Width="1.2*" />
+                        <DataGridTextColumn Header="UR" Binding="{Binding UnderlyingForm}" Width="0.9*" />
+                        <DataGridTextColumn Header="SR" Binding="{Binding SurfaceForm}" Width="0.9*" />
+                        <DataGridTextColumn Header="Orth" Binding="{Binding Orthography}" Width="0.9*" />
+                        <DataGridTextColumn Header="Origin" Binding="{Binding Origin}" Width="64" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Grid>
         </GroupBox>
 
         <GroupBox Grid.Row="1" Grid.Column="1" Header="2. Syntax Tree Hierarchy" Margin="0,0,8,0">

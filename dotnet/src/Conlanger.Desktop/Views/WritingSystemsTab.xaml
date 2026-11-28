@@ -169,22 +169,44 @@
             <TabItem Header="Glyph Matrix &amp; Anchors">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="8">
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                            <TextBlock Text="Select Glyph:" VerticalAlignment="Center" Margin="0,0,6,0" />
-                            <ComboBox ItemsSource="{Binding GlyphIds}" SelectedItem="{Binding SelectedGlyphId}" Width="90" Margin="0,0,12,0" />
-                            <TextBox Text="{Binding NewGlyphId, UpdateSourceTrigger=PropertyChanged}" Width="70" ToolTip="New Glyph Id" Margin="0,0,4,0" />
-                            <Button Content="+ New Glyph" Command="{Binding AddGlyphCommand}" />
-                        </StackPanel>
+                        <WrapPanel Orientation="Horizontal" Margin="0,0,0,8">
+                            <TextBlock Text="Select Glyph:" VerticalAlignment="Center" Margin="0,0,6,4" />
+                            <ComboBox ItemsSource="{Binding GlyphIds}" SelectedItem="{Binding SelectedGlyphId}" Width="84" Margin="0,0,10,4" />
+                            <TextBox Text="{Binding NewGlyphId, UpdateSourceTrigger=PropertyChanged}" Width="62" ToolTip="New Glyph Id" Margin="0,0,4,4" />
+                            <Button Content="+ New Glyph" Command="{Binding AddGlyphCommand}" Margin="0,0,4,4" />
+                            <Button Content="+ Auto-Fill Missing" Command="{Binding AutoFillMissingGlyphsCommand}" Margin="0,0,0,4" />
+                        </WrapPanel>
 
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                            <Border BorderBrush="#CBD5E1" BorderThickness="1" Background="#F8FAFC" Width="110" Height="110" Margin="0,0,10,0">
-                                <Canvas Width="100" Height="100" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                    <Path Data="{Binding SelectedGlyphPreviewGeometry}" Stroke="#0F172A" StrokeThickness="4.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
-                                </Canvas>
+                            <Border BorderBrush="#CBD5E1" BorderThickness="1" Background="#F8FAFC" Width="136" Height="136" Margin="0,0,12,0" ClipToBounds="True">
+                                <Viewbox Stretch="Uniform">
+                                    <Canvas x:Name="GlyphEditorCanvas"
+                                            Width="100" Height="100"
+                                            Background="Transparent"
+                                            Cursor="Cross"
+                                            MouseLeftButtonDown="OnGlyphCanvasMouseDown"
+                                            MouseMove="OnGlyphCanvasMouseMove"
+                                            MouseLeftButtonUp="OnGlyphCanvasMouseUp">
+                                        <Line X1="0" Y1="55" X2="100" Y2="55" Stroke="#E2E8F0" StrokeThickness="1" StrokeDashArray="2,2" IsHitTestVisible="False" />
+                                        <Line X1="50" Y1="0" X2="50" Y2="100" Stroke="#E2E8F0" StrokeThickness="1" StrokeDashArray="2,2" IsHitTestVisible="False" />
+                                        <Path Data="{Binding SelectedGlyphPreviewGeometry}" Stroke="#0F172A" StrokeThickness="4.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" IsHitTestVisible="False" />
+                                        <Polyline x:Name="LiveStrokePolyline" Stroke="#2563EB" StrokeThickness="4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" IsHitTestVisible="False" />
+                                        <Ellipse Canvas.Left="{Binding SelectedGlyphEnterX}" Canvas.Top="{Binding SelectedGlyphEnterY}" Width="8" Height="8" Fill="#10B981" Stroke="White" StrokeThickness="1.2" Margin="-4,-4,0,0" IsHitTestVisible="False" />
+                                        <Ellipse Canvas.Left="{Binding SelectedGlyphExitX}" Canvas.Top="{Binding SelectedGlyphExitY}" Width="8" Height="8" Fill="#F59E0B" Stroke="White" StrokeThickness="1.2" Margin="-4,-4,0,0" IsHitTestVisible="False" />
+                                    </Canvas>
+                                </Viewbox>
                             </Border>
                             <StackPanel VerticalAlignment="Top">
-                                <TextBlock Text="Preview Variant:" Foreground="#475569" Margin="0,0,0,4" />
-                                <ComboBox ItemsSource="{Binding GlyphVariantOptions}" SelectedItem="{Binding SelectedGlyphVariant}" Width="110" />
+                                <TextBlock Text="Preview / Edit Variant:" Foreground="#475569" Margin="0,0,0,3" />
+                                <ComboBox ItemsSource="{Binding GlyphVariantOptions}" SelectedItem="{Binding SelectedGlyphVariant}" Width="125" Margin="0,0,0,6" />
+                                <TextBlock Text="Visual Canvas Mode:" Foreground="#475569" FontSize="11" Margin="0,0,0,2" />
+                                <RadioButton x:Name="DrawModeStroke" Content="Draw Stroke" IsChecked="True" GroupName="GlyphDrawMode" FontSize="11" Margin="0,0,0,2" />
+                                <RadioButton x:Name="DrawModeEnter" Content="Move Enter (Green)" GroupName="GlyphDrawMode" FontSize="11" Foreground="#047857" Margin="0,0,0,2" />
+                                <RadioButton x:Name="DrawModeExit" Content="Move Exit (Amber)" GroupName="GlyphDrawMode" FontSize="11" Foreground="#B45309" Margin="0,0,0,6" />
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Content="Undo" Command="{Binding UndoSelectedGlyphStrokeCommand}" Padding="6,2" FontSize="11" Margin="0,0,4,0" />
+                                    <Button Content="Clear" Command="{Binding ClearSelectedGlyphPathCommand}" Padding="6,2" FontSize="11" />
+                                </StackPanel>
                             </StackPanel>
                         </StackPanel>
 

@@ -9,6 +9,7 @@ import { buildEngineFromState, TOP_10_LANGUAGE_PRESETS } from '../core/languageE
 import { RNG } from '../core/rng';
 import {
   createPresetWritingSystem,
+  ensureMissingGlyphs,
   exportShapedSvg,
   getWritingSystemSampleInput,
   runShapingGraph,
@@ -75,6 +76,10 @@ export const WritingSystemsTab: React.FC<WritingSystemsTabProps> = ({ state, onU
   const activeGlyph: GlyphDefinition | undefined = ws.glyphs[activeGlyphId];
 
   const [newGlyphId, setNewGlyphId] = useState('');
+  const [drawMode, setDrawMode] = useState<'stroke' | 'enter' | 'exit'>('stroke');
+  const [livePoints, setLivePoints] = useState<Array<{ x: number; y: number }>>([]);
+  const isDrawingRef = useRef(false);
+  const glyphSvgRef = useRef<SVGSVGElement>(null);
   const [newRuleName, setNewRuleName] = useState('Inter-word Dot');
   const [newRuleTarget, setNewRuleTarget] = useState('*');
   const [newRuleCtx, setNewRuleCtx] = useState<'any' | 'initial' | 'medial' | 'final'>('initial');
@@ -158,6 +163,97 @@ export const WritingSystemsTab: React.FC<WritingSystemsTabProps> = ({ state, onU
     );
     setSelectedGlyphId(id);
     setNewGlyphId('');
+  };
+
+  const autoFillMissingGlyphs = () => {
+    const res = ensureMissingGlyphs(ws, state.OrthographyRules, state.Phonemes);
+    updateWs(
+      () => res.config,
+      res.added > 0
+        ? `Auto-generated ${res.added} missing glyph(s)`
+        : 'All active phonemes & graphemes already have glyphs'
+    );
+  };
+
+  const getActiveVariantPath = (): string => {
+    if (!activeGlyph) return '';
+    if (previewVariant === 'initial') return activeGlyph.initialPath ?? '';
+    if (previewVariant === 'medial') return activeGlyph.medialPath ?? '';
+    if (previewVariant === 'final') return activeGlyph.finalPath ?? '';
+    return activeGlyph.svgPath;
+  };
+
+  const setActiveVariantPath = (path: string) => {
+    if (previewVariant === 'initial') updateGlyph({ initialPath: path.trim() || undefined });
+    else if (previewVariant === 'medial') updateGlyph({ medialPath: path.trim() || undefined });
+    else if (previewVariant === 'final') updateGlyph({ finalPath: path.trim() || undefined });
+    else updateGlyph({ svgPath: path });
+  };
+
+  const undoGlyphStroke = () => {
+    const cur = getActiveVariantPath().trim();
+    if (!cur) return;
+    const idx = cur.lastIndexOf('M');
+    setActiveVariantPath(idx <= 0 ? '' : cur.slice(0, idx).trimEnd());
+  };
+
+  const clearGlyphPath = () => setActiveVariantPath('');
+
+  const getSvgCoords = (e: React.PointerEvent<SVGSVGElement>) => {
+    const rect = glyphSvgRef.current?.getBoundingClientRect();
+    if (!rect || rect.width <= 0 || rect.height <= 0) return { x: 50, y: 50 };
+    const x = Math.round(Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100)) * 10) / 10;
+    const y = Math.round(Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100)) * 10) / 10;
+    return { x, y };
+  };
+
+  const onGlyphPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (!activeGlyph) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    isDrawingRef.current = true;
+    const pt = getSvgCoords(e);
+    if (drawMode === 'enter') {
+      updateGlyph({ enteringAnchor: pt });
+    } else if (drawMode === 'exit') {
+      updateGlyph({ exitingAnchor: pt });
+    } else {
+      setLivePoints([pt]);
+    }
+  };
+
+  const onGlyphPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (!isDrawingRef.current || !activeGlyph) return;
+    const pt = getSvgCoords(e);
+    if (drawMode === 'enter') {
+      updateGlyph({ enteringAnchor: pt });
+    } else if (drawMode === 'exit') {
+      updateGlyph({ exitingAnchor: pt });
+    } else {
+      setLivePoints((prev) => {
+        const last = prev[prev.length - 1];
+        if (last && (pt.x - last.x) ** 2 + (pt.y - last.y) ** 2 < 6.25) return prev;
+        return [...prev, pt];
+      });
+    }
+  };
+
+  const onGlyphPointerUp = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (!isDrawingRef.current) return;
+    isDrawingRef.current = false;
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {
+      // Ignore if pointer already released
+    }
+    if (drawMode === 'stroke' && livePoints.length > 0) {
+      const pts = livePoints.length === 1
+        ? [livePoints[0], { x: Math.min(100, livePoints[0].x + 0.5), y: livePoints[0].y }]
+        : livePoints;
+      const subpath = `M ${pts[0].x} ${pts[0].y} ` + pts.slice(1).map((p) => `L ${p.x} ${p.y}`).join(' ');
+      const cur = getActiveVariantPath().trim();
+      setActiveVariantPath(cur ? `${cur} ${subpath}` : subpath);
+    }
+    setLivePoints([]);
   };
 
   const addFeaturicRule = () => {
@@ -451,7 +547,7 @@ export const WritingSystemsTab: React.FC<WritingSystemsTabProps> = ({ state, onU
               </div>
             </div>
 
-            <div className="flex items-center gap-2 text-xs">
+            <div className="flex flex-wrap items-center gap-2 text-xs">
               <span className="font-medium text-slate-700">Select Glyph:</span>
               <select
                 value={activeGlyphId}
@@ -464,16 +560,29 @@ export const WritingSystemsTab: React.FC<WritingSystemsTabProps> = ({ state, onU
                   </option>
                 ))}
               </select>
+              <button
+                type="button"
+                onClick={autoFillMissingGlyphs}
+                className="px-2 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 rounded font-medium"
+              >
+                + Auto-Fill Missing
+              </button>
             </div>
 
             {activeGlyph && (
               <div className="space-y-2">
                 <div className="flex items-start gap-3">
-                  <div className="shrink-0 space-y-1">
+                  <div className="shrink-0 space-y-1.5">
                     <svg
+                      ref={glyphSvgRef}
                       viewBox="0 0 100 100"
-                      className="w-20 h-20 border border-slate-300 bg-slate-50 rounded"
+                      onPointerDown={onGlyphPointerDown}
+                      onPointerMove={onGlyphPointerMove}
+                      onPointerUp={onGlyphPointerUp}
+                      className="w-32 h-32 border border-slate-300 bg-slate-50 rounded cursor-crosshair touch-none select-none"
                     >
+                      <line x1="0" y1="55" x2="100" y2="55" stroke="#e2e8f0" strokeWidth="1" strokeDasharray="2 2" />
+                      <line x1="50" y1="0" x2="50" y2="100" stroke="#e2e8f0" strokeWidth="1" strokeDasharray="2 2" />
                       <path
                         d={
                           previewVariant === 'initial'
@@ -490,17 +599,31 @@ export const WritingSystemsTab: React.FC<WritingSystemsTabProps> = ({ state, onU
                         strokeLinecap="round"
                         strokeLinejoin="round"
                       />
+                      {livePoints.length > 0 && (
+                        <polyline
+                          points={livePoints.map((p) => `${p.x},${p.y}`).join(' ')}
+                          fill="none"
+                          stroke="#2563eb"
+                          strokeWidth="4"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      )}
                       <circle
                         cx={activeGlyph.enteringAnchor.x}
                         cy={activeGlyph.enteringAnchor.y}
-                        r="5"
+                        r="4.5"
                         fill="#16a34a"
+                        stroke="#ffffff"
+                        strokeWidth="1"
                       />
                       <circle
                         cx={activeGlyph.exitingAnchor.x}
                         cy={activeGlyph.exitingAnchor.y}
-                        r="5"
+                        r="4.5"
                         fill="#2563eb"
+                        stroke="#ffffff"
+                        strokeWidth="1"
                       />
                     </svg>
                     <div className="grid grid-cols-2 gap-0.5 text-[10px]">
@@ -518,6 +641,57 @@ export const WritingSystemsTab: React.FC<WritingSystemsTabProps> = ({ state, onU
                           {v}
                         </button>
                       ))}
+                    </div>
+                    <div className="grid grid-cols-3 gap-0.5 text-[10px]">
+                      <button
+                        type="button"
+                        onClick={() => setDrawMode('stroke')}
+                        className={`px-1 py-0.5 border rounded ${
+                          drawMode === 'stroke'
+                            ? 'bg-blue-700 text-white border-blue-700'
+                            : 'bg-slate-100 text-slate-700 border-slate-300'
+                        }`}
+                      >
+                        Draw
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDrawMode('enter')}
+                        className={`px-1 py-0.5 border rounded ${
+                          drawMode === 'enter'
+                            ? 'bg-emerald-700 text-white border-emerald-700'
+                            : 'bg-slate-100 text-emerald-700 border-slate-300'
+                        }`}
+                      >
+                        #in
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDrawMode('exit')}
+                        className={`px-1 py-0.5 border rounded ${
+                          drawMode === 'exit'
+                            ? 'bg-blue-700 text-white border-blue-700'
+                            : 'bg-slate-100 text-blue-700 border-slate-300'
+                        }`}
+                      >
+                        #out
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-2 gap-0.5 text-[10px]">
+                      <button
+                        type="button"
+                        onClick={undoGlyphStroke}
+                        className="px-1 py-0.5 border rounded bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-300"
+                      >
+                        Undo
+                      </button>
+                      <button
+                        type="button"
+                        onClick={clearGlyphPath}
+                        className="px-1 py-0.5 border rounded bg-slate-100 hover:bg-slate-200 text-rose-700 border-slate-300"
+                      >
+                        Clear
+                      </button>
                     </div>
                   </div>
 

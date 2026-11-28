@@ -656,7 +656,7 @@ public static class WritingSystemEngine
         return tokens;
     }
 
-    private static GlyphDefinition SynthesizeFallback(string id, FlowDirection flow)
+    public static GlyphDefinition SynthesizeFallback(string id, FlowDirection flow)
     {
         int hash = id.Aggregate(0, (acc, ch) => acc * 31 + ch);
         int h = Math.Abs(hash);
@@ -685,6 +685,40 @@ public static class WritingSystemEngine
             AdvanceWidth = 74,
             AdvanceHeight = 75
         };
+    }
+
+    public static int EnsureMissingGlyphs(LanguageProject project)
+    {
+        project.WritingSystem ??= CreateDefaultConfig();
+        project.WritingSystem.Glyphs ??= new(StringComparer.OrdinalIgnoreCase);
+
+        var candidates = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var mappedPhones = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var r in project.OrthographyRules.Where(r => r.Enabled))
+        {
+            if (!string.IsNullOrWhiteSpace(r.Phone))
+                mappedPhones.Add(r.Phone.Trim());
+            var g = r.Grapheme?.Trim();
+            if (!string.IsNullOrEmpty(g) && g.Length <= 4)
+                candidates.Add(g.ToLowerInvariant());
+        }
+        foreach (var p in project.Phonemes)
+        {
+            var sym = p.Symbol?.Trim();
+            if (!string.IsNullOrEmpty(sym) && !mappedPhones.Contains(sym))
+                candidates.Add(sym.ToLowerInvariant());
+        }
+
+        int added = 0;
+        foreach (var id in candidates)
+        {
+            if (!project.WritingSystem.Glyphs.ContainsKey(id))
+            {
+                project.WritingSystem.Glyphs[id] = SynthesizeFallback(id, project.WritingSystem.FlowDirection);
+                added++;
+            }
+        }
+        return added;
     }
 
     private static bool MatchesFeaturicRule(FeaturicAssemblyRule rule, IReadOnlyList<GraphemeToken> tokens, int idx)

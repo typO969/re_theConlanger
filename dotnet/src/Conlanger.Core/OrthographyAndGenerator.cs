@@ -309,9 +309,14 @@ public static class WordGenerator
             if (derived.PhonotacticIssues.Count > 0) continue;
 
             string word;
-            if (project.GeneratorOptions.HyphenateSyllables)
+            if (project.GeneratorOptions.HyphenateSyllables && derived.Syllables.Count > 0)
             {
-                word = string.Join("-", syllablePieces.Select(sp => orth.Render(new[] { sp }, project).Text)).ToLowerInvariant();
+                word = string.Join("-", derived.Syllables.Select((syl, idx) =>
+                {
+                    var sylPhones = syl.Onset.Concat(syl.Nucleus).Concat(syl.Coda).ToList();
+                    var rendered = orth.Render(new[] { sylPhones }, project).Text.ToLowerInvariant();
+                    return idx == derived.StressIndex && project.StressPattern != StressPattern.None ? $"ˈ{rendered}" : rendered;
+                }));
             }
             else
             {
@@ -616,6 +621,19 @@ public static class ProjectValidator
         {
             if (p.Symbol.Any(ch => ch < 0x20 || ch > 0x7E) && !mappedPhones.Contains(p.Symbol))
                 issues.Add(new(DiagnosticSeverity.Warning, "Orthography", $"IPA symbol '{p.Symbol}' has no active orthography mapping rule."));
+        }
+
+        if (project.WritingSystem?.Glyphs is { Count: > 0 } glyphs)
+        {
+            var missingGraphemes = project.OrthographyRules
+                .Where(r => r.Enabled && !string.IsNullOrWhiteSpace(r.Grapheme))
+                .Select(r => r.Grapheme.Trim().ToLowerInvariant())
+                .Where(g => g.Length <= 4 && !glyphs.ContainsKey(g))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Take(6)
+                .ToList();
+            if (missingGraphemes.Count > 0)
+                issues.Add(new(DiagnosticSeverity.Warning, "WritingSystem", $"Writing system lacks custom glyph(s) for grapheme(s): {string.Join(", ", missingGraphemes)} (fallback strokes used)."));
         }
 
         return issues;

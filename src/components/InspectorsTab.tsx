@@ -5,6 +5,7 @@ import {
   formatInterlinearGloss,
   formatSyntaxTree,
   Morphology,
+  SyntaxNode,
 } from '../core/languageEngine';
 import { RNG } from '../core/rng';
 
@@ -25,7 +26,7 @@ export const InspectorsTab: React.FC<InspectorsTabProps> = ({ state }) => {
     ? selectedLexeme
     : (lexemeIds[0] ?? 'person');
 
-  const { lexemeInspector, syntaxTreeInspector, phonologyTraceInspector } = useMemo(() => {
+  const { lexemeInspector, syntaxTreeInspector, phonologyTraceInspector, paradigmRows } = useMemo(() => {
     void refreshTick;
     const engine = buildEngineFromState(state);
     const lex = engine.morphology.lexicon.resolve(activeLexeme);
@@ -104,10 +105,101 @@ export const InspectorsTab: React.FC<InspectorsTabProps> = ({ state }) => {
       `Syllabified: ${syls}`,
     ].join('\n');
 
+    const paradigmRows: Array<{
+      featureCombo: string;
+      ur: string;
+      sr: string;
+      orthography: string;
+      origin: 'Irregular' | 'Regular';
+    }> = [];
+    const seenCombos = new Set<string>();
+    const activePosAffixes = state.Affixes.filter(
+      (a) =>
+        a.Enabled &&
+        a.Pos.toLowerCase() === lex.pos.toLowerCase() &&
+        a.FeatureName.trim() &&
+        a.FeatureValue.trim()
+    );
+
+    const axesMap = new Map<string, string[]>();
+    for (const afx of activePosAffixes) {
+      const name = afx.FeatureName.trim();
+      const val = afx.FeatureValue.trim();
+      const existing = axesMap.get(name) ?? [];
+      if (!existing.some((v) => v.toLowerCase() === val.toLowerCase()) && existing.length < 4) {
+        existing.push(val);
+        axesMap.set(name, existing);
+      }
+    }
+    const axes = Array.from(axesMap.entries()).slice(0, 3);
+    let featureSets: Array<Array<{ name: string; value: string }>> = [[]];
+    for (const [axisName, values] of axes) {
+      const expanded: Array<Array<{ name: string; value: string }>> = [];
+      for (const existingSet of featureSets) {
+        expanded.push(existingSet);
+        for (const val of values) {
+          if (expanded.length >= 24) break;
+          expanded.push([...existingSet, { name: axisName, value: val }]);
+        }
+        if (expanded.length >= 24) break;
+      }
+      featureSets = expanded;
+    }
+
+    const pushRow = (label: string, extraFeats: Array<{ name: string; value: string }>) => {
+      const key = label.toLowerCase();
+      if (seenCombos.has(key)) return;
+      seenCombos.add(key);
+      const bundle = new FeatBundle([...baseFeats, ...extraFeats]);
+      const detailed = engine.morphology.inflectNodeDetailed(
+        new SyntaxNode(lex.pos, lex.lemma, bundle)
+      );
+      const urForm = detailed.tokens.flatMap((t) => t.underlyingPhones).join(' ');
+      const derivedForm = engine.phonology.derive(detailed.tokens);
+      const srForm = derivedForm.surfacePhones.join(' ');
+      const isIrregular = detailed.isIrregular;
+      const orthRes = engine.orthography.renderWordsWithTokens([
+        {
+          surface: derivedForm.finalSurface,
+          lemma: lex.lemma,
+          pos: lex.pos,
+          features: bundle,
+          spelling: detailed.spelling,
+          isIrregular,
+        },
+      ]);
+      paradigmRows.push({
+        featureCombo: label,
+        ur: urForm,
+        sr: srForm || urForm,
+        orthography: orthRes.text,
+        origin: isIrregular ? 'Irregular' : 'Regular',
+      });
+    };
+
+    for (const fs of featureSets.slice(0, 24)) {
+      const label =
+        fs.length === 0
+          ? 'Base / Citation'
+          : fs.map((f) => `${f.name}=${f.value}`).join(', ');
+      pushRow(label, fs);
+    }
+    if (lex.irregulars) {
+      for (const k of Object.keys(lex.irregulars)) {
+        const eq = k.indexOf('=');
+        if (eq > 0) {
+          const fn = k.slice(0, eq).trim();
+          const fv = k.slice(eq + 1).trim();
+          pushRow(`${fn}=${fv}`, [{ name: fn, value: fv }]);
+        }
+      }
+    }
+
     return {
       lexemeInspector: lexText,
       syntaxTreeInspector: treeText,
       phonologyTraceInspector: traceText,
+      paradigmRows,
     };
   }, [state, activeLexeme, refreshTick]);
 
@@ -166,6 +258,46 @@ export const InspectorsTab: React.FC<InspectorsTabProps> = ({ state }) => {
             rows={14}
             className="w-full p-2.5 text-sm font-mono bg-white border border-slate-300 rounded"
           />
+        </div>
+      </div>
+
+      <div className="border border-slate-300 bg-white rounded p-3">
+        <div className="text-sm font-semibold text-slate-800 mb-2">
+          Auto-Generated Inflectional Paradigm Matrix ({activeLexeme})
+        </div>
+        <div className="overflow-x-auto max-h-64 overflow-y-auto">
+          <table className="w-full text-xs border-collapse">
+            <thead>
+              <tr className="bg-slate-100 text-left text-slate-700 border-b border-slate-300">
+                <th className="py-1.5 px-2">Feature Combination</th>
+                <th className="py-1.5 px-2">Underlying (UR)</th>
+                <th className="py-1.5 px-2">Surface (SR)</th>
+                <th className="py-1.5 px-2">Orthography</th>
+                <th className="py-1.5 px-2">Origin</th>
+              </tr>
+            </thead>
+            <tbody>
+              {paradigmRows.map((row) => (
+                <tr key={row.featureCombo} className="border-b border-slate-100 hover:bg-slate-50">
+                  <td className="py-1 px-2 font-mono text-slate-700">{row.featureCombo}</td>
+                  <td className="py-1 px-2 font-mono text-slate-600">{row.ur}</td>
+                  <td className="py-1 px-2 font-mono text-slate-900">{row.sr}</td>
+                  <td className="py-1 px-2 font-semibold text-slate-900">{row.orthography}</td>
+                  <td className="py-1 px-2">
+                    <span
+                      className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${
+                        row.origin === 'Irregular'
+                          ? 'bg-amber-100 text-amber-800'
+                          : 'bg-emerald-100 text-emerald-800'
+                      }`}
+                    >
+                      {row.origin}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </div>
     </div>

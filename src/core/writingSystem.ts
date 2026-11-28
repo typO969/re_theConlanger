@@ -764,7 +764,7 @@ export function createPresetWritingSystem(
   return base;
 }
 
-function synthesizeFallbackGlyph(id: string, flow: FlowDirection): GlyphDefinition {
+export function synthesizeFallbackGlyph(id: string, flow: FlowDirection): GlyphDefinition {
   let hash = 0;
   for (let i = 0; i < id.length; i++) {
     hash = (hash * 31 + id.charCodeAt(i)) | 0;
@@ -793,6 +793,43 @@ function synthesizeFallbackGlyph(id: string, flow: FlowDirection): GlyphDefiniti
     exitingAnchor: { x: 85, y: 55 },
     advanceWidth: 74,
     advanceHeight: 75,
+  };
+}
+
+export function ensureMissingGlyphs(
+  ws: WritingSystemConfig,
+  orthRules: Array<{ Phone: string; Grapheme: string; Enabled: boolean }>,
+  phonemes: Array<{ symbol: string }>
+): { config: WritingSystemConfig; added: number } {
+  const nextGlyphs = { ...ws.glyphs };
+  const existingLower = new Set(Object.keys(nextGlyphs).map((k) => k.toLowerCase()));
+  const mappedPhones = new Set<string>();
+  const candidates = new Set<string>();
+
+  for (const r of orthRules) {
+    if (!r.Enabled) continue;
+    if (r.Phone.trim()) mappedPhones.add(r.Phone.trim());
+    const g = r.Grapheme.trim().toLowerCase();
+    if (g && g.length <= 4) candidates.add(g);
+  }
+  for (const p of phonemes) {
+    const sym = p.symbol.trim();
+    if (sym && !mappedPhones.has(sym)) {
+      candidates.add(sym.toLowerCase());
+    }
+  }
+
+  let added = 0;
+  for (const id of candidates) {
+    if (!existingLower.has(id)) {
+      nextGlyphs[id] = synthesizeFallbackGlyph(id, ws.flowDirection);
+      existingLower.add(id);
+      added++;
+    }
+  }
+  return {
+    config: { ...ws, glyphs: nextGlyphs },
+    added,
   };
 }
 
