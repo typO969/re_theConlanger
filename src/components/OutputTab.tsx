@@ -1,12 +1,34 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { DiscourseResult, LanguageProjectState } from '../core/types';
-import { buildEngineFromState } from '../core/languageEngine';
+import { buildEngineFromState, TOP_10_LANGUAGE_PRESETS } from '../core/languageEngine';
 import { RNG } from '../core/rng';
 import { downloadTextFile } from '../core/download';
-import { exportShapedSvg, runShapingGraph, tokenizeRawInput } from '../core/writingSystem';
+import {
+  exportShapedSvg,
+  getWritingSystemSampleInput,
+  runShapingGraph,
+  tokenizeRawInput,
+} from '../core/writingSystem';
 
 interface OutputTabProps {
   state: LanguageProjectState;
+}
+
+function inferPresetIdFromOutputState(state: LanguageProjectState): string {
+  const matched = TOP_10_LANGUAGE_PRESETS.find((p) => p.name === state.Name);
+  if (matched) return matched.id;
+  const wsName = state.WritingSystem.name.toLowerCase();
+  if (wsName.includes('english')) return 'english';
+  if (wsName.includes('español') || wsName.includes('spanish')) return 'spanish';
+  if (wsName.includes('deutsch') || wsName.includes('german')) return 'german';
+  if (wsName.includes('普通话') || wsName.includes('sinographic') || wsName.includes('mandarin')) return 'mandarin';
+  if (wsName.includes('العربية') || wsName.includes('arabic')) return 'arabic';
+  if (wsName.includes('日本語') || wsName.includes('kana') || wsName.includes('japanese')) return 'japanese';
+  if (wsName.includes('türkçe') || wsName.includes('turkish')) return 'turkish';
+  if (wsName.includes('kiswahili') || wsName.includes('swahili')) return 'swahili';
+  if (wsName.includes('русский') || wsName.includes('cyrillic') || wsName.includes('russian')) return 'russian';
+  if (wsName.includes('indonesia') || wsName.includes('nusantara')) return 'indonesian';
+  return 'default';
 }
 
 export const OutputTab: React.FC<OutputTabProps> = ({ state }) => {
@@ -31,12 +53,27 @@ export const OutputTab: React.FC<OutputTabProps> = ({ state }) => {
   const [renderInScript, setRenderInScript] = useState(true);
   const [selectedSampleIdx, setSelectedSampleIdx] = useState(0);
 
+  const projectKey = `${state.Name}::${state.WritingSystem.name}`;
+  const prevProjectKeyRef = useRef(projectKey);
+  useEffect(() => {
+    if (prevProjectKeyRef.current !== projectKey) {
+      prevProjectKeyRef.current = projectKey;
+      setSamples([]);
+      setOutputText('');
+      setDiscourseResult(null);
+      setSelectedSampleIdx(0);
+    }
+  }, [projectKey]);
+
   const scriptPreviewText = useMemo(() => {
     if (samples.length > 0) {
       return samples[Math.min(selectedSampleIdx, samples.length - 1)] ?? samples[0];
     }
-    return discourseResult?.sentences[0]?.written ?? '';
-  }, [samples, selectedSampleIdx, discourseResult]);
+    if (discourseResult?.sentences[0]?.written) {
+      return discourseResult.sentences[0].written;
+    }
+    return getWritingSystemSampleInput(inferPresetIdFromOutputState(state));
+  }, [samples, selectedSampleIdx, discourseResult, state]);
 
   const shapedScript = useMemo(() => {
     if (!renderInScript || !scriptPreviewText.trim()) return null;

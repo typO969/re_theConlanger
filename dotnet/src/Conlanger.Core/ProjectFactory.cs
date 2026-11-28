@@ -1581,6 +1581,9 @@ public static class ProjectFactory
             project.Vowels = project.Phonemes.Where(p => p.Type == "V").Select(p => p.Symbol).ToList();
         }
 
+        project.WritingSystem ??= WritingSystemEngine.CreateDefaultConfig();
+        project.WritingSystem.Glyphs ??= new(StringComparer.OrdinalIgnoreCase);
+        project.WritingSystem.FeaturicRules ??= new();
         if (project.WritingSystem.Glyphs.Count == 0)
             project.WritingSystem = WritingSystemEngine.CreateDefaultConfig();
 

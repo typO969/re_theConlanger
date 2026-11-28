@@ -232,6 +232,9 @@ public sealed class FeaturicAssemblyRule
 
 public sealed class WritingSystemConfig
 {
+    private Dictionary<string, GlyphDefinition> _glyphs = new(StringComparer.OrdinalIgnoreCase);
+    private List<FeaturicAssemblyRule> _featuricRules = new();
+
     public string Name { get; set; } = "Agnostic Cursive Matrix";
     public FlowDirection FlowDirection { get; set; } = FlowDirection.RTL;
     public bool CursiveBonding { get; set; } = true;
@@ -240,8 +243,35 @@ public sealed class WritingSystemConfig
     public double LetterSpacing { get; set; } = 6;
     public double LineSpacing { get; set; } = 88;
     public double WrapLimit { get; set; } = 680;
-    public Dictionary<string, GlyphDefinition> Glyphs { get; set; } = new();
-    public List<FeaturicAssemblyRule> FeaturicRules { get; set; } = new();
+    public Dictionary<string, GlyphDefinition> Glyphs
+    {
+        get => _glyphs;
+        set
+        {
+            if (value is null)
+            {
+                _glyphs = new(StringComparer.OrdinalIgnoreCase);
+                return;
+            }
+            if (ReferenceEquals(value.Comparer, StringComparer.OrdinalIgnoreCase))
+            {
+                _glyphs = value;
+                return;
+            }
+            var normalized = new Dictionary<string, GlyphDefinition>(StringComparer.OrdinalIgnoreCase);
+            foreach (var kvp in value)
+            {
+                if (!string.IsNullOrEmpty(kvp.Key) && kvp.Value is not null)
+                    normalized[kvp.Key] = kvp.Value;
+            }
+            _glyphs = normalized;
+        }
+    }
+    public List<FeaturicAssemblyRule> FeaturicRules
+    {
+        get => _featuricRules;
+        set => _featuricRules = value ?? new();
+    }
 }
 
 public sealed class SyntaxConfig

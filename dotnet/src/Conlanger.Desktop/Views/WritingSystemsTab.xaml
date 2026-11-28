@@ -28,6 +28,9 @@
                     <TextBlock Text="Engine Seed:" VerticalAlignment="Center" Margin="0,0,4,0" />
                     <TextBox Text="{Binding WsEngineSeed, UpdateSourceTrigger=PropertyChanged}" Width="50" Margin="0,0,6,0" />
                     <Button Content="Sample Sentence" Command="{Binding NextEngineSeedCommand}" Margin="0,0,12,0" />
+                    <TextBlock Text="Script:" VerticalAlignment="Center" Margin="0,0,4,0" />
+                    <ComboBox Width="175" ItemsSource="{Binding Top10Presets}" SelectedValuePath="Id" DisplayMemberPath="Name" SelectedValue="{Binding SelectedWritingPresetId, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,4,0" VerticalAlignment="Center" />
+                    <Button Content="Apply Script" Command="{Binding ApplyLanguageWritingPresetCommand}" Margin="0,0,10,0" Background="#EFF6FF" Foreground="#1D4ED8" BorderBrush="#93C5FD" />
                     <Button Content="Preset: RTL Cursive" Command="{Binding ApplyRtlPresetCommand}" />
                     <Button Content="Preset: Vertical Spine" Command="{Binding ApplyVerticalPresetCommand}" />
                     <Button Content="Preset: Boustrophedon" Command="{Binding ApplyBoustrophedonPresetCommand}" />

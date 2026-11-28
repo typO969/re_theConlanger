@@ -280,6 +280,7 @@ public sealed class MainViewModel : ViewModelBase
         ApplyRtlPresetCommand = new RelayCommand(() => ApplyWritingPreset("rtl-western"));
         ApplyVerticalPresetCommand = new RelayCommand(() => ApplyWritingPreset("vertical-mongolian"));
         ApplyBoustrophedonPresetCommand = new RelayCommand(() => ApplyWritingPreset("boustrophedon"));
+        ApplyLanguageWritingPresetCommand = new RelayCommand(ApplyLanguageWritingPreset);
         NextEngineSeedCommand = new RelayCommand(() => { WsEngineSeed++; RefreshWritingCanvas(); });
         AddGlyphCommand = new RelayCommand(AddCustomGlyph, () => !string.IsNullOrWhiteSpace(NewGlyphId));
         AddFeaturicRuleCommand = new RelayCommand(AddFeaturicRule, () => !string.IsNullOrWhiteSpace(NewFeaturicName) && !string.IsNullOrWhiteSpace(NewFeaturicPath));
@@ -447,7 +448,14 @@ public sealed class MainViewModel : ViewModelBase
         get => _selectedTop10PresetId;
         set => SetField(ref _selectedTop10PresetId, string.IsNullOrWhiteSpace(value) ? "english" : value);
     }
+    private string _selectedWritingPresetId = "english";
+    public string SelectedWritingPresetId
+    {
+        get => _selectedWritingPresetId;
+        set => SetField(ref _selectedWritingPresetId, string.IsNullOrWhiteSpace(value) ? "english" : value);
+    }
     public ICommand LoadTop10PresetCommand { get; }
+    public RelayCommand ApplyLanguageWritingPresetCommand { get; }
 
     public Array WordOrders => Enum.GetValues(typeof(WordOrder));
     public Array ClauseTemplates => Enum.GetValues(typeof(ClauseTemplate));
@@ -753,20 +761,24 @@ public sealed class MainViewModel : ViewModelBase
         {
             var next = value ?? "";
             if (SetField(ref _selectedGlyphId, next))
-            {
-                OnPropertyChanged(nameof(SelectedGlyphSvgPath));
-                OnPropertyChanged(nameof(SelectedGlyphInitialPath));
-                OnPropertyChanged(nameof(SelectedGlyphMedialPath));
-                OnPropertyChanged(nameof(SelectedGlyphFinalPath));
-                OnPropertyChanged(nameof(SelectedGlyphPreviewGeometry));
-                OnPropertyChanged(nameof(SelectedGlyphEnterX));
-                OnPropertyChanged(nameof(SelectedGlyphEnterY));
-                OnPropertyChanged(nameof(SelectedGlyphExitX));
-                OnPropertyChanged(nameof(SelectedGlyphExitY));
-                OnPropertyChanged(nameof(SelectedGlyphAdvanceWidth));
-                OnPropertyChanged(nameof(SelectedGlyphAdvanceHeight));
-            }
+                RaiseSelectedGlyphPropertiesChanged();
         }
+    }
+
+    private void RaiseSelectedGlyphPropertiesChanged()
+    {
+        OnPropertyChanged(nameof(SelectedGlyphId));
+        OnPropertyChanged(nameof(SelectedGlyphSvgPath));
+        OnPropertyChanged(nameof(SelectedGlyphInitialPath));
+        OnPropertyChanged(nameof(SelectedGlyphMedialPath));
+        OnPropertyChanged(nameof(SelectedGlyphFinalPath));
+        OnPropertyChanged(nameof(SelectedGlyphPreviewGeometry));
+        OnPropertyChanged(nameof(SelectedGlyphEnterX));
+        OnPropertyChanged(nameof(SelectedGlyphEnterY));
+        OnPropertyChanged(nameof(SelectedGlyphExitX));
+        OnPropertyChanged(nameof(SelectedGlyphExitY));
+        OnPropertyChanged(nameof(SelectedGlyphAdvanceWidth));
+        OnPropertyChanged(nameof(SelectedGlyphAdvanceHeight));
     }
 
     public string SelectedGlyphVariant
@@ -1104,6 +1116,7 @@ public sealed class MainViewModel : ViewModelBase
             var nextGlyph = !string.IsNullOrEmpty(preferredGlyph) && _project.WritingSystem.Glyphs.ContainsKey(preferredGlyph)
                 ? preferredGlyph
                 : (GlyphIds.Count > 0 ? GlyphIds[0] : "");
+            _selectedGlyphId = "";
             SelectedGlyphId = nextGlyph;
             ReplaceCollection(FeaturicRules, _project.WritingSystem.FeaturicRules);
             RebuildPipelinePhonoItems();
@@ -1135,6 +1148,7 @@ public sealed class MainViewModel : ViewModelBase
         OnPropertyChanged(nameof(MaxClauseDepth));
         OnPropertyChanged(nameof(CustomSyntaxRulesText));
         OnPropertyChanged(nameof(SelectedCapitalization));
+        OnPropertyChanged(nameof(SelectedWritingPresetId));
         OnPropertyChanged(nameof(ActiveWritingSystemName));
         OnPropertyChanged(nameof(SelectedFlowDirection));
         OnPropertyChanged(nameof(CursiveBonding));
@@ -1142,25 +1156,43 @@ public sealed class MainViewModel : ViewModelBase
         OnPropertyChanged(nameof(GlyphScale));
         OnPropertyChanged(nameof(LetterSpacing));
         OnPropertyChanged(nameof(WrapLimit));
+        OnPropertyChanged(nameof(UseEngineLayer1));
+        OnPropertyChanged(nameof(UseSandboxLayer1));
+        OnPropertyChanged(nameof(ShapingInput));
+        OnPropertyChanged(nameof(Layer1SourceDisplay));
+        OnPropertyChanged(nameof(Layer1TokensSummary));
+        OnPropertyChanged(nameof(CanvasWidth));
+        OnPropertyChanged(nameof(CanvasHeight));
+        OnPropertyChanged(nameof(OutputScriptCanvasWidth));
+        OnPropertyChanged(nameof(OutputScriptCanvasHeight));
+        OnPropertyChanged(nameof(OutputScriptSource));
         OnPropertyChanged(nameof(HyphenateSyllables));
         OnPropertyChanged(nameof(AllowDuplicates));
         OnPropertyChanged(nameof(SelectedSyntaxGeneratorId));
         OnPropertyChanged(nameof(SelectedMorphologyRealizerId));
         OnPropertyChanged(nameof(SelectedOrthographyRendererId));
         OnPropertyChanged(nameof(SelectedInspectorLexeme));
+        RaiseSelectedGlyphPropertiesChanged();
     }
 
     public void RefreshDerivedViews()
     {
-        RunDerivationPreview();
-        RefreshMorphPreview();
-        RefreshSyntaxPreview();
-        RefreshOrthPreview();
-        RefreshWritingCanvas();
-        RefreshInspectors();
-        RefreshDiagnostics();
-        if (GeneratedSentences.Count == 0) GenerateBatchSentences();
-        else RefreshOutputScriptPreview();
+        try { RunDerivationPreview(); } catch { }
+        try { RefreshMorphPreview(); } catch { }
+        try { RefreshSyntaxPreview(); } catch { }
+        try { RefreshOrthPreview(); } catch { }
+        try { RefreshWritingCanvas(); } catch { }
+        try { RefreshInspectors(); } catch { }
+        try { RefreshDiagnostics(); } catch { }
+        try
+        {
+            if (GeneratedSentences.Count == 0) GenerateBatchSentences();
+            else RefreshOutputScriptPreview();
+        }
+        catch
+        {
+            try { RefreshOutputScriptPreview(); } catch { }
+        }
     }
 
     private void AddPhoneme(string kind)
@@ -1410,6 +1442,16 @@ public sealed class MainViewModel : ViewModelBase
         OnPropertyChanged(nameof(ShapingInput));
         SyncCollectionsFromProject();
         CommitAndRefresh($"Applied writing preset: {key}");
+    }
+
+    private void ApplyLanguageWritingPreset()
+    {
+        var presetId = string.IsNullOrWhiteSpace(SelectedWritingPresetId) ? "english" : SelectedWritingPresetId;
+        _project.WritingSystem = WritingSystemEngine.CreateForLanguage(presetId);
+        _shapingInput = WritingSystemEngine.GetSampleInput(presetId);
+        OnPropertyChanged(nameof(ShapingInput));
+        SyncCollectionsFromProject();
+        CommitAndRefresh($"Applied writing system: {_project.WritingSystem.Name}");
     }
 
     private void AddCustomGlyph()
@@ -1766,6 +1808,8 @@ public sealed class MainViewModel : ViewModelBase
 
     private void LoadEnglishPreset()
     {
+        SelectedTop10PresetId = "english";
+        SelectedWritingPresetId = "english";
         _shapingInput = WritingSystemEngine.GetSampleInput("english");
         OnPropertyChanged(nameof(ShapingInput));
         LoadProject(ProjectFactory.CreateEnglishPresetProject(), "general-american-english.clproj.json", "");
@@ -2013,11 +2057,31 @@ public sealed class MainViewModel : ViewModelBase
     {
         try
         {
-            var prj = ProjectFactory.CreatePresetProject(SelectedTop10PresetId);
-            _shapingInput = WritingSystemEngine.GetSampleInput(SelectedTop10PresetId);
+            var presetId = string.IsNullOrWhiteSpace(SelectedTop10PresetId) ? "english" : SelectedTop10PresetId;
+            var prj = ProjectFactory.CreatePresetProject(presetId);
+            SelectedWritingPresetId = presetId;
+            _shapingInput = WritingSystemEngine.GetSampleInput(presetId);
             OnPropertyChanged(nameof(ShapingInput));
+
+            var sampleLex = prj.Lexemes.FirstOrDefault(l => l.Pos == "N") ?? prj.Lexemes.FirstOrDefault();
+            var sampleRule = prj.Affixes.FirstOrDefault(a => a.Enabled);
+            _testWordUr = sampleLex?.UR ?? "k a t a";
+            _morphPreviewLemma = sampleLex?.Lemma ?? "person";
+            _morphPreviewPos = sampleLex?.Pos ?? "N";
+            _morphPreviewFeatName = sampleRule?.FeatureName ?? "Number";
+            _morphPreviewFeatVal = sampleRule?.FeatureValue ?? "Pl";
+            _orthPreviewInput = _shapingInput;
+            DiscourseParagraphText = "";
+            DiscourseEntitiesSummary = "";
+
             LoadProject(prj, "(unsaved)", "");
-            StatusMessage = $"Loaded preset: {prj.Name}";
+            OnPropertyChanged(nameof(TestWordUr));
+            OnPropertyChanged(nameof(MorphPreviewLemma));
+            OnPropertyChanged(nameof(MorphPreviewPos));
+            OnPropertyChanged(nameof(MorphPreviewFeatName));
+            OnPropertyChanged(nameof(MorphPreviewFeatVal));
+            OnPropertyChanged(nameof(OrthPreviewInput));
+            StatusMessage = $"Loaded preset: {prj.Name} ({_project.WritingSystem.Name})";
         }
         catch (Exception ex)
         {
