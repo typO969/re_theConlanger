@@ -8,6 +8,7 @@ import {
   SyntaxNode,
 } from '../core/languageEngine';
 import { RNG } from '../core/rng';
+import { speakIpaSequence } from '../core/audioPreview';
 
 interface InspectorsTabProps {
   state: LanguageProjectState;
@@ -72,6 +73,8 @@ export const InspectorsTab: React.FC<InspectorsTabProps> = ({ state }) => {
     const lexText = [
       `Lemma: ${lex.lemma}`,
       `POS: ${lex.pos}`,
+      `Gloss: ${lex.gloss ?? '(none)'}`,
+      `Etymology: ${lex.etymology ?? '(none)'}`,
       `Class: ${lex.lexClass ?? '(none)'}`,
       `UR: ${ur}`,
       `Spelling: ${lex.spelling ?? '(rule-driven)'}`,
@@ -226,6 +229,16 @@ export const InspectorsTab: React.FC<InspectorsTabProps> = ({ state }) => {
           className="px-3 py-1.5 text-sm bg-slate-200 hover:bg-slate-300 border border-slate-300 rounded"
         >
           Refresh Inspectors
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            const sr = lexemeInspector.match(/^SR\(Pres\):\s*(.+)$/m)?.[1] ?? '';
+            speakIpaSequence(sr, activeLexeme);
+          }}
+          className="px-3 py-1.5 text-sm bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-indigo-800 rounded"
+        >
+          🔊 Pronounce Lexeme
         </button>
       </div>
 

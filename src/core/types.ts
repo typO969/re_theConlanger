@@ -85,6 +85,8 @@ export interface Lexeme {
   lemma: string;
   pos: string;
   rootPhones: Record<string, string>;
+  gloss?: string;
+  etymology?: string;
   lexClass?: string;
   spelling?: string;
   irregulars?: Record<string, string>;
@@ -221,11 +223,47 @@ export interface LexemeState {
   Lemma: string;
   Pos: string;
   UR: string;
+  Gloss?: string;
+  Etymology?: string;
   LexClass?: string;
   Spelling?: string;
   Irregulars?: Record<string, string>;
   SemanticTags?: string[];
   ProtoUR?: string;
+}
+
+export type DerivationalMode = 'Compound' | 'Prefix' | 'Suffix';
+
+export interface DerivedLexemeResult {
+  entry: LexemeState;
+  phonotacticIssues: string[];
+  surfacePronunciation: string;
+  orthographicForm: string;
+}
+
+export interface PhraseComposerRequest {
+  subjectLemma?: string;
+  subjectDetLemma?: string;
+  subjectAdjLemma?: string;
+  verbLemma?: string;
+  objectLemma?: string;
+  objectDetLemma?: string;
+  objectAdjLemma?: string;
+  glossPrompt?: string;
+  tense?: 'Pres' | 'Past' | 'Fut';
+  mood?: SentenceMood;
+  voice?: 'Active' | 'Passive';
+  subjectNumber?: 'Sing' | 'Pl';
+  objectNumber?: 'Sing' | 'Pl';
+}
+
+export interface PhraseCompositionResult {
+  written: string;
+  surface: string;
+  issues: string[];
+  igt: string;
+  treeText: string;
+  resolvedSlotsSummary: string;
 }
 
 export interface AffixState {

@@ -425,5 +425,104 @@ public sealed class LanguageEngineTests
         Assert.Equal(3, discourse.Sentences.Count);
         Assert.NotEmpty(discourse.TrackedEntities);
     }
+
+    [Fact]
+    public void LexemeGlossAndEtymology_RoundTripsThroughJsonAndDerivations()
+    {
+        var project = ProjectFactory.CreateStarterProject();
+        project.Lexemes.Add(new LexemeEntry
+        {
+            Lemma = "sun",
+            Pos = "N",
+            UR = "s a r",
+            Gloss = "sun, daylight",
+            Etymology = "Inherited root *sāl"
+        });
+
+        var json = ProjectFactory.ToJson(project);
+        var reloaded = ProjectFactory.FromJson(json);
+        var sun = reloaded.Lexemes.First(l => l.Lemma == "sun");
+        Assert.Equal("sun, daylight", sun.Gloss);
+        Assert.Equal("Inherited root *sāl", sun.Etymology);
+
+        var compound = LexiconTools.CreateDerivedLexeme(
+            reloaded, DerivationalMode.Compound, "sun", "person", "sun_person", "N", "daylight guardian");
+        Assert.Equal("sun_person", compound.Entry.Lemma);
+        Assert.Equal("daylight guardian", compound.Entry.Gloss);
+        Assert.Contains("Compound: sun", compound.Entry.Etymology);
+        Assert.False(string.IsNullOrWhiteSpace(compound.OrthographicForm));
+
+        var prefixed = LexiconTools.CreateDerivedLexeme(
+            reloaded, DerivationalMode.Prefix, "person", "k a-", "unperson", "N", "stranger");
+        Assert.StartsWith("k a ", prefixed.Entry.UR);
+        Assert.Contains("Derived: k a- + person", prefixed.Entry.Etymology);
+
+        var suffixed = LexiconTools.CreateDerivedLexeme(
+            reloaded, DerivationalMode.Suffix, "sun", "-t i", "sunny", "ADJ", "bright");
+        Assert.EndsWith(" t i", suffixed.Entry.UR);
+        Assert.Contains("Derived: sun + -t i", suffixed.Entry.Etymology);
+    }
+
+    [Fact]
+    public void SwadeshStarterGenerator_PopulatesMissingCoreLexemesRespectingPhonotactics()
+    {
+        var project = ProjectFactory.CreateStarterProject();
+        project.Lexemes.Clear();
+
+        var seeded = LexiconTools.GenerateCoreSwadeshStarter(project, seed: 42);
+        Assert.True(seeded.AddedLexemes.Count >= 15);
+        Assert.Contains(project.Lexemes, l => l.Lemma == "water" && l.Pos == "N" && !string.IsNullOrWhiteSpace(l.Gloss));
+        Assert.Contains(project.Lexemes, l => l.Lemma == "eat" && l.Pos == "V");
+        Assert.Contains(project.Lexemes, l => l.Lemma == "I" && l.Pos == "PRON");
+
+        var secondPass = LexiconTools.GenerateCoreSwadeshStarter(project, seed: 42, overwriteExisting: false);
+        Assert.Empty(secondPass.AddedLexemes);
+        Assert.Equal(LexiconTools.CoreSwadeshSpecs.Count, secondPass.SkippedExistingCount);
+    }
+
+    [Fact]
+    public void PhraseComposer_RealizesSlotSelectionsAndGlossPrompt()
+    {
+        var eng = ProjectFactory.CreateEnglishPresetProject();
+        var engine = new LangEngine();
+
+        var slotRes = PhraseComposer.Compose(engine, eng, new PhraseComposerRequest(
+            SubjectLemma: "dog",
+            SubjectDetLemma: "the",
+            SubjectAdjLemma: "small",
+            VerbLemma: "see",
+            ObjectLemma: "cat",
+            ObjectDetLemma: "a",
+            Tense: "Past",
+            Mood: "YNQuestion",
+            SubjectNumber: "Sing",
+            ObjectNumber: "Pl"
+        ));
+        Assert.EndsWith("?", slotRes.Sentence.Written);
+        Assert.Contains("Gloss:", slotRes.InterlinearGloss);
+        Assert.Contains("dog", slotRes.ResolvedSlotsSummary);
+
+        var promptRes = PhraseComposer.Compose(engine, eng, new PhraseComposerRequest(
+            GlossPrompt: "past dog see cat?"
+        ));
+        Assert.EndsWith("?", promptRes.Sentence.Written);
+        Assert.Contains("Past", promptRes.ResolvedSlotsSummary);
+    }
+
+    [Fact]
+    public void SketchExporter_ProducesMarkdownAndHtmlWithEmbeddedScriptSvg()
+    {
+        var project = ProjectFactory.CreatePresetProject("arabic");
+        var md = SketchExporter.ExportMarkdown(project);
+        Assert.Contains("# Arabic", md);
+        Assert.Contains("## 2. Phonology", md);
+        Assert.Contains("## 6. Lexicon", md);
+
+        var html = SketchExporter.ExportPrintableHtml(project);
+        Assert.StartsWith("<!DOCTYPE html>", html);
+        Assert.Contains("<svg", html);
+        Assert.Contains("Etymology / Notes", html);
+    }
 }
+
 

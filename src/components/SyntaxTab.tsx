@@ -12,12 +12,14 @@ import {
 } from '../core/types';
 import {
   buildEngineFromState,
+  composePhrase,
   DEFAULT_SYNTAX_CONFIG,
   formatInterlinearGloss,
   formatSyntaxTree,
   normalizeSyntaxConfig,
 } from '../core/languageEngine';
 import { RNG } from '../core/rng';
+import { speakIpaSequence } from '../core/audioPreview';
 
 interface SyntaxTabProps {
   state: LanguageProjectState;
@@ -40,6 +42,74 @@ export const SyntaxTab: React.FC<SyntaxTabProps> = ({ state, onUpdate }) => {
   const [previewMood, setPreviewMood] = useState<SentenceMood>('Decl');
   const [previewVoice, setPreviewVoice] = useState<'Auto' | 'Active' | 'Passive'>('Auto');
   const [previewTense, setPreviewTense] = useState<'Pres' | 'Past' | 'Fut'>('Past');
+
+  const nominalLemmas = useMemo(
+    () => state.Lexemes.filter((l) => l.Pos === 'N' || l.Pos === 'PRON').map((l) => l.Lemma),
+    [state.Lexemes]
+  );
+  const detLemmas = useMemo(
+    () => state.Lexemes.filter((l) => l.Pos === 'DET').map((l) => l.Lemma),
+    [state.Lexemes]
+  );
+  const adjLemmas = useMemo(
+    () => state.Lexemes.filter((l) => l.Pos === 'ADJ').map((l) => l.Lemma),
+    [state.Lexemes]
+  );
+  const verbLemmas = useMemo(
+    () => state.Lexemes.filter((l) => l.Pos === 'V').map((l) => l.Lemma),
+    [state.Lexemes]
+  );
+
+  const [compPrompt, setCompPrompt] = useState('');
+  const [compSubj, setCompSubj] = useState('');
+  const [compSubjDet, setCompSubjDet] = useState('');
+  const [compSubjAdj, setCompSubjAdj] = useState('');
+  const [compSubjNum, setCompSubjNum] = useState<'Sing' | 'Pl'>('Sing');
+  const [compVerb, setCompVerb] = useState('');
+  const [compObj, setCompObj] = useState('');
+  const [compObjDet, setCompObjDet] = useState('');
+  const [compObjAdj, setCompObjAdj] = useState('');
+  const [compObjNum, setCompObjNum] = useState<'Sing' | 'Pl'>('Sing');
+  const [compTense, setCompTense] = useState<'Pres' | 'Past' | 'Fut'>('Pres');
+  const [compMood, setCompMood] = useState<SentenceMood>('Decl');
+  const [compVoice, setCompVoice] = useState<'Active' | 'Passive'>('Active');
+
+  const composedResult = useMemo(
+    () =>
+      composePhrase(state, {
+        glossPrompt: compPrompt.trim() || undefined,
+        subjectLemma: compSubj || nominalLemmas[0],
+        subjectDetLemma: compSubjDet || undefined,
+        subjectAdjLemma: compSubjAdj || undefined,
+        subjectNumber: compSubjNum,
+        verbLemma: compVerb || verbLemmas[0],
+        objectLemma: compObj || undefined,
+        objectDetLemma: compObjDet || undefined,
+        objectAdjLemma: compObjAdj || undefined,
+        objectNumber: compObjNum,
+        tense: compTense,
+        mood: compMood,
+        voice: compVoice,
+      }),
+    [
+      state,
+      compPrompt,
+      compSubj,
+      compSubjDet,
+      compSubjAdj,
+      compSubjNum,
+      compVerb,
+      compObj,
+      compObjDet,
+      compObjAdj,
+      compObjNum,
+      compTense,
+      compMood,
+      compVoice,
+      nominalLemmas,
+      verbLemmas,
+    ]
+  );
 
   const syntaxCfg = useMemo(() => normalizeSyntaxConfig(state.SyntaxConfig), [state.SyntaxConfig]);
 
@@ -405,6 +475,14 @@ export const SyntaxTab: React.FC<SyntaxTabProps> = ({ state, onUpdate }) => {
         >
           Sample New Seed (#{previewSeed})
         </button>
+        <button
+          type="button"
+          onClick={() => speakIpaSequence(surfacePreview, writtenPreview)}
+          disabled={!surfacePreview && !writtenPreview}
+          className="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-indigo-800 rounded whitespace-nowrap shrink-0 disabled:opacity-40"
+        >
+          🔊 Pronounce
+        </button>
       </div>
 
       {/* Rendered Output & Leipzig Interlinear Gloss */}
@@ -446,6 +524,120 @@ export const SyntaxTab: React.FC<SyntaxTabProps> = ({ state, onUpdate }) => {
           rows={10}
           className="w-full p-2.5 text-sm font-mono bg-white border border-slate-300 rounded"
         />
+      </div>
+
+      {/* Interactive Phrase / Gloss Composer */}
+      <div className="border border-slate-300 bg-white rounded p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold text-slate-900">Interactive Phrase / Gloss Composer</h3>
+          <span className="text-xs text-slate-500 font-mono">{composedResult.resolvedSlotsSummary}</span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <label className="flex items-center gap-1.5 flex-1 min-w-[240px]">
+            <span className="font-medium text-slate-700 whitespace-nowrap">Gloss Prompt:</span>
+            <input
+              type="text"
+              value={compPrompt}
+              onChange={(e) => setCompPrompt(e.target.value)}
+              placeholder="Optional phrase e.g. big dog see small person past"
+              className="w-full px-2.5 py-1.5 text-sm bg-slate-50 border border-slate-300 rounded"
+            />
+          </label>
+          <button
+            type="button"
+            onClick={() => speakIpaSequence(composedResult.surface, composedResult.written)}
+            className="px-3 py-1.5 text-xs font-medium bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-indigo-800 rounded"
+          >
+            🔊 Pronounce Phrase
+          </button>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span className="font-semibold text-slate-700">Subj:</span>
+          <select value={compSubj} onChange={(e) => setCompSubj(e.target.value)} className="px-2 py-1 bg-white border border-slate-300 rounded">
+            <option value="">{nominalLemmas[0] ?? 'person'} (default)</option>
+            {nominalLemmas.map((l) => (
+              <option key={`s-${l}`} value={l}>{l}</option>
+            ))}
+          </select>
+          <select value={compSubjNum} onChange={(e) => setCompSubjNum(e.target.value as 'Sing' | 'Pl')} className="px-2 py-1 bg-white border border-slate-300 rounded">
+            <option value="Sing">Sing</option>
+            <option value="Pl">Pl</option>
+          </select>
+          <select value={compSubjDet} onChange={(e) => setCompSubjDet(e.target.value)} className="px-2 py-1 bg-white border border-slate-300 rounded">
+            <option value="">(no DET)</option>
+            {detLemmas.map((l) => (
+              <option key={`sd-${l}`} value={l}>{l}</option>
+            ))}
+          </select>
+          <select value={compSubjAdj} onChange={(e) => setCompSubjAdj(e.target.value)} className="px-2 py-1 bg-white border border-slate-300 rounded">
+            <option value="">(no ADJ)</option>
+            {adjLemmas.map((l) => (
+              <option key={`sa-${l}`} value={l}>{l}</option>
+            ))}
+          </select>
+
+          <span className="font-semibold text-slate-700 ml-2">Verb:</span>
+          <select value={compVerb} onChange={(e) => setCompVerb(e.target.value)} className="px-2 py-1 bg-white border border-slate-300 rounded">
+            <option value="">{verbLemmas[0] ?? 'see'} (default)</option>
+            {verbLemmas.map((l) => (
+              <option key={`v-${l}`} value={l}>{l}</option>
+            ))}
+          </select>
+
+          <span className="font-semibold text-slate-700 ml-2">Obj:</span>
+          <select value={compObj} onChange={(e) => setCompObj(e.target.value)} className="px-2 py-1 bg-white border border-slate-300 rounded">
+            <option value="">(none / intransitive)</option>
+            {nominalLemmas.map((l) => (
+              <option key={`o-${l}`} value={l}>{l}</option>
+            ))}
+          </select>
+          <select value={compObjNum} onChange={(e) => setCompObjNum(e.target.value as 'Sing' | 'Pl')} className="px-2 py-1 bg-white border border-slate-300 rounded">
+            <option value="Sing">Sing</option>
+            <option value="Pl">Pl</option>
+          </select>
+          <select value={compObjDet} onChange={(e) => setCompObjDet(e.target.value)} className="px-2 py-1 bg-white border border-slate-300 rounded">
+            <option value="">(no DET)</option>
+            {detLemmas.map((l) => (
+              <option key={`od-${l}`} value={l}>{l}</option>
+            ))}
+          </select>
+          <select value={compObjAdj} onChange={(e) => setCompObjAdj(e.target.value)} className="px-2 py-1 bg-white border border-slate-300 rounded">
+            <option value="">(no ADJ)</option>
+            {adjLemmas.map((l) => (
+              <option key={`oa-${l}`} value={l}>{l}</option>
+            ))}
+          </select>
+
+          <select value={compTense} onChange={(e) => setCompTense(e.target.value as 'Pres' | 'Past' | 'Fut')} className="px-2 py-1 bg-white border border-slate-300 rounded ml-2">
+            {TENSE_OPTIONS.map((t) => (
+              <option key={`ct-${t}`} value={t}>{t}</option>
+            ))}
+          </select>
+          <select value={compMood} onChange={(e) => setCompMood(e.target.value as SentenceMood)} className="px-2 py-1 bg-white border border-slate-300 rounded">
+            {MOOD_OPTIONS.map((m) => (
+              <option key={`cm-${m}`} value={m}>{m}</option>
+            ))}
+          </select>
+          <select value={compVoice} onChange={(e) => setCompVoice(e.target.value as 'Active' | 'Passive')} className="px-2 py-1 bg-white border border-slate-300 rounded">
+            <option value="Active">Active</option>
+            <option value="Passive">Passive</option>
+          </select>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 pt-1">
+          <div className="p-2.5 bg-slate-50 border border-slate-200 rounded space-y-1">
+            <div className="text-base font-semibold text-slate-900">{composedResult.written || '(empty)'}</div>
+            <div className="text-xs font-mono text-slate-600">{composedResult.surface || '(empty)'}</div>
+          </div>
+          <textarea
+            readOnly
+            value={composedResult.igt}
+            rows={4}
+            className="w-full p-2 text-xs font-mono bg-slate-50 border border-slate-200 rounded whitespace-pre overflow-x-auto"
+          />
+        </div>
       </div>
     </div>
   );

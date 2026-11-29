@@ -5,6 +5,8 @@ import {
   CapitalizationMode,
   ClauseTemplate,
   DerivationStep,
+  DerivationalMode,
+  DerivedLexemeResult,
   DiachronicAffixDiff,
   DiachronicCognateDiff,
   DiachronicRule,
@@ -19,6 +21,7 @@ import {
   GraphemeToken,
   LanguageProjectState,
   Lexeme,
+  LexemeState,
   MorphemeToken,
   OrthographyException,
   OrthographyResult,
@@ -26,6 +29,8 @@ import {
   Phoneme,
   PhonologicalFeatures,
   PhonotacticsConfig,
+  PhraseComposerRequest,
+  PhraseCompositionResult,
   PipelineSelection,
   RealizedWordContext,
   RuleSpec,
@@ -5302,6 +5307,8 @@ export function buildEngineFromState(state: LanguageProjectState): LangEngine {
       lemma: l.Lemma,
       pos: l.Pos,
       rootPhones: { UR: l.UR },
+      gloss: l.Gloss,
+      etymology: l.Etymology,
       lexClass: l.LexClass,
       spelling: l.Spelling,
       irregulars: l.Irregulars,
@@ -5376,4 +5383,515 @@ export function formatSyntaxTree(node: SyntaxNode, depth = 0, parenthesesRole = 
 
   const lines = [indent + header, ...node.children.map((c) => formatSyntaxTree(c, depth + 1, parenthesesRole))];
   return lines.join('\n');
+}
+
+export const CORE_SWADESH_SPECS: ReadonlyArray<{
+  lemma: string;
+  pos: string;
+  gloss: string;
+  syllables: number;
+  semanticTags: string[];
+}> = [
+  { lemma: 'person', pos: 'N', gloss: 'person, human', syllables: 2, semanticTags: ['animate', 'human'] },
+  { lemma: 'water', pos: 'N', gloss: 'water', syllables: 2, semanticTags: ['inanimate', 'mass', 'liquid'] },
+  { lemma: 'fire', pos: 'N', gloss: 'fire', syllables: 2, semanticTags: ['inanimate', 'element'] },
+  { lemma: 'sun', pos: 'N', gloss: 'sun', syllables: 1, semanticTags: ['inanimate', 'celestial'] },
+  { lemma: 'moon', pos: 'N', gloss: 'moon', syllables: 1, semanticTags: ['inanimate', 'celestial'] },
+  { lemma: 'dog', pos: 'N', gloss: 'dog, hound', syllables: 2, semanticTags: ['animate', 'animal'] },
+  { lemma: 'tree', pos: 'N', gloss: 'tree, wood', syllables: 2, semanticTags: ['inanimate', 'plant'] },
+  { lemma: 'stone', pos: 'N', gloss: 'stone, rock', syllables: 2, semanticTags: ['inanimate'] },
+  { lemma: 'hand', pos: 'N', gloss: 'hand', syllables: 1, semanticTags: ['inanimate', 'body'] },
+  { lemma: 'eye', pos: 'N', gloss: 'eye', syllables: 1, semanticTags: ['inanimate', 'body'] },
+  { lemma: 'eat', pos: 'V', gloss: 'to eat', syllables: 2, semanticTags: ['subj:animate', 'obj:inanimate'] },
+  { lemma: 'drink', pos: 'V', gloss: 'to drink', syllables: 2, semanticTags: ['subj:animate', 'obj:liquid'] },
+  { lemma: 'see', pos: 'V', gloss: 'to see, look at', syllables: 2, semanticTags: ['subj:animate'] },
+  { lemma: 'go', pos: 'V', gloss: 'to go, walk', syllables: 1, semanticTags: ['subj:animate'] },
+  { lemma: 'come', pos: 'V', gloss: 'to come, arrive', syllables: 2, semanticTags: ['subj:animate'] },
+  { lemma: 'sleep', pos: 'V', gloss: 'to sleep', syllables: 2, semanticTags: ['subj:animate'] },
+  { lemma: 'big', pos: 'ADJ', gloss: 'big, large', syllables: 1, semanticTags: [] },
+  { lemma: 'small', pos: 'ADJ', gloss: 'small, little', syllables: 2, semanticTags: [] },
+  { lemma: 'good', pos: 'ADJ', gloss: 'good, well', syllables: 1, semanticTags: [] },
+  { lemma: 'I', pos: 'PRON', gloss: '1st person singular (I)', syllables: 1, semanticTags: ['pron:1sg', 'animate', 'human'] },
+  { lemma: 'you', pos: 'PRON', gloss: '2nd person singular (you)', syllables: 1, semanticTags: ['pron:2sg', 'animate', 'human'] },
+];
+
+export function createDerivedLexeme(
+  state: LanguageProjectState,
+  mode: DerivationalMode,
+  baseLemma1: string,
+  secondLemmaOrAffix: string,
+  newLemma: string,
+  newPos: string,
+  gloss?: string
+): DerivedLexemeResult {
+  const engine = buildEngineFromState(state);
+  const b1 = baseLemma1.trim();
+  const s2 = secondLemmaOrAffix.trim();
+  const base1 = state.Lexemes.find((l) => l.Lemma.toLowerCase() === b1.toLowerCase());
+  const phones1 = base1 ? Morphology.splitPhones(base1.UR) : Morphology.splitPhones(b1);
+
+  let combinedPhones: string[];
+  let etymology: string;
+  if (mode === 'Compound') {
+    const base2 = state.Lexemes.find((l) => l.Lemma.toLowerCase() === s2.toLowerCase());
+    const phones2 = base2 ? Morphology.splitPhones(base2.UR) : Morphology.splitPhones(s2);
+    combinedPhones = [...phones1, ...phones2];
+    etymology = `Compound: ${base1?.Lemma ?? b1} (${phones1.join('')}) + ${base2?.Lemma ?? s2} (${phones2.join('')})`;
+  } else if (mode === 'Prefix') {
+    const cleanAfx = s2.replace(/-+$/, '');
+    const afxPhones = Morphology.splitPhones(cleanAfx);
+    combinedPhones = [...afxPhones, ...phones1];
+    etymology = `Derived: ${cleanAfx}- + ${base1?.Lemma ?? b1} (${phones1.join('')})`;
+  } else {
+    const cleanAfx = s2.replace(/^-+/, '');
+    const afxPhones = Morphology.splitPhones(cleanAfx);
+    combinedPhones = [...phones1, ...afxPhones];
+    etymology = `Derived: ${base1?.Lemma ?? b1} (${phones1.join('')}) + -${cleanAfx}`;
+  }
+
+  const derived = engine.phonology.derive([
+    { morpheme: { id: 'DERIV', gloss: newLemma || b1, underlyingPhones: combinedPhones }, underlyingPhones: combinedPhones },
+  ]);
+  const surfacePron = derived.finalSurface.replace(/ˈ/g, '');
+  const orthForm = engine.orthography.render(derived.finalSurface);
+
+  const entry: LexemeState = {
+    Lemma: newLemma.trim() || `${b1}_${s2.replace(/-/g, '')}`,
+    Pos: newPos.trim() || base1?.Pos || 'N',
+    UR: combinedPhones.join(' '),
+    ...(gloss?.trim() ? { Gloss: gloss.trim() } : {}),
+    Etymology: etymology,
+    ...(base1?.LexClass ? { LexClass: base1.LexClass } : {}),
+    ...(base1?.SemanticTags?.length ? { SemanticTags: [...base1.SemanticTags] } : {}),
+  };
+
+  return {
+    entry,
+    phonotacticIssues: derived.phonotacticIssues,
+    surfacePronunciation: surfacePron,
+    orthographicForm: orthForm,
+  };
+}
+
+export function generateCoreSwadeshStarter(
+  state: LanguageProjectState,
+  seed = 42,
+  overwriteExisting = false
+): { lexemes: LexemeState[]; addedCount: number; skippedCount: number } {
+  const vowels = state.Phonemes.filter((p) => p.type === 'V');
+  const onsets = state.Phonemes.filter((p) => p.type === 'C' && p.allowOnset);
+  const codas = state.Phonemes.filter((p) => p.type === 'C' && p.allowCoda);
+  const allCons = state.Phonemes.filter((p) => p.type === 'C');
+  if (vowels.length === 0 || allCons.length === 0) {
+    return { lexemes: [...state.Lexemes], addedCount: 0, skippedCount: 0 };
+  }
+
+  const rng = new RNG(seed);
+  const engine = buildEngineFromState(state);
+  const templates =
+    state.SyllableTemplates.length > 0 ? state.SyllableTemplates : [{ pattern: 'CV', weight: 1 }];
+  const pickWeighted = <T extends { weight?: number }>(pool: T[]): T => {
+    const total = pool.reduce((acc, x) => acc + Math.max(1, x.weight ?? 1), 0);
+    let roll = rng.next(total);
+    for (const item of pool) {
+      roll -= Math.max(1, item.weight ?? 1);
+      if (roll < 0) return item;
+    }
+    return pool[pool.length - 1];
+  };
+
+  const nextLexemes = [...state.Lexemes];
+  const usedUrs = new Set(nextLexemes.map((l) => l.UR.toLowerCase()));
+  let addedCount = 0;
+  let skippedCount = 0;
+
+  for (const spec of CORE_SWADESH_SPECS) {
+    const idx = nextLexemes.findIndex((l) => l.Lemma.toLowerCase() === spec.lemma.toLowerCase());
+    if (idx >= 0 && !overwriteExisting) {
+      skippedCount++;
+      continue;
+    }
+
+    let chosenPhones: string[] | null = null;
+    for (let attempt = 0; attempt < 60; attempt++) {
+      const flat: string[] = [];
+      for (let s = 0; s < spec.syllables; s++) {
+        const tmpl = pickWeighted(templates);
+        let optional = false;
+        let seenVowel = false;
+        for (const rawCh of tmpl.pattern) {
+          if (rawCh === '(') {
+            optional = true;
+            continue;
+          }
+          if (rawCh === ')') {
+            optional = false;
+            continue;
+          }
+          if (optional && rng.nextDouble() < 0.5) continue;
+          const slot = rawCh.toUpperCase();
+          if (slot === 'V') {
+            seenVowel = true;
+            flat.push(pickWeighted(vowels).symbol);
+          } else if (slot === 'C') {
+            const pool = !seenVowel ? (onsets.length > 0 ? onsets : allCons) : (codas.length > 0 ? codas : allCons);
+            flat.push(pickWeighted(pool).symbol);
+          }
+        }
+      }
+      if (flat.length === 0) continue;
+      const derived = engine.phonology.derive([
+        { morpheme: { id: 'SW', gloss: spec.lemma, underlyingPhones: flat }, underlyingPhones: flat },
+      ]);
+      if (derived.phonotacticIssues.length > 0) continue;
+      const urStr = flat.join(' ');
+      if (!usedUrs.has(urStr.toLowerCase())) {
+        usedUrs.add(urStr.toLowerCase());
+        chosenPhones = flat;
+        break;
+      }
+    }
+
+    if (!chosenPhones) continue;
+    const urStr = chosenPhones.join(' ');
+    const derived = engine.phonology.derive([
+      { morpheme: { id: 'SW', gloss: spec.lemma, underlyingPhones: chosenPhones }, underlyingPhones: chosenPhones },
+    ]);
+    const spelling = engine.orthography.render(derived.finalSurface).toLowerCase();
+    const entry: LexemeState = {
+      Lemma: spec.lemma,
+      Pos: spec.pos,
+      UR: urStr,
+      Gloss: spec.gloss,
+      Etymology: 'Generated Swadesh core root',
+      ...(spelling ? { Spelling: spelling } : {}),
+      ...(spec.semanticTags.length > 0 ? { SemanticTags: [...spec.semanticTags] } : {}),
+    };
+
+    if (idx >= 0) {
+      nextLexemes[idx] = entry;
+    } else {
+      nextLexemes.push(entry);
+    }
+    addedCount++;
+  }
+
+  return { lexemes: nextLexemes, addedCount, skippedCount };
+}
+
+function findLexemeByPromptToken(lexemes: readonly LexemeState[], token: string): LexemeState | undefined {
+  const clean = token.trim().replace(/^[([{"']+|[.,?!;:\])}"']+$/g, '');
+  if (!clean) return undefined;
+  const low = clean.toLowerCase();
+  return (
+    lexemes.find((l) => l.Lemma.toLowerCase() === low) ??
+    lexemes.find((l) =>
+      (l.Gloss ?? '')
+        .split(/[,;/\s]+/)
+        .some((g) => g.toLowerCase() === low)
+    ) ??
+    lexemes.find((l) => (l.Gloss ?? '').toLowerCase().includes(low))
+  );
+}
+
+export function composePhrase(
+  state: LanguageProjectState,
+  request: PhraseComposerRequest
+): PhraseCompositionResult {
+  const engine = buildEngineFromState(state);
+  const cfg = normalizeSyntaxConfig(state.SyntaxConfig);
+
+  let req: PhraseComposerRequest = { ...request };
+  if (req.glossPrompt?.trim()) {
+    const raw = req.glossPrompt.trim();
+    if (raw.endsWith('?')) req.mood = 'YNQuestion';
+    else if (raw.endsWith('!')) req.mood = 'Imp';
+
+    const tokens = raw.split(/\s+/);
+    let subj: string | undefined;
+    let subjDet: string | undefined;
+    let subjAdj: string | undefined;
+    let verb: string | undefined;
+    let obj: string | undefined;
+    let objDet: string | undefined;
+    let objAdj: string | undefined;
+    let seenVerb = false;
+    let pendingDet: string | undefined;
+    let pendingAdj: string | undefined;
+    let subjNum = req.subjectNumber ?? 'Sing';
+    let objNum = req.objectNumber ?? 'Sing';
+
+    for (const rawTok of tokens) {
+      const tok = rawTok.replace(/^[([{"']+|[.,?!;:\])}"']+$/g, '');
+      if (!tok) continue;
+      const low = tok.toLowerCase();
+      if (low === 'past') {
+        req.tense = 'Past';
+        continue;
+      }
+      if (low === 'fut' || low === 'future' || low === 'will') {
+        req.tense = 'Fut';
+        continue;
+      }
+      if (low === 'pres') {
+        req.tense = 'Pres';
+        continue;
+      }
+      if (low === 'passive' || low === 'pass') {
+        req.voice = 'Passive';
+        continue;
+      }
+      if (low === 'pl' || low === 'plural') {
+        if (!seenVerb) subjNum = 'Pl';
+        else objNum = 'Pl';
+        continue;
+      }
+
+      const matched = findLexemeByPromptToken(state.Lexemes, tok);
+      if (!matched) {
+        if (!seenVerb && subj) verb = tok;
+        else if (!seenVerb) subj = tok;
+        else obj = tok;
+        continue;
+      }
+
+      const pos = matched.Pos.toUpperCase();
+      if (pos === 'DET') {
+        pendingDet = matched.Lemma;
+      } else if (pos === 'ADJ') {
+        pendingAdj = matched.Lemma;
+      } else if (pos === 'V' || pos === 'AUX') {
+        if (!verb) verb = matched.Lemma;
+        seenVerb = true;
+      } else if (pos === 'N' || pos === 'PRON') {
+        if (!seenVerb && !subj) {
+          subj = matched.Lemma;
+          subjDet = pendingDet;
+          subjAdj = pendingAdj;
+          pendingDet = undefined;
+          pendingAdj = undefined;
+        } else {
+          obj = matched.Lemma;
+          objDet = pendingDet;
+          objAdj = pendingAdj;
+          pendingDet = undefined;
+          pendingAdj = undefined;
+        }
+      }
+    }
+
+    req = {
+      ...req,
+      subjectLemma: subj ?? req.subjectLemma,
+      subjectDetLemma: subjDet ?? req.subjectDetLemma,
+      subjectAdjLemma: subjAdj ?? req.subjectAdjLemma,
+      verbLemma: verb ?? req.verbLemma,
+      objectLemma: obj ?? req.objectLemma,
+      objectDetLemma: objDet ?? req.objectDetLemma,
+      objectAdjLemma: objAdj ?? req.objectAdjLemma,
+      subjectNumber: subjNum,
+      objectNumber: objNum,
+    };
+  }
+
+  const mood: SentenceMood = req.mood ?? 'Decl';
+  const tense = req.tense ?? 'Pres';
+  const voice = req.voice ?? 'Active';
+  const isPassive = voice === 'Passive';
+  const subjNumber = req.subjectNumber ?? 'Sing';
+  const objNumber = req.objectNumber ?? 'Sing';
+
+  const verbLemma =
+    req.verbLemma?.trim() ||
+    state.Lexemes.find((l) => l.Pos.toUpperCase() === 'V')?.Lemma ||
+    'see';
+  const subjLemma =
+    req.subjectLemma?.trim() ||
+    state.Lexemes.find((l) => l.Pos.toUpperCase() === 'N' || l.Pos.toUpperCase() === 'PRON')?.Lemma ||
+    'person';
+  const objLemma = req.objectLemma?.trim() || undefined;
+  const hasObj = Boolean(objLemma) && !isPassive && state.ClauseTemplate !== 'Intransitive';
+  const cases = resolveAlignmentCases(cfg.alignment, hasObj);
+
+  const buildNp = (
+    role: string,
+    headLemma: string,
+    detLemma: string | undefined,
+    adjLemma: string | undefined,
+    number: 'Sing' | 'Pl',
+    gramCase: string
+  ): { node: SyntaxNode; person: string; headClass?: string } => {
+    const headLex = state.Lexemes.find((l) => l.Lemma.toLowerCase() === headLemma.toLowerCase());
+    const headPos = headLex?.Pos ?? 'N';
+    const headClass = headLex?.LexClass?.trim() || undefined;
+
+    let person = '3';
+    if (headPos.toUpperCase() === 'PRON') {
+      const low = headLemma.toLowerCase();
+      const hasTag = (tag: string) => headLex?.SemanticTags?.some((t) => t.toLowerCase() === tag) ?? false;
+      if (hasTag('pron:1sg') || hasTag('pron:1pl') || low === 'i' || low === 'we') person = '1';
+      else if (hasTag('pron:2sg') || hasTag('pron:2pl') || low === 'you') person = '2';
+    }
+
+    const feats: Feat[] = [
+      { name: 'Role', value: role },
+      { name: 'Person', value: person },
+      { name: 'Number', value: number },
+      { name: 'Case', value: gramCase },
+    ];
+    if (headClass) feats.push({ name: 'Class', value: headClass });
+    const headNode = new SyntaxNode(headPos, headLex?.Lemma ?? headLemma, new FeatBundle(feats));
+
+    if (headPos.toUpperCase() === 'PRON' || (!detLemma?.trim() && !adjLemma?.trim())) {
+      return { node: headNode, person, headClass };
+    }
+
+    const detNode = detLemma?.trim()
+      ? new SyntaxNode(
+          'DET',
+          detLemma.trim(),
+          new FeatBundle([
+            { name: 'Role', value: 'Det' },
+            { name: 'Number', value: number },
+            ...(headClass ? [{ name: 'Class', value: headClass }] : []),
+          ])
+        )
+      : null;
+
+    const adjNode = adjLemma?.trim()
+      ? new SyntaxNode(
+          'ADJ',
+          adjLemma.trim(),
+          new FeatBundle([
+            { name: 'Role', value: 'Mod' },
+            { name: 'Number', value: number },
+            ...(headClass ? [{ name: 'Class', value: headClass }] : []),
+          ])
+        )
+      : null;
+
+    const children: SyntaxNode[] = [];
+    if (detNode && cfg.determinerOrder === 'BeforeNoun') children.push(detNode);
+    if (adjNode && cfg.adjectiveOrder === 'BeforeNoun') children.push(adjNode);
+    children.push(headNode);
+    if (adjNode && cfg.adjectiveOrder === 'AfterNoun') children.push(adjNode);
+    if (detNode && cfg.determinerOrder === 'AfterNoun') children.push(detNode);
+
+    return {
+      node: new SyntaxNode('NP', `${role}NP`, new FeatBundle([{ name: 'Role', value: `${role}NP` }]), children),
+      person,
+      headClass,
+    };
+  };
+
+  const subjInfo = buildNp('Subj', subjLemma, req.subjectDetLemma, req.subjectAdjLemma, subjNumber, cases.subjCase);
+  const objInfo = hasObj && objLemma
+    ? buildNp('Obj', objLemma, req.objectDetLemma, req.objectAdjLemma, objNumber, cases.objCase)
+    : null;
+
+  const verbLex = state.Lexemes.find((l) => l.Lemma.toLowerCase() === verbLemma.toLowerCase());
+  const verbClass = verbLex?.LexClass?.trim() || undefined;
+  const vFeats: Feat[] = [{ name: 'Role', value: 'Head' }];
+  if (mood === 'Imp') {
+    vFeats.push({ name: 'Finiteness', value: 'Bare' }, { name: 'Person', value: '2' });
+  } else {
+    vFeats.push(
+      { name: 'Tense', value: tense },
+      { name: 'Person', value: subjInfo.person },
+      { name: 'Number', value: subjNumber },
+      { name: 'Agreement', value: formatAgrCode(subjInfo.person, subjNumber) }
+    );
+  }
+  if (isPassive) {
+    vFeats.push({ name: 'Voice', value: 'Passive' }, { name: 'Aspect', value: 'Part' });
+  }
+  if (verbClass) vFeats.push({ name: 'Class', value: verbClass });
+  if (subjInfo.headClass) vFeats.push({ name: 'SubjectClass', value: subjInfo.headClass });
+  if (cfg.polypersonalAgreement) {
+    vFeats.push({ name: 'SubjAgr', value: formatAgrCode(mood === 'Imp' ? '2' : subjInfo.person, subjNumber) });
+    if (objInfo) {
+      vFeats.push({ name: 'ObjAgr', value: formatAgrCode(objInfo.person, objNumber) });
+      if (objInfo.headClass) vFeats.push({ name: 'ObjectClass', value: objInfo.headClass });
+    }
+  }
+  const vNode = new SyntaxNode('V', verbLex?.Lemma ?? verbLemma, new FeatBundle(vFeats));
+
+  const roles: Record<string, SyntaxNode> = { V: vNode };
+  if (mood !== 'Imp' && !(cfg.proDrop && subjInfo.node.pos === 'PRON')) {
+    roles.S = subjInfo.node;
+  }
+  if (objInfo && !(cfg.proDrop && objInfo.node.pos === 'PRON')) {
+    roles.O = objInfo.node;
+  }
+
+  const orderMap: Record<WordOrder, string[]> = {
+    SVO: ['S', 'V', 'O'],
+    SOV: ['S', 'O', 'V'],
+    VSO: ['V', 'S', 'O'],
+    VOS: ['V', 'O', 'S'],
+    OVS: ['O', 'V', 'S'],
+    OSV: ['O', 'S', 'V'],
+  };
+  const effectiveOrder =
+    mood === 'YNQuestion' && cfg.questionStrategy === 'Inversion'
+      ? (state.WordOrder === 'VOS' || state.WordOrder === 'OVS' ? ['V', 'O', 'S'] : ['V', 'S', 'O'])
+      : orderMap[state.WordOrder];
+
+  const rootChildren: SyntaxNode[] = [];
+  for (const r of effectiveOrder) {
+    if (roles[r]) rootChildren.push(roles[r]);
+  }
+
+  if (mood === 'YNQuestion' && cfg.questionStrategy === 'Particle') {
+    const qPart = state.Lexemes.find((l) => l.Pos.toUpperCase() === 'Q' || l.Pos.toUpperCase() === 'PART');
+    if (qPart) {
+      const qLeaf = new SyntaxNode(qPart.Pos, qPart.Lemma, new FeatBundle([{ name: 'Role', value: 'QPart' }]));
+      if (state.WordOrder === 'VSO' || state.WordOrder === 'VOS') rootChildren.unshift(qLeaf);
+      else rootChildren.push(qLeaf);
+    }
+  }
+
+  const clauseFeats: Feat[] = [];
+  if (mood !== 'Decl') clauseFeats.push({ name: 'Mood', value: mood });
+  if (isPassive) clauseFeats.push({ name: 'Voice', value: 'Passive' });
+  if (cfg.alignment !== 'NomAcc') clauseFeats.push({ name: 'Alignment', value: cfg.alignment });
+
+  const tree = new SyntaxTree(
+    new SyntaxNode('CLAUSE', isPassive ? 'Passive' : objInfo ? 'Transitive' : 'Intransitive', new FeatBundle(clauseFeats), rootChildren)
+  );
+
+  const linearized = tree.linearize();
+  const wordInfos = linearized.map((node) => {
+    const { tokens, isIrregular, spelling } = engine.morphology.inflectNodeDetailed(node);
+    const derived = engine.phonology.derive(tokens);
+    return {
+      derived,
+      context: {
+        surface: derived.finalSurface,
+        lemma: node.lemmaId,
+        pos: node.pos,
+        features: node.features,
+        spelling,
+        isIrregular,
+      } satisfies RealizedWordContext,
+    };
+  });
+
+  const surface = wordInfos.map((w) => w.derived.finalSurface).join(' ');
+  const orthResult = engine.orthography.renderWordsWithTokens(wordInfos.map((w) => w.context));
+  let written = orthResult.text;
+  const isIpaWrapped = written.startsWith('/') && written.endsWith('/');
+  if (!isIpaWrapped && written.trim()) {
+    if (mood === 'YNQuestion' && !written.endsWith('?')) written += '?';
+    else if (mood === 'Imp' && !written.endsWith('!')) written += '!';
+  }
+
+  return {
+    written,
+    surface,
+    issues: wordInfos.flatMap((w) => w.derived.phonotacticIssues),
+    igt: formatInterlinearGloss(engine, tree),
+    treeText: formatSyntaxTree(tree.root, 0, false),
+    resolvedSlotsSummary: `Subj=${subjLemma} (${subjNumber}), Verb=${verbLemma} (${tense}/${mood}/${voice}), Obj=${objLemma ?? '(none)'}`,
+  };
 }

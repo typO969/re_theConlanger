@@ -1,0 +1,248 @@
+using System.Net;
+using System.Text;
+using Conlanger.SDK;
+
+namespace Conlanger.Core;
+
+public static class SketchExporter
+{
+    private static string EscMd(string? val) =>
+        string.IsNullOrWhiteSpace(val) ? "" : val.Replace("|", "\\|").Replace("\r", " ").Replace("\n", " ");
+
+    private static string EscHtml(string? val) =>
+        string.IsNullOrWhiteSpace(val) ? "" : WebUtility.HtmlEncode(val);
+
+    public static string ExportMarkdown(LanguageProject project, PipelineRegistry? registry = null)
+    {
+        var reg = registry ?? PipelineRegistry.CreateDefaultWithPlugins();
+        var engine = new LangEngine(reg);
+        var cfg = project.SyntaxConfig ?? new SyntaxConfig();
+        var sb = new StringBuilder();
+
+        sb.AppendLine($"# {project.Name} — Unified Grammar & Dictionary Sketch");
+        sb.AppendLine();
+        sb.AppendLine($"*Generated {DateTime.UtcNow:yyyy-MM-dd}*");
+        sb.AppendLine();
+
+        // 1. Typology & Overview
+        sb.AppendLine("## 1. Typological Profile & Pipeline");
+        sb.AppendLine();
+        sb.AppendLine($"- **Word Order:** {project.WordOrder}");
+        sb.AppendLine($"- **Default Clause Template:** {project.ClauseTemplate}");
+        sb.AppendLine($"- **Morphosyntactic Alignment:** {cfg.Alignment}");
+        sb.AppendLine($"- **Noun Phrase Modifiers:** Det {cfg.DeterminerOrder}, Adj {cfg.AdjectiveOrder}");
+        sb.AppendLine($"- **Adpositions / Questions:** {cfg.AdpositionType}, {cfg.QuestionStrategy}");
+        sb.AppendLine($"- **Pro-Drop / Polypersonal / Passive:** {(cfg.ProDrop ? "Yes" : "No")} / {(cfg.PolypersonalAgreement ? "Yes" : "No")} / {(cfg.AllowPassive ? "Yes" : "No")}");
+        sb.AppendLine($"- **Stress Pattern:** {project.StressPattern}");
+        sb.AppendLine($"- **Writing System:** {project.WritingSystem.Name} ({project.WritingSystem.FlowDirection}, {project.WritingSystem.Glyphs.Count} glyphs)");
+        sb.AppendLine();
+
+        // 2. Phonology & Phonotactics
+        sb.AppendLine("## 2. Phonology & Syllable Structure");
+        sb.AppendLine();
+        var cons = project.Phonemes.Where(p => p.Type == "C").Select(p => $"`{p.Symbol}`").ToList();
+        var vows = project.Phonemes.Where(p => p.Type == "V").Select(p => $"`{p.Symbol}`").ToList();
+        sb.AppendLine($"- **Consonants ({cons.Count}):** {(cons.Count > 0 ? string.Join(" ", cons) : "(none)")}");
+        sb.AppendLine($"- **Vowels ({vows.Count}):** {(vows.Count > 0 ? string.Join(" ", vows) : "(none)")}");
+        sb.AppendLine($"- **Syllable Templates:** {(project.SyllableTemplates.Count > 0 ? string.Join(", ", project.SyllableTemplates.Select(t => $"{t.Pattern} (w={t.Weight})")) : "CV")}");
+        sb.AppendLine($"- **Max Clusters:** Onset ≤ {project.Phonotactics.MaxOnsetCluster}, Coda ≤ {project.Phonotactics.MaxCodaCluster}");
+        if (project.Phonotactics.ForbiddenPatterns.Count > 0)
+            sb.AppendLine($"- **Forbidden Patterns:** {string.Join(", ", project.Phonotactics.ForbiddenPatterns.Select(p => $"`{p}`"))}");
+        sb.AppendLine();
+
+        var activePhonoRules = project.PhonologyRules.Where(r => r.Enabled).ToList();
+        if (activePhonoRules.Count > 0)
+        {
+            sb.AppendLine("### Active Phonological Rules");
+            sb.AppendLine();
+            sb.AppendLine("| Rule | Process | Context | Condition |");
+            sb.AppendLine("|---|---|---|---|");
+            foreach (var r in activePhonoRules)
+            {
+                var ctx = $"{(string.IsNullOrEmpty(r.PrevPhone) ? "#" : r.PrevPhone)} _ {(string.IsNullOrEmpty(r.NextPhone) ? "#" : r.NextPhone)}";
+                sb.AppendLine($"| {EscMd(r.Name)} | `{EscMd(r.Target)} -> {EscMd(r.Replacement)}` | `{EscMd(ctx)}` | `{EscMd(r.Condition)}` |");
+            }
+            sb.AppendLine();
+        }
+
+        // 3. Morphology
+        sb.AppendLine("## 3. Morphology & Inflectional Affixes");
+        sb.AppendLine();
+        var activeAffixes = project.Affixes.Where(a => a.Enabled).ToList();
+        if (activeAffixes.Count == 0)
+        {
+            sb.AppendLine("*Isolating / analytic morphology (no active affixes).*");
+            sb.AppendLine();
+        }
+        else
+        {
+            sb.AppendLine("| Name | POS | Type | Feature | Form / Pattern | Condition |");
+            sb.AppendLine("|---|---|---|---|---|---|");
+            foreach (var a in activeAffixes)
+            {
+                sb.AppendLine($"| {EscMd(a.Name)} | {EscMd(a.Pos)} | {a.EffectiveAffixType} | {EscMd(a.FeatureName)}={EscMd(a.FeatureValue)} | `{EscMd(a.Affix)}` | `{EscMd(a.Condition)}` |");
+            }
+            sb.AppendLine();
+        }
+
+        // 4. Orthography
+        sb.AppendLine("## 4. Orthography");
+        sb.AppendLine();
+        sb.AppendLine($"- **Capitalization Mode:** {project.Capitalization}");
+        var activeOrth = project.OrthographyRules.Where(r => r.Enabled).ToList();
+        if (activeOrth.Count > 0)
+        {
+            sb.AppendLine();
+            sb.AppendLine("| Phoneme | Grapheme | Left Context | Right Context |");
+            sb.AppendLine("|---|---|---|---|");
+            foreach (var o in activeOrth)
+                sb.AppendLine($"| `{EscMd(o.Phone)}` | `{EscMd(o.Grapheme)}` | `{EscMd(o.PrevContext)}` | `{EscMd(o.NextContext)}` |");
+        }
+        sb.AppendLine();
+
+        // 5. Sample Sentences
+        sb.AppendLine("## 5. Interlinear Sample Sentences");
+        sb.AppendLine();
+        for (int i = 1; i <= 3; i++)
+        {
+            var res = engine.GenerateSentence(project, seed: i * 17, approxWords: 5);
+            var igt = LangEngine.FormatInterlinearGloss(engine, res.Tree, project);
+            sb.AppendLine($"### Sample {i}: {res.Written}");
+            sb.AppendLine("```text");
+            sb.AppendLine(igt);
+            sb.AppendLine("```");
+            sb.AppendLine();
+        }
+
+        // 6. Lexicon / Dictionary
+        var morph = engine.ResolveMorphology(project);
+        var orth = engine.ResolveOrthography(project);
+        var pluginRules = engine.ResolvePluginRules(project);
+
+        sb.AppendLine($"## 6. Lexicon ({project.Lexemes.Count} Entries)");
+        sb.AppendLine();
+        sb.AppendLine("| Lemma | POS | Gloss | UR | Surface | Written | Etymology / Notes |");
+        sb.AppendLine("|---|---|---|---|---|---|---|");
+        foreach (var lex in project.Lexemes.OrderBy(l => l.Lemma, StringComparer.OrdinalIgnoreCase))
+        {
+            var urPhones = MorphologyEngine.SplitPhones(lex.UR);
+            var derived = PhonologyEngine.Derive(urPhones, project, pluginRules);
+            var ctx = new RealizedWordContext(derived.SurfacePhones, lex.Lemma, lex.Pos, Array.Empty<Feat>(), lex.Spelling, false);
+            var written = orth.RenderWords(new[] { ctx }, project).Text;
+            var notes = new List<string>();
+            if (!string.IsNullOrWhiteSpace(lex.Etymology)) notes.Add(lex.Etymology!);
+            if (!string.IsNullOrWhiteSpace(lex.ProtoUR)) notes.Add($"Proto: *{lex.ProtoUR}");
+            if (!string.IsNullOrWhiteSpace(lex.LexClass)) notes.Add($"Class: {lex.LexClass}");
+            if (lex.SemanticTags is { Count: > 0 }) notes.Add($"Tags: {string.Join(", ", lex.SemanticTags)}");
+
+            sb.AppendLine($"| {EscMd(lex.Lemma)} | {EscMd(lex.Pos)} | {EscMd(lex.Gloss)} | `/{EscMd(lex.UR)}/` | `[{EscMd(string.Join(" ", derived.SurfacePhones))}]` | **{EscMd(written)}** | {EscMd(string.Join("; ", notes))} |");
+        }
+
+        _ = morph;
+        return sb.ToString();
+    }
+
+    public static string ExportPrintableHtml(LanguageProject project, PipelineRegistry? registry = null)
+    {
+        var reg = registry ?? PipelineRegistry.CreateDefaultWithPlugins();
+        var engine = new LangEngine(reg);
+        var cfg = project.SyntaxConfig ?? new SyntaxConfig();
+        var pluginRules = engine.ResolvePluginRules(project);
+        var orth = engine.ResolveOrthography(project);
+
+        var sampleSentence = engine.GenerateSentence(project, seed: 7, approxWords: 5);
+        var tokens = WritingSystemEngine.TokenizeRawInput(sampleSentence.Written, project.WritingSystem.Glyphs.Keys);
+        var shaped = WritingSystemEngine.RunShapingGraph(tokens, project.WritingSystem);
+        var svg = WritingSystemEngine.ExportShapedSvg(shaped, project.WritingSystem);
+
+        var sb = new StringBuilder();
+        sb.AppendLine("<!DOCTYPE html>");
+        sb.AppendLine("<html lang=\"en\"><head><meta charset=\"utf-8\" />");
+        sb.AppendLine($"<title>{EscHtml(project.Name)} — Grammar &amp; Dictionary Sketch</title>");
+        sb.AppendLine("<style>");
+        sb.AppendLine("body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:960px;margin:32px auto;padding:0 20px;color:#0f172a;line-height:1.5}");
+        sb.AppendLine("h1{font-size:28px;border-bottom:2px solid #0f172a;padding-bottom:8px;margin-bottom:6px}");
+        sb.AppendLine("h2{font-size:18px;margin-top:28px;border-bottom:1px solid #cbd5e1;padding-bottom:4px;color:#1e293b}");
+        sb.AppendLine("table{width:100%;border-collapse:collapse;margin:10px 0 18px;font-size:13px}");
+        sb.AppendLine("th,td{border:1px solid #cbd5e1;padding:6px 8px;text-align:left;vertical-align:top}");
+        sb.AppendLine("th{background:#f1f5f9;font-weight:600}");
+        sb.AppendLine("code,pre{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;background:#f8fafc;border:1px solid #e2e8f0;border-radius:4px}");
+        sb.AppendLine("code{padding:1px 4px;font-size:12px} pre{padding:10px;overflow-x:auto;font-size:12px}");
+        sb.AppendLine(".grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin:10px 0}");
+        sb.AppendLine(".card{background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;padding:8px 12px;font-size:13px}");
+        sb.AppendLine(".svgbox{border:1px solid #cbd5e1;border-radius:6px;padding:12px;background:#fff;overflow-x:auto;margin:10px 0}");
+        sb.AppendLine("@media print{body{margin:12px;max-width:none}}");
+        sb.AppendLine("</style></head><body>");
+
+        sb.AppendLine($"<h1>{EscHtml(project.Name)} — Grammar &amp; Dictionary Sketch</h1>");
+        sb.AppendLine($"<p style=\"color:#475569;font-size:13px\">Generated {DateTime.UtcNow:yyyy-MM-dd} • Word Order: <strong>{project.WordOrder}</strong> • Alignment: <strong>{cfg.Alignment}</strong> • Script: <strong>{EscHtml(project.WritingSystem.Name)}</strong></p>");
+
+        sb.AppendLine("<h2>1. Typological Overview</h2><div class=\"grid\">");
+        sb.AppendLine($"<div class=\"card\"><strong>Clause &amp; Order</strong><br/>{project.WordOrder} ({project.ClauseTemplate})<br/>Adposition: {cfg.AdpositionType}<br/>Questions: {cfg.QuestionStrategy}</div>");
+        sb.AppendLine($"<div class=\"card\"><strong>NP Modifiers</strong><br/>Determiner: {cfg.DeterminerOrder}<br/>Adjective: {cfg.AdjectiveOrder}<br/>Stress: {project.StressPattern}</div>");
+        sb.AppendLine($"<div class=\"card\"><strong>Morphosyntax</strong><br/>Pro-Drop: {(cfg.ProDrop ? "Yes" : "No")}<br/>Polypersonal: {(cfg.PolypersonalAgreement ? "Yes" : "No")}<br/>Passive: {(cfg.AllowPassive ? "Yes" : "No")}</div>");
+        sb.AppendLine("</div>");
+
+        sb.AppendLine("<h2>2. Phonology &amp; Syllable Structure</h2>");
+        sb.AppendLine($"<p><strong>Consonants:</strong> {string.Join(" ", project.Phonemes.Where(p => p.Type == "C").Select(p => $"<code>{EscHtml(p.Symbol)}</code>"))}</p>");
+        sb.AppendLine($"<p><strong>Vowels:</strong> {string.Join(" ", project.Phonemes.Where(p => p.Type == "V").Select(p => $"<code>{EscHtml(p.Symbol)}</code>"))}</p>");
+        sb.AppendLine($"<p><strong>Syllable Templates:</strong> {string.Join(", ", project.SyllableTemplates.Select(t => $"{EscHtml(t.Pattern)} (w={t.Weight})"))}</p>");
+
+        var activeRules = project.PhonologyRules.Where(r => r.Enabled).ToList();
+        if (activeRules.Count > 0)
+        {
+            sb.AppendLine("<table><thead><tr><th>Rule</th><th>Process</th><th>Context</th><th>Condition</th></tr></thead><tbody>");
+            foreach (var r in activeRules)
+            {
+                var ctx = $"{(string.IsNullOrEmpty(r.PrevPhone) ? "#" : r.PrevPhone)} _ {(string.IsNullOrEmpty(r.NextPhone) ? "#" : r.NextPhone)}";
+                sb.AppendLine($"<tr><td>{EscHtml(r.Name)}</td><td><code>{EscHtml(r.Target)} → {EscHtml(r.Replacement)}</code></td><td><code>{EscHtml(ctx)}</code></td><td><code>{EscHtml(r.Condition)}</code></td></tr>");
+            }
+            sb.AppendLine("</tbody></table>");
+        }
+
+        sb.AppendLine("<h2>3. Morphology &amp; Affixes</h2>");
+        var activeAffixes = project.Affixes.Where(a => a.Enabled).ToList();
+        if (activeAffixes.Count > 0)
+        {
+            sb.AppendLine("<table><thead><tr><th>Name</th><th>POS</th><th>Kind</th><th>Feature</th><th>Pattern</th><th>Condition</th></tr></thead><tbody>");
+            foreach (var a in activeAffixes)
+            {
+                sb.AppendLine($"<tr><td>{EscHtml(a.Name)}</td><td>{EscHtml(a.Pos)}</td><td>{a.EffectiveAffixType}</td><td>{EscHtml(a.FeatureName)}={EscHtml(a.FeatureValue)}</td><td><code>{EscHtml(a.Affix)}</code></td><td><code>{EscHtml(a.Condition)}</code></td></tr>");
+            }
+            sb.AppendLine("</tbody></table>");
+        }
+        else
+        {
+            sb.AppendLine("<p><em>No active inflectional affixes.</em></p>");
+        }
+
+        sb.AppendLine("<h2>4. Writing System &amp; Interlinear Examples</h2>");
+        sb.AppendLine($"<p><strong>Sample Output:</strong> {EscHtml(sampleSentence.Written)}</p>");
+        sb.AppendLine($"<div class=\"svgbox\">{svg}</div>");
+        for (int i = 1; i <= 3; i++)
+        {
+            var res = engine.GenerateSentence(project, seed: i * 17, approxWords: 5);
+            var igt = LangEngine.FormatInterlinearGloss(engine, res.Tree, project);
+            sb.AppendLine($"<p><strong>Example {i}:</strong> {EscHtml(res.Written)}</p><pre>{EscHtml(igt)}</pre>");
+        }
+
+        sb.AppendLine($"<h2>5. Lexicon ({project.Lexemes.Count} Entries)</h2>");
+        sb.AppendLine("<table><thead><tr><th>Lemma</th><th>POS</th><th>Gloss</th><th>UR</th><th>Surface</th><th>Written</th><th>Etymology / Notes</th></tr></thead><tbody>");
+        foreach (var lex in project.Lexemes.OrderBy(l => l.Lemma, StringComparer.OrdinalIgnoreCase))
+        {
+            var urPhones = MorphologyEngine.SplitPhones(lex.UR);
+            var derived = PhonologyEngine.Derive(urPhones, project, pluginRules);
+            var ctx = new RealizedWordContext(derived.SurfacePhones, lex.Lemma, lex.Pos, Array.Empty<Feat>(), lex.Spelling, false);
+            var written = orth.RenderWords(new[] { ctx }, project).Text;
+            var notes = new List<string>();
+            if (!string.IsNullOrWhiteSpace(lex.Etymology)) notes.Add(lex.Etymology!);
+            if (!string.IsNullOrWhiteSpace(lex.ProtoUR)) notes.Add($"Proto: *{lex.ProtoUR}");
+            if (!string.IsNullOrWhiteSpace(lex.LexClass)) notes.Add($"Class: {lex.LexClass}");
+            if (lex.SemanticTags is { Count: > 0 }) notes.Add($"Tags: {string.Join(", ", lex.SemanticTags)}");
+
+            sb.AppendLine($"<tr><td>{EscHtml(lex.Lemma)}</td><td>{EscHtml(lex.Pos)}</td><td>{EscHtml(lex.Gloss)}</td><td><code>/{EscHtml(lex.UR)}/</code></td><td><code>[{EscHtml(string.Join(" ", derived.SurfacePhones))}]</code></td><td><strong>{EscHtml(written)}</strong></td><td>{EscHtml(string.Join("; ", notes))}</td></tr>");
+        }
+        sb.AppendLine("</tbody></table></body></html>");
+        return sb.ToString();
+    }
+}

@@ -88,9 +88,13 @@ export function importLexiconFromText(filename: string, content: string): Lexeme
       Lemma?: string;
       Pos?: string;
       UR?: string;
+      Gloss?: string;
+      Etymology?: string;
       LexClass?: string;
       Spelling?: string;
       Irregulars?: Record<string, string>;
+      SemanticTags?: string[];
+      ProtoUR?: string;
     }>;
     if (!Array.isArray(parsed)) return [];
     return parsed
@@ -99,24 +103,43 @@ export function importLexiconFromText(filename: string, content: string): Lexeme
         Lemma: r.Lemma!.trim(),
         Pos: r.Pos?.trim() || 'N',
         UR: (r.UR ?? '').trim(),
+        ...(r.Gloss?.trim() ? { Gloss: r.Gloss.trim() } : {}),
+        ...(r.Etymology?.trim() ? { Etymology: r.Etymology.trim() } : {}),
         ...(r.LexClass?.trim() ? { LexClass: r.LexClass.trim() } : {}),
         ...(r.Spelling?.trim() ? { Spelling: r.Spelling.trim() } : {}),
         ...(r.Irregulars && Object.keys(r.Irregulars).length > 0 ? { Irregulars: r.Irregulars } : {}),
+        ...(Array.isArray(r.SemanticTags) && r.SemanticTags.length > 0 ? { SemanticTags: r.SemanticTags } : {}),
+        ...(r.ProtoUR?.trim() ? { ProtoUR: r.ProtoUR.trim() } : {}),
       }));
   }
 
   const rawLines = content.split(/\r?\n/).filter((l) => l.trim().length > 0);
   if (rawLines.length <= 1) return [];
   const headers = parseCsvRow(rawLines[0]).map((h) => h.trim().toLowerCase());
-  const classCol = headers.indexOf('lexclass');
+  const colIdx = (name: string, fallback = -1) => {
+    const i = headers.indexOf(name);
+    return i >= 0 ? i : fallback;
+  };
+  const hasGloss = headers.includes('gloss');
+  const glossCol = colIdx('gloss');
+  const etymCol = colIdx('etymology');
+  const spellingCol = colIdx('spelling', hasGloss ? 5 : 3);
+  const irregCol = colIdx('irregulars', hasGloss ? 6 : 4);
+  const classCol = colIdx('lexclass', hasGloss ? 7 : 5);
+  const tagsCol = colIdx('semantictags');
+  const protoCol = colIdx('protour');
+
   const lines = rawLines.slice(1);
   return lines
     .map((line) => parseCsvRow(line))
     .filter((parts) => parts.length >= 3 && parts[0].trim().length > 0)
     .map((parts) => {
-      const spelling = parts[3]?.trim();
+      const read = (idx: number) => (idx >= 0 && idx < parts.length ? parts[idx]?.trim() : '') || '';
+      const gloss = read(glossCol);
+      const etymology = read(etymCol);
+      const spelling = read(spellingCol);
       let irregulars: Record<string, string> | undefined;
-      const rawIrreg = (parts[4] ?? '').trim();
+      const rawIrreg = read(irregCol);
       if (rawIrreg) {
         try {
           const parsed = JSON.parse(rawIrreg);
@@ -125,36 +148,66 @@ export function importLexiconFromText(filename: string, content: string): Lexeme
           // ignore malformed optional irregular column
         }
       }
-      const lexClass = (classCol >= 0 ? parts[classCol] : parts[5])?.trim();
+      const lexClass = read(classCol);
+      const rawTags = read(tagsCol);
+      const semanticTags = rawTags ? rawTags.split(',').map((s) => s.trim()).filter(Boolean) : [];
+      const protoUr = read(protoCol);
       return {
         Lemma: parts[0].trim(),
         Pos: parts[1].trim() || 'N',
         UR: parts[2].trim(),
+        ...(gloss ? { Gloss: gloss } : {}),
+        ...(etymology ? { Etymology: etymology } : {}),
         ...(lexClass ? { LexClass: lexClass } : {}),
         ...(spelling ? { Spelling: spelling } : {}),
         ...(irregulars && Object.keys(irregulars).length > 0 ? { Irregulars: irregulars } : {}),
+        ...(semanticTags.length > 0 ? { SemanticTags: semanticTags } : {}),
+        ...(protoUr ? { ProtoUR: protoUr } : {}),
       };
     });
+}
+
+function escapeCsvCell(val: string | undefined): string {
+  const s = val ?? '';
+  if (s.includes(',') || s.includes('"') || s.includes('\n')) {
+    return `"${s.replace(/"/g, '""')}"`;
+  }
+  return s;
 }
 
 export function exportLexiconToCsv(lexemes: readonly LexemeState[]): string {
   const hasExtended = lexemes.some(
     (l) =>
+      Boolean(l.Gloss) ||
+      Boolean(l.Etymology) ||
       Boolean(l.Spelling) ||
       Boolean(l.LexClass) ||
+      Boolean(l.ProtoUR) ||
+      (l.SemanticTags && l.SemanticTags.length > 0) ||
       (l.Irregulars && Object.keys(l.Irregulars).length > 0)
   );
   if (!hasExtended) {
-    const lines = ['Lemma,Pos,UR', ...lexemes.map((l) => `${l.Lemma},${l.Pos},${l.UR}`)];
+    const lines = ['Lemma,Pos,UR', ...lexemes.map((l) => `${escapeCsvCell(l.Lemma)},${escapeCsvCell(l.Pos)},${escapeCsvCell(l.UR)}`)];
     return lines.join('\n');
   }
   const lines = [
-    'Lemma,Pos,UR,Spelling,Irregulars,LexClass',
+    'Lemma,Pos,UR,Gloss,Etymology,Spelling,Irregulars,LexClass,SemanticTags,ProtoUR',
     ...lexemes.map((l) => {
       const irreg = l.Irregulars && Object.keys(l.Irregulars).length > 0
-        ? `"${JSON.stringify(l.Irregulars).replace(/"/g, '""')}"`
+        ? JSON.stringify(l.Irregulars)
         : '';
-      return `${l.Lemma},${l.Pos},${l.UR},${l.Spelling ?? ''},${irreg},${l.LexClass ?? ''}`;
+      return [
+        escapeCsvCell(l.Lemma),
+        escapeCsvCell(l.Pos),
+        escapeCsvCell(l.UR),
+        escapeCsvCell(l.Gloss),
+        escapeCsvCell(l.Etymology),
+        escapeCsvCell(l.Spelling),
+        escapeCsvCell(irreg),
+        escapeCsvCell(l.LexClass),
+        escapeCsvCell(l.SemanticTags?.join(', ')),
+        escapeCsvCell(l.ProtoUR),
+      ].join(',');
     }),
   ];
   return lines.join('\n');

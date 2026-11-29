@@ -52,6 +52,7 @@
                     <TextBlock Text="Voice:" VerticalAlignment="Center" Margin="0,0,4,4" />
                     <ComboBox ItemsSource="{Binding SyntaxVoiceOptions}" SelectedItem="{Binding OutputVoiceFilter}" Width="86" Margin="0,0,10,4" />
                     <Button Content="Generate Corpus" Command="{Binding GenerateBatchCommand}" Background="#0F172A" Foreground="White" Margin="0,0,6,4" />
+                    <Button Content="Pronounce" Command="{Binding PronounceCorpusCommand}" Margin="0,0,6,4" />
                     <Button Content="Export TXT..." Click="OnExportTxtClick" Margin="0,0,6,4" />
                     <Button Content="Export CSV..." Click="OnExportCsvClick" Margin="0,0,0,4" />
                 </WrapPanel>

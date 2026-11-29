@@ -55,7 +55,9 @@
                 <WrapPanel Grid.Row="1" Orientation="Horizontal" VerticalAlignment="Center">
                     <Button Content="Import Lexicon (.csv/.json)" Click="OnImportLexiconClick" FontSize="11" Padding="8,3" />
                     <Button Content="Export Lexicon CSV" Click="OnExportLexiconCsvClick" FontSize="11" Padding="8,3" />
-                    <Button Content="Export Lexicon JSON" Click="OnExportLexiconJsonClick" FontSize="11" Padding="8,3" Margin="0,0,16,0" />
+                    <Button Content="Export Lexicon JSON" Click="OnExportLexiconJsonClick" FontSize="11" Padding="8,3" Margin="0,0,10,0" />
+                    <Button Content="Export Sketch (.md)" Click="OnExportSketchMarkdownClick" FontSize="11" Padding="8,3" Background="#EEF2FF" Foreground="#3730A3" BorderBrush="#C7D2FE" />
+                    <Button Content="Export Sketch (.html)" Click="OnExportSketchHtmlClick" FontSize="11" Padding="8,3" Background="#EEF2FF" Foreground="#3730A3" BorderBrush="#C7D2FE" Margin="0,0,14,0" />
 
                     <TextBlock Text="Recent:" VerticalAlignment="Center" FontSize="11" Foreground="#475569" Margin="0,0,5,0" />
                     <ComboBox x:Name="RecentProjectsCombo" ItemsSource="{Binding RecentProjects}" DisplayMemberPath="FileName" Width="170" Margin="0,0,4,0" FontSize="11" />

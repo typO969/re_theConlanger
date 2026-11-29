@@ -1,6 +1,12 @@
 import React, { useMemo, useState } from 'react';
-import { AffixType, FeatBundle, LanguageProjectState } from '../core/types';
-import { buildEngineFromState, Morphology } from '../core/languageEngine';
+import { AffixType, DerivationalMode, FeatBundle, LanguageProjectState } from '../core/types';
+import {
+  buildEngineFromState,
+  createDerivedLexeme,
+  generateCoreSwadeshStarter,
+  Morphology,
+} from '../core/languageEngine';
+import { speakIpaSequence } from '../core/audioPreview';
 
 interface MorphologyTabProps {
   state: LanguageProjectState;
@@ -13,11 +19,21 @@ export const MorphologyTab: React.FC<MorphologyTabProps> = ({ state, onUpdate })
   const [newLemma, setNewLemma] = useState('');
   const [newPos, setNewPos] = useState('');
   const [newPhonemes, setNewPhonemes] = useState('');
+  const [newGloss, setNewGloss] = useState('');
+  const [newEtymology, setNewEtymology] = useState('');
   const [newLexClass, setNewLexClass] = useState('');
   const [newSpelling, setNewSpelling] = useState('');
   const [newIrregulars, setNewIrregulars] = useState('');
   const [newSemanticTags, setNewSemanticTags] = useState('');
   const [newProtoUr, setNewProtoUr] = useState('');
+
+  const [derivMode, setDerivMode] = useState<DerivationalMode>('Compound');
+  const [derivBase1, setDerivBase1] = useState('');
+  const [derivSecondOrAffix, setDerivSecondOrAffix] = useState('');
+  const [derivNewLemma, setDerivNewLemma] = useState('');
+  const [derivNewPos, setDerivNewPos] = useState('N');
+  const [derivNewGloss, setDerivNewGloss] = useState('');
+  const [derivFeedback, setDerivFeedback] = useState('');
 
   const [newAffixName, setNewAffixName] = useState('');
   const [newAffixPos, setNewAffixPos] = useState('N');
@@ -68,6 +84,8 @@ export const MorphologyTab: React.FC<MorphologyTabProps> = ({ state, onUpdate })
     if (!newLemma.trim()) return;
     const pos = newPos.trim() || 'N';
     const ur = newPhonemes.trim().split(/\s+/).filter(Boolean).join(' ');
+    const gloss = newGloss.trim();
+    const etymology = newEtymology.trim();
     const lexClass = newLexClass.trim();
     const spelling = newSpelling.trim();
     const irregulars = parseIrregularsText(newIrregulars);
@@ -85,6 +103,8 @@ export const MorphologyTab: React.FC<MorphologyTabProps> = ({ state, onUpdate })
             Lemma: newLemma.trim(),
             Pos: pos,
             UR: ur,
+            ...(gloss ? { Gloss: gloss } : {}),
+            ...(etymology ? { Etymology: etymology } : {}),
             ...(lexClass ? { LexClass: lexClass } : {}),
             ...(spelling ? { Spelling: spelling } : {}),
             ...(irregulars ? { Irregulars: irregulars } : {}),
@@ -98,11 +118,54 @@ export const MorphologyTab: React.FC<MorphologyTabProps> = ({ state, onUpdate })
     setNewLemma('');
     setNewPos('');
     setNewPhonemes('');
+    setNewGloss('');
+    setNewEtymology('');
     setNewLexClass('');
     setNewSpelling('');
     setNewIrregulars('');
     setNewSemanticTags('');
     setNewProtoUr('');
+  };
+
+  const handleDeriveLexeme = () => {
+    const base1 = derivBase1.trim() || sortedLexemes[0]?.Lemma || '';
+    const second = derivSecondOrAffix.trim() || sortedLexemes[1]?.Lemma || '';
+    if (!base1 || !second) {
+      setDerivFeedback('Specify base stem and second stem/affix.');
+      return;
+    }
+    const res = createDerivedLexeme(
+      state,
+      derivMode,
+      base1,
+      second,
+      derivNewLemma,
+      derivNewPos,
+      derivNewGloss
+    );
+    onUpdate(
+      (prev) => ({
+        ...prev,
+        Lexemes: [...prev.Lexemes.filter((l) => l.Lemma !== res.entry.Lemma), res.entry],
+      }),
+      `Derived lexeme '${res.entry.Lemma}'`
+    );
+    setDerivFeedback(
+      res.phonotacticIssues.length === 0
+        ? `Added "${res.entry.Lemma}" [${res.surfacePronunciation}] → ${res.orthographicForm}`
+        : `Added "${res.entry.Lemma}" (${res.phonotacticIssues.length} phonotactic note(s))`
+    );
+    setDerivNewLemma('');
+    setDerivNewGloss('');
+  };
+
+  const handleSeedSwadesh = () => {
+    const res = generateCoreSwadeshStarter(state, Date.now(), false);
+    onUpdate(
+      (prev) => ({ ...prev, Lexemes: res.lexemes }),
+      `Seeded ${res.addedCount} core Swadesh root(s)`
+    );
+    setDerivFeedback(`Seeded ${res.addedCount} core Swadesh root(s) (${res.skippedCount} already present).`);
   };
 
   const removeLexeme = (lemma: string) => {
@@ -175,38 +238,59 @@ export const MorphologyTab: React.FC<MorphologyTabProps> = ({ state, onUpdate })
   return (
     <div className="p-5 space-y-5">
       <div>
-        <h3 className="text-base font-bold text-slate-900 mb-2">Lexicon</h3>
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <h3 className="text-base font-bold text-slate-900">Lexicon</h3>
+          <button
+            type="button"
+            onClick={handleSeedSwadesh}
+            className="px-3 py-1 text-xs font-medium bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-indigo-800 rounded"
+          >
+            Seed Core Swadesh Lexicon
+          </button>
+        </div>
         <div className="border border-slate-300 bg-white rounded max-h-56 overflow-y-auto">
           <table className="w-full text-sm text-left border-collapse">
             <thead className="bg-slate-100 border-b border-slate-300 text-xs text-slate-700 sticky top-0">
               <tr>
-                <th className="px-3 py-1.5 font-semibold">Lemma</th>
-                <th className="px-3 py-1.5 font-semibold w-16">POS</th>
-                <th className="px-3 py-1.5 font-semibold">Class</th>
-                <th className="px-3 py-1.5 font-semibold">UR</th>
-                <th className="px-3 py-1.5 font-semibold">Proto UR</th>
-                <th className="px-3 py-1.5 font-semibold">Spelling</th>
-                <th className="px-3 py-1.5 font-semibold">Semantic Tags</th>
-                <th className="px-3 py-1.5 font-semibold">Irregulars</th>
-                <th className="px-3 py-1.5 w-20"></th>
+                <th className="px-2.5 py-1.5 font-semibold">Lemma</th>
+                <th className="px-2.5 py-1.5 font-semibold w-14">POS</th>
+                <th className="px-2.5 py-1.5 font-semibold">Gloss</th>
+                <th className="px-2.5 py-1.5 font-semibold">UR</th>
+                <th className="px-2.5 py-1.5 font-semibold">Etymology</th>
+                <th className="px-2.5 py-1.5 font-semibold">Class</th>
+                <th className="px-2.5 py-1.5 font-semibold">Proto UR</th>
+                <th className="px-2.5 py-1.5 font-semibold">Spelling</th>
+                <th className="px-2.5 py-1.5 font-semibold">Tags</th>
+                <th className="px-2.5 py-1.5 font-semibold">Irregulars</th>
+                <th className="px-2.5 py-1.5 w-28"></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {sortedLexemes.map((lex) => (
                 <tr key={lex.Lemma} className="hover:bg-slate-50">
-                  <td className="px-3 py-1.5 font-medium">{lex.Lemma}</td>
-                  <td className="px-3 py-1.5 font-mono text-xs">{lex.Pos}</td>
-                  <td className="px-3 py-1.5 font-mono text-xs text-indigo-700">{lex.LexClass ?? ''}</td>
-                  <td className="px-3 py-1.5 font-mono text-xs">{lex.UR}</td>
-                  <td className="px-3 py-1.5 font-mono text-xs text-slate-500">{lex.ProtoUR ?? ''}</td>
-                  <td className="px-3 py-1.5 text-xs text-slate-700">{lex.Spelling ?? ''}</td>
-                  <td className="px-3 py-1.5 font-mono text-[11px] text-emerald-700">
+                  <td className="px-2.5 py-1.5 font-medium">{lex.Lemma}</td>
+                  <td className="px-2.5 py-1.5 font-mono text-xs">{lex.Pos}</td>
+                  <td className="px-2.5 py-1.5 text-xs text-slate-700">{lex.Gloss ?? ''}</td>
+                  <td className="px-2.5 py-1.5 font-mono text-xs">{lex.UR}</td>
+                  <td className="px-2.5 py-1.5 text-xs text-slate-600">{lex.Etymology ?? ''}</td>
+                  <td className="px-2.5 py-1.5 font-mono text-xs text-indigo-700">{lex.LexClass ?? ''}</td>
+                  <td className="px-2.5 py-1.5 font-mono text-xs text-slate-500">{lex.ProtoUR ?? ''}</td>
+                  <td className="px-2.5 py-1.5 text-xs text-slate-700">{lex.Spelling ?? ''}</td>
+                  <td className="px-2.5 py-1.5 font-mono text-[11px] text-emerald-700">
                     {lex.SemanticTags?.join(', ') ?? ''}
                   </td>
-                  <td className="px-3 py-1.5 font-mono text-[11px] text-slate-600">
+                  <td className="px-2.5 py-1.5 font-mono text-[11px] text-slate-600">
                     {formatIrregulars(lex.Irregulars)}
                   </td>
-                  <td className="px-3 py-1.5 text-right">
+                  <td className="px-2.5 py-1.5 text-right whitespace-nowrap space-x-1">
+                    <button
+                      type="button"
+                      onClick={() => speakIpaSequence(lex.UR.replace(/\s+/g, ''), lex.Spelling ?? lex.Lemma)}
+                      className="px-1.5 py-0.5 text-xs bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 border border-slate-300 rounded"
+                      title="Pronounce UR"
+                    >
+                      🔊
+                    </button>
                     <button
                       type="button"
                       onClick={() => removeLexeme(lex.Lemma)}
@@ -238,10 +322,10 @@ export const MorphologyTab: React.FC<MorphologyTabProps> = ({ state, onUpdate })
           />
           <input
             type="text"
-            value={newLexClass}
-            onChange={(e) => setNewLexClass(e.target.value)}
-            placeholder="Class"
-            className="w-20 px-2.5 py-1.5 text-sm bg-white border border-slate-300 rounded"
+            value={newGloss}
+            onChange={(e) => setNewGloss(e.target.value)}
+            placeholder="Gloss (English meaning)"
+            className="w-36 px-2.5 py-1.5 text-sm bg-white border border-slate-300 rounded"
           />
           <input
             type="text"
@@ -249,6 +333,20 @@ export const MorphologyTab: React.FC<MorphologyTabProps> = ({ state, onUpdate })
             onChange={(e) => setNewPhonemes(e.target.value)}
             placeholder="UR (e.g. ˈk æ t)"
             className="w-32 px-2.5 py-1.5 text-sm bg-white border border-slate-300 rounded font-mono"
+          />
+          <input
+            type="text"
+            value={newEtymology}
+            onChange={(e) => setNewEtymology(e.target.value)}
+            placeholder="Etymology / Origin"
+            className="w-36 px-2.5 py-1.5 text-sm bg-white border border-slate-300 rounded"
+          />
+          <input
+            type="text"
+            value={newLexClass}
+            onChange={(e) => setNewLexClass(e.target.value)}
+            placeholder="Class"
+            className="w-20 px-2.5 py-1.5 text-sm bg-white border border-slate-300 rounded"
           />
           <input
             type="text"
@@ -269,14 +367,14 @@ export const MorphologyTab: React.FC<MorphologyTabProps> = ({ state, onUpdate })
             value={newSemanticTags}
             onChange={(e) => setNewSemanticTags(e.target.value)}
             placeholder="Tags (animate, subj:animate)"
-            className="w-44 px-2.5 py-1.5 text-sm bg-white border border-slate-300 rounded font-mono"
+            className="w-40 px-2.5 py-1.5 text-sm bg-white border border-slate-300 rounded font-mono"
           />
           <input
             type="text"
             value={newIrregulars}
             onChange={(e) => setNewIrregulars(e.target.value)}
             placeholder="Irregulars (Number=Pl: ˈm aɪ s)"
-            className="w-44 px-2.5 py-1.5 text-sm bg-white border border-slate-300 rounded font-mono"
+            className="w-40 px-2.5 py-1.5 text-sm bg-white border border-slate-300 rounded font-mono"
           />
           <button
             type="button"
@@ -286,6 +384,73 @@ export const MorphologyTab: React.FC<MorphologyTabProps> = ({ state, onUpdate })
           >
             Add Lexeme
           </button>
+        </div>
+
+        <div className="mt-3 p-3 bg-white border border-slate-300 rounded space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-sm font-semibold text-slate-800">Derivational Word Formation &amp; Compounding</span>
+            {derivFeedback && <span className="text-xs text-emerald-700 font-medium">{derivFeedback}</span>}
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <select
+              value={derivMode}
+              onChange={(e) => setDerivMode(e.target.value as DerivationalMode)}
+              className="px-2 py-1 bg-white border border-slate-300 rounded"
+            >
+              <option value="Compound">Compound</option>
+              <option value="Prefix">Prefix</option>
+              <option value="Suffix">Suffix</option>
+            </select>
+            <input
+              type="text"
+              list="lexeme-lemma-list"
+              value={derivBase1}
+              onChange={(e) => setDerivBase1(e.target.value)}
+              placeholder={`Base 1 (e.g. ${sortedLexemes[0]?.Lemma ?? 'person'})`}
+              className="w-32 px-2.5 py-1 bg-white border border-slate-300 rounded"
+            />
+            <input
+              type="text"
+              list="lexeme-lemma-list"
+              value={derivSecondOrAffix}
+              onChange={(e) => setDerivSecondOrAffix(e.target.value)}
+              placeholder={derivMode === 'Compound' ? `Stem 2 (e.g. ${sortedLexemes[1]?.Lemma ?? 'water'})` : 'Affix phones (e.g. n a)'}
+              className="w-36 px-2.5 py-1 bg-white border border-slate-300 rounded"
+            />
+            <input
+              type="text"
+              value={derivNewLemma}
+              onChange={(e) => setDerivNewLemma(e.target.value)}
+              placeholder="New Lemma"
+              className="w-28 px-2.5 py-1 bg-white border border-slate-300 rounded"
+            />
+            <input
+              type="text"
+              value={derivNewPos}
+              onChange={(e) => setDerivNewPos(e.target.value)}
+              placeholder="POS"
+              className="w-16 px-2.5 py-1 bg-white border border-slate-300 rounded"
+            />
+            <input
+              type="text"
+              value={derivNewGloss}
+              onChange={(e) => setDerivNewGloss(e.target.value)}
+              placeholder="Derived Gloss"
+              className="w-36 px-2.5 py-1 bg-white border border-slate-300 rounded"
+            />
+            <button
+              type="button"
+              onClick={handleDeriveLexeme}
+              className="px-3 py-1 bg-slate-800 text-white rounded hover:bg-slate-700"
+            >
+              Derive &amp; Add
+            </button>
+          </div>
+          <datalist id="lexeme-lemma-list">
+            {sortedLexemes.map((l) => (
+              <option key={l.Lemma} value={l.Lemma} />
+            ))}
+          </datalist>
         </div>
       </div>
 
@@ -465,6 +630,14 @@ export const MorphologyTab: React.FC<MorphologyTabProps> = ({ state, onUpdate })
             className="px-3 py-1 text-sm bg-slate-200 hover:bg-slate-300 border border-slate-300 rounded"
           >
             Preview
+          </button>
+          <button
+            type="button"
+            onClick={() => speakIpaSequence(previewResult, previewLemma)}
+            disabled={!previewResult}
+            className="px-3 py-1 text-sm bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-indigo-800 rounded disabled:opacity-40"
+          >
+            🔊 Pronounce
           </button>
         </div>
         <input

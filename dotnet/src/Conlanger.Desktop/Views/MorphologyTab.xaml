@@ -18,43 +18,55 @@
         </Grid.ColumnDefinitions>
 
         <!-- Lexicon Editor -->
-        <GroupBox Grid.Row="0" Grid.Column="0" Header="Lexicon (Proto UR, Semantic Tags, Deep Spelling &amp; Irregulars)" Margin="0,0,10,10">
+        <GroupBox Grid.Row="0" Grid.Column="0" Header="Lexicon (Gloss, Etymology, Proto UR, Tags, Spelling &amp; Irregulars)" Margin="0,0,10,10">
             <DockPanel>
                 <WrapPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
                     <TextBlock Text="Lemma:" VerticalAlignment="Center" Margin="0,0,4,4" />
-                    <TextBox Text="{Binding NewLexLemma, UpdateSourceTrigger=PropertyChanged}" Width="65" Margin="0,0,6,4" />
+                    <TextBox Text="{Binding NewLexLemma, UpdateSourceTrigger=PropertyChanged}" Width="62" Margin="0,0,6,4" />
                     <TextBlock Text="POS:" VerticalAlignment="Center" Margin="0,0,4,4" />
                     <TextBox Text="{Binding NewLexPos, UpdateSourceTrigger=PropertyChanged}" Width="35" Margin="0,0,6,4" />
-                    <TextBlock Text="Class:" VerticalAlignment="Center" Margin="0,0,4,4" />
-                    <TextBox Text="{Binding NewLexClass, UpdateSourceTrigger=PropertyChanged}" Width="45" Margin="0,0,6,4" />
-                    <TextBlock Text="Proto UR:" VerticalAlignment="Center" Margin="0,0,4,4" />
-                    <TextBox Text="{Binding NewLexProtoUr, UpdateSourceTrigger=PropertyChanged}" Width="75" ToolTip="Proto-Ur for Diachronic Evolution" Margin="0,0,6,4" />
-                    <TextBlock Text="Tags:" VerticalAlignment="Center" Margin="0,0,4,4" />
-                    <TextBox Text="{Binding NewLexSemanticTags, UpdateSourceTrigger=PropertyChanged}" Width="75" ToolTip="Semantic Tags (e.g. animate, human, mass)" Margin="0,0,6,4" />
+                    <TextBlock Text="Gloss:" VerticalAlignment="Center" Margin="0,0,4,4" />
+                    <TextBox Text="{Binding NewLexGloss, UpdateSourceTrigger=PropertyChanged}" Width="75" ToolTip="English meaning / translation" Margin="0,0,6,4" />
                     <TextBlock Text="UR:" VerticalAlignment="Center" Margin="0,0,4,4" />
-                    <TextBox Text="{Binding NewLexUr, UpdateSourceTrigger=PropertyChanged}" Width="75" Margin="0,0,6,4" />
+                    <TextBox Text="{Binding NewLexUr, UpdateSourceTrigger=PropertyChanged}" Width="72" Margin="0,0,6,4" />
+                    <TextBlock Text="Etym:" VerticalAlignment="Center" Margin="0,0,4,4" />
+                    <TextBox Text="{Binding NewLexEtymology, UpdateSourceTrigger=PropertyChanged}" Width="80" ToolTip="Origin / Etymology note" Margin="0,0,6,4" />
+                    <TextBlock Text="Class:" VerticalAlignment="Center" Margin="0,0,4,4" />
+                    <TextBox Text="{Binding NewLexClass, UpdateSourceTrigger=PropertyChanged}" Width="42" Margin="0,0,6,4" />
+                    <TextBlock Text="Proto UR:" VerticalAlignment="Center" Margin="0,0,4,4" />
+                    <TextBox Text="{Binding NewLexProtoUr, UpdateSourceTrigger=PropertyChanged}" Width="68" ToolTip="Proto-Ur for Diachronic Evolution" Margin="0,0,6,4" />
+                    <TextBlock Text="Tags:" VerticalAlignment="Center" Margin="0,0,4,4" />
+                    <TextBox Text="{Binding NewLexSemanticTags, UpdateSourceTrigger=PropertyChanged}" Width="68" ToolTip="Semantic Tags (e.g. animate, human, mass)" Margin="0,0,6,4" />
                     <TextBlock Text="Spelling:" VerticalAlignment="Center" Margin="0,0,4,4" />
-                    <TextBox Text="{Binding NewLexSpelling, UpdateSourceTrigger=PropertyChanged}" Width="60" Margin="0,0,6,4" />
+                    <TextBox Text="{Binding NewLexSpelling, UpdateSourceTrigger=PropertyChanged}" Width="56" Margin="0,0,6,4" />
                     <TextBlock Text="Irreg:" VerticalAlignment="Center" Margin="0,0,4,4" />
-                    <TextBox Text="{Binding NewLexIrregulars, UpdateSourceTrigger=PropertyChanged}" Width="90" Margin="0,0,6,4" />
-                    <Button Content="+ Lexeme" Command="{Binding AddLexemeCommand}" Margin="0,0,0,4" />
+                    <TextBox Text="{Binding NewLexIrregulars, UpdateSourceTrigger=PropertyChanged}" Width="80" Margin="0,0,6,4" />
+                    <Button Content="+ Lexeme" Command="{Binding AddLexemeCommand}" Margin="0,0,6,4" />
+                    <Button Content="Seed Swadesh Core" Command="{Binding SeedSwadeshCommand}" Background="#EEF2FF" Foreground="#3730A3" BorderBrush="#C7D2FE" Margin="0,0,0,4" />
                 </WrapPanel>
                 <DataGrid ItemsSource="{Binding Lexemes}" AutoGenerateColumns="False" CanUserAddRows="False">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="Lemma" Binding="{Binding Lemma}" Width="65" />
-                        <DataGridTextColumn Header="POS" Binding="{Binding Pos}" Width="40" />
-                        <DataGridTextColumn Header="Class" Binding="{Binding LexClass}" Width="45" />
-                        <DataGridTextColumn Header="Proto UR" Binding="{Binding ProtoUR}" Width="80" />
-                        <DataGridTextColumn Header="Tags" Binding="{Binding SemanticTagsSummary, UpdateSourceTrigger=LostFocus}" Width="90" />
+                        <DataGridTextColumn Header="Lemma" Binding="{Binding Lemma}" Width="62" />
+                        <DataGridTextColumn Header="POS" Binding="{Binding Pos}" Width="38" />
+                        <DataGridTextColumn Header="Gloss" Binding="{Binding Gloss}" Width="88" />
                         <DataGridTextColumn Header="UR (Phones)" Binding="{Binding UR}" Width="*" />
-                        <DataGridTextColumn Header="Spelling" Binding="{Binding Spelling}" Width="60" />
-                        <DataGridTextColumn Header="Irregulars" Binding="{Binding IrregularsSummary, UpdateSourceTrigger=LostFocus}" Width="110" />
-                        <DataGridTemplateColumn Width="36">
+                        <DataGridTextColumn Header="Etymology" Binding="{Binding Etymology}" Width="96" />
+                        <DataGridTextColumn Header="Class" Binding="{Binding LexClass}" Width="42" />
+                        <DataGridTextColumn Header="Proto UR" Binding="{Binding ProtoUR}" Width="68" />
+                        <DataGridTextColumn Header="Tags" Binding="{Binding SemanticTagsSummary, UpdateSourceTrigger=LostFocus}" Width="74" />
+                        <DataGridTextColumn Header="Spelling" Binding="{Binding Spelling}" Width="56" />
+                        <DataGridTextColumn Header="Irregulars" Binding="{Binding IrregularsSummary, UpdateSourceTrigger=LostFocus}" Width="88" />
+                        <DataGridTemplateColumn Width="64">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <Button Content="×" Padding="4,1" Margin="0"
-                                            Command="{Binding DataContext.RemoveLexemeCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                            CommandParameter="{Binding}" />
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button Content="Play" Padding="4,1" Margin="0,0,2,0" ToolTip="Pronounce UR"
+                                                Command="{Binding DataContext.PronounceLexemeCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}" />
+                                        <Button Content="×" Padding="4,1" Margin="0"
+                                                Command="{Binding DataContext.RemoveLexemeCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}" />
+                                    </StackPanel>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
@@ -116,21 +128,43 @@
             </DockPanel>
         </GroupBox>
 
-        <!-- Bottom: Live Morphology Realizer Preview -->
-        <GroupBox Grid.Row="1" Grid.ColumnSpan="2" Header="Live Morphology Realizer Preview (Respects Swapped Phase 4 Realizer)">
-            <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <TextBlock Text="Lemma:" VerticalAlignment="Center" Margin="0,0,4,0" />
-                <TextBox Text="{Binding MorphPreviewLemma, UpdateSourceTrigger=PropertyChanged}" Width="110" Margin="0,0,10,0" />
-                <TextBlock Text="POS:" VerticalAlignment="Center" Margin="0,0,4,0" />
-                <TextBox Text="{Binding MorphPreviewPos, UpdateSourceTrigger=PropertyChanged}" Width="55" Margin="0,0,10,0" />
-                <TextBlock Text="Feature:" VerticalAlignment="Center" Margin="0,0,4,0" />
-                <TextBox Text="{Binding MorphPreviewFeatName, UpdateSourceTrigger=PropertyChanged}" Width="90" Margin="0,0,6,0" />
-                <TextBlock Text="=" VerticalAlignment="Center" Margin="0,0,6,0" />
-                <TextBox Text="{Binding MorphPreviewFeatVal, UpdateSourceTrigger=PropertyChanged}" Width="80" Margin="0,0,10,0" />
-                <Button Content="Realize" Command="{Binding RefreshMorphPreviewCommand}" />
-                <TextBlock Text="UR Realized:" VerticalAlignment="Center" Foreground="#475569" Margin="10,0,6,0" />
-                <TextBlock Text="{Binding MorphPreviewOutput}" VerticalAlignment="Center" FontWeight="SemiBold" FontFamily="Consolas" FontSize="14" Foreground="#0F172A" />
-            </WrapPanel>
-        </GroupBox>
+        <!-- Bottom: Derivational Word Formation + Live Morphology Realizer Preview -->
+        <StackPanel Grid.Row="1" Grid.ColumnSpan="2">
+            <GroupBox Header="Derivational Word Formation &amp; Compounding" Margin="0,0,0,8">
+                <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="Mode:" VerticalAlignment="Center" Margin="0,0,4,4" />
+                    <ComboBox ItemsSource="{Binding DerivationalModes}" SelectedItem="{Binding SelectedDerivMode}" Width="96" Margin="0,0,8,4" />
+                    <TextBlock Text="Base 1:" VerticalAlignment="Center" Margin="0,0,4,4" />
+                    <ComboBox ItemsSource="{Binding LexemeIds}" Text="{Binding DerivBase1, UpdateSourceTrigger=PropertyChanged}" IsEditable="True" Width="95" Margin="0,0,8,4" />
+                    <TextBlock Text="Stem 2 / Affix:" VerticalAlignment="Center" Margin="0,0,4,4" />
+                    <ComboBox ItemsSource="{Binding LexemeIds}" Text="{Binding DerivSecondOrAffix, UpdateSourceTrigger=PropertyChanged}" IsEditable="True" Width="95" Margin="0,0,8,4" />
+                    <TextBlock Text="New Lemma:" VerticalAlignment="Center" Margin="0,0,4,4" />
+                    <TextBox Text="{Binding DerivNewLemma, UpdateSourceTrigger=PropertyChanged}" Width="88" Margin="0,0,8,4" />
+                    <TextBlock Text="POS:" VerticalAlignment="Center" Margin="0,0,4,4" />
+                    <TextBox Text="{Binding DerivNewPos, UpdateSourceTrigger=PropertyChanged}" Width="42" Margin="0,0,8,4" />
+                    <TextBlock Text="Gloss:" VerticalAlignment="Center" Margin="0,0,4,4" />
+                    <TextBox Text="{Binding DerivNewGloss, UpdateSourceTrigger=PropertyChanged}" Width="110" Margin="0,0,8,4" />
+                    <Button Content="Derive &amp; Add" Command="{Binding DeriveLexemeCommand}" Background="#0F172A" Foreground="White" Margin="0,0,8,4" />
+                    <TextBlock Text="{Binding DerivStatusMessage}" VerticalAlignment="Center" Foreground="#059669" FontSize="12" Margin="0,0,0,4" />
+                </WrapPanel>
+            </GroupBox>
+
+            <GroupBox Header="Live Morphology Realizer Preview">
+                <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="Lemma:" VerticalAlignment="Center" Margin="0,0,4,0" />
+                    <TextBox Text="{Binding MorphPreviewLemma, UpdateSourceTrigger=PropertyChanged}" Width="110" Margin="0,0,10,0" />
+                    <TextBlock Text="POS:" VerticalAlignment="Center" Margin="0,0,4,0" />
+                    <TextBox Text="{Binding MorphPreviewPos, UpdateSourceTrigger=PropertyChanged}" Width="55" Margin="0,0,10,0" />
+                    <TextBlock Text="Feature:" VerticalAlignment="Center" Margin="0,0,4,0" />
+                    <TextBox Text="{Binding MorphPreviewFeatName, UpdateSourceTrigger=PropertyChanged}" Width="90" Margin="0,0,6,0" />
+                    <TextBlock Text="=" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <TextBox Text="{Binding MorphPreviewFeatVal, UpdateSourceTrigger=PropertyChanged}" Width="80" Margin="0,0,10,0" />
+                    <Button Content="Realize" Command="{Binding RefreshMorphPreviewCommand}" Margin="0,0,6,0" />
+                    <Button Content="Pronounce" Command="{Binding PronounceMorphPreviewCommand}" Margin="0,0,10,0" />
+                    <TextBlock Text="UR Realized:" VerticalAlignment="Center" Foreground="#475569" Margin="4,0,6,0" />
+                    <TextBlock Text="{Binding MorphPreviewOutput}" VerticalAlignment="Center" FontWeight="SemiBold" FontFamily="Consolas" FontSize="14" Foreground="#0F172A" />
+                </WrapPanel>
+            </GroupBox>
+        </StackPanel>
     </Grid>
 </UserControl>

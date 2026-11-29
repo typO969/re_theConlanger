@@ -159,4 +159,50 @@ public partial class MainWindow : Window
             vm.StatusMessage = "Failed to export JSON lexicon";
         }
     }
+
+    private async void OnExportSketchMarkdownClick(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainViewModel vm) return;
+        vm.PushCollectionsBackToProject();
+        var dlg = new SaveFileDialog
+        {
+            Filter = "Markdown Reference Grammar (*.md)|*.md",
+            FileName = $"{vm.ProjectName}-grammar-sketch.md"
+        };
+        if (dlg.ShowDialog(this) != true) return;
+
+        try
+        {
+            var md = SketchExporter.ExportMarkdown(vm.Project);
+            await File.WriteAllTextAsync(dlg.FileName, md);
+            vm.StatusMessage = $"Exported Markdown grammar sketch to {Path.GetFileName(dlg.FileName)}";
+        }
+        catch
+        {
+            vm.StatusMessage = "Failed to export Markdown grammar sketch";
+        }
+    }
+
+    private async void OnExportSketchHtmlClick(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainViewModel vm) return;
+        vm.PushCollectionsBackToProject();
+        var dlg = new SaveFileDialog
+        {
+            Filter = "Printable HTML Grammar Sketch (*.html)|*.html",
+            FileName = $"{vm.ProjectName}-grammar-sketch.html"
+        };
+        if (dlg.ShowDialog(this) != true) return;
+
+        try
+        {
+            var html = SketchExporter.ExportPrintableHtml(vm.Project);
+            await File.WriteAllTextAsync(dlg.FileName, html);
+            vm.StatusMessage = $"Exported HTML grammar sketch to {Path.GetFileName(dlg.FileName)}";
+        }
+        catch
+        {
+            vm.StatusMessage = "Failed to export HTML grammar sketch";
+        }
+    }
 }

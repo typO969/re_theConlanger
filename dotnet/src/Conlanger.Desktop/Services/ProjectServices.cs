@@ -259,7 +259,7 @@ public static class ProjectPersistence
     public static string ExportLexiconCsv(IEnumerable<LexemeEntry> lexemes)
     {
         var sb = new StringBuilder();
-        sb.AppendLine("Lemma,Pos,UR,Spelling,Irregulars,LexClass");
+        sb.AppendLine("Lemma,Pos,UR,Gloss,Etymology,Spelling,Irregulars,LexClass,SemanticTags,ProtoUR");
         foreach (var l in lexemes)
         {
             var irregJson = l.Irregulars is { Count: > 0 } ? JsonSerializer.Serialize(l.Irregulars) : "";
@@ -267,9 +267,13 @@ public static class ProjectPersistence
                 EscapeCsvCell(l.Lemma),
                 EscapeCsvCell(l.Pos),
                 EscapeCsvCell(l.UR),
+                EscapeCsvCell(l.Gloss),
+                EscapeCsvCell(l.Etymology),
                 EscapeCsvCell(l.Spelling),
                 EscapeCsvCell(irregJson),
-                EscapeCsvCell(l.LexClass)));
+                EscapeCsvCell(l.LexClass),
+                EscapeCsvCell(l.SemanticTagsSummary),
+                EscapeCsvCell(l.ProtoUR)));
         }
         return sb.ToString();
     }
@@ -291,7 +295,22 @@ public static class ProjectPersistence
             if (rawLines.Length <= 1) return new();
 
             var headers = ParseCsvLine(rawLines[0]).Select(h => h.Trim().ToLowerInvariant()).ToList();
-            int classCol = headers.IndexOf("lexclass");
+            int ColIdx(string name, int fallback = -1)
+            {
+                int idx = headers.IndexOf(name);
+                return idx >= 0 ? idx : fallback;
+            }
+            bool hasGlossHeader = headers.Contains("gloss");
+            int glossCol = ColIdx("gloss");
+            int etymCol = ColIdx("etymology");
+            int spellingCol = ColIdx("spelling", hasGlossHeader ? 5 : 3);
+            int irregCol = ColIdx("irregulars", hasGlossHeader ? 6 : 4);
+            int classCol = ColIdx("lexclass", hasGlossHeader ? 7 : 5);
+            int tagsCol = ColIdx("semantictags");
+            int protoCol = ColIdx("protour");
+
+            string? ReadCell(IReadOnlyList<string> parts, int idx) =>
+                idx >= 0 && idx < parts.Count && !string.IsNullOrWhiteSpace(parts[idx]) ? parts[idx].Trim() : null;
 
             return rawLines
                 .Skip(1)
@@ -299,20 +318,23 @@ public static class ProjectPersistence
                 .Where(parts => parts.Count >= 3 && !string.IsNullOrWhiteSpace(parts[0]))
                 .Select(parts =>
                 {
-                    string? rawClass = classCol >= 0
-                        ? (classCol < parts.Count ? parts[classCol] : null)
-                        : (parts.Count > 5 ? parts[5] : null);
                     var entry = new LexemeEntry
                     {
                         Lemma = parts[0].Trim(),
                         Pos = string.IsNullOrWhiteSpace(parts[1]) ? "N" : parts[1].Trim(),
                         UR = parts[2].Trim(),
-                        LexClass = string.IsNullOrWhiteSpace(rawClass) ? null : rawClass.Trim(),
-                        Spelling = parts.Count > 3 && !string.IsNullOrWhiteSpace(parts[3]) ? parts[3].Trim() : null
+                        Gloss = ReadCell(parts, glossCol),
+                        Etymology = ReadCell(parts, etymCol),
+                        LexClass = ReadCell(parts, classCol),
+                        Spelling = ReadCell(parts, spellingCol),
+                        ProtoUR = ReadCell(parts, protoCol)
                     };
-                    if (parts.Count > 4 && !string.IsNullOrWhiteSpace(parts[4]))
+                    var rawTags = ReadCell(parts, tagsCol);
+                    if (rawTags is not null) entry.SemanticTagsSummary = rawTags;
+
+                    var rawIrreg = ReadCell(parts, irregCol);
+                    if (rawIrreg is not null)
                     {
-                        var rawIrreg = parts[4].Trim();
                         if (rawIrreg.StartsWith('{'))
                         {
                             try

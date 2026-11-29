@@ -107,6 +107,8 @@ public sealed class LexemeEntry
     public string Lemma { get; set; } = "";
     public string Pos { get; set; } = "N";
     public string UR { get; set; } = "";
+    public string? Gloss { get; set; }
+    public string? Etymology { get; set; }
     public string? LexClass { get; set; }
     public string? Spelling { get; set; }
     public Dictionary<string, string>? Irregulars { get; set; }

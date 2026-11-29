@@ -32,7 +32,7 @@ public class ConfigurableSyntaxGenerator : ISyntaxGenerator
         };
     }
 
-    protected static (string SubjCase, string ObjCase, string ObliqueCase) ResolveAlignmentCases(AlignmentSystem alignment, bool hasDirectObject) =>
+    public static (string SubjCase, string ObjCase, string ObliqueCase) ResolveAlignmentCases(AlignmentSystem alignment, bool hasDirectObject) =>
         alignment switch
         {
             AlignmentSystem.ErgAbs => (hasDirectObject ? "Erg" : "Abs", "Abs", "Obl"),

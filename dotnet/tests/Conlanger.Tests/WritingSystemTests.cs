@@ -40,4 +40,45 @@ public sealed class WritingSystemTests
         Assert.StartsWith("<svg", svg);
         Assert.Contains("</svg>", svg);
     }
+
+    [Fact]
+    public void PresetProjects_LoadDistinctTailoredWritingSystems()
+    {
+        var arabic = ProjectFactory.CreatePresetProject("arabic");
+        var mandarin = ProjectFactory.CreatePresetProject("mandarin");
+        var japanese = ProjectFactory.CreatePresetProject("japanese");
+
+        Assert.Equal(FlowDirection.RTL, arabic.WritingSystem.FlowDirection);
+        Assert.True(arabic.WritingSystem.CursiveBonding);
+        Assert.Equal(FlowDirection.TTB_RTL, mandarin.WritingSystem.FlowDirection);
+        Assert.NotEmpty(japanese.WritingSystem.Glyphs);
+    }
+
+    [Fact]
+    public void EnsureMissingGlyphs_AndValidator_CoverWritingSystemGraphemes()
+    {
+        var project = ProjectFactory.CreateStarterProject();
+        project.OrthographyRules.Add(new OrthographyRule { Phone = "t", Grapheme = "þ", Enabled = true });
+        var issuesBefore = ProjectValidator.Validate(project);
+        Assert.Contains(issuesBefore, i => i.Subsystem == "WritingSystem" && i.Message.Contains("þ"));
+
+        int added = WritingSystemEngine.EnsureMissingGlyphs(project);
+        Assert.True(added >= 1);
+        Assert.True(project.WritingSystem.Glyphs.ContainsKey("þ"));
+
+        var issuesAfter = ProjectValidator.Validate(project);
+        Assert.DoesNotContain(issuesAfter, i => i.Subsystem == "WritingSystem" && i.Message.Contains("þ"));
+    }
+
+    [Fact]
+    public void WordGenerator_HyphenationRespectsPhonologyAndSyllabification()
+    {
+        var project = ProjectFactory.CreateStarterProject();
+        project.GeneratorOptions.HyphenateSyllables = true;
+        var words = WordGenerator.GenerateWords(project, count: 6, syllablesPerWord: 2, seed: 11);
+
+        Assert.Equal(6, words.Count);
+        Assert.All(words, w => Assert.Contains("-", w));
+    }
 }
+

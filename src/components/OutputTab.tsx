@@ -9,6 +9,7 @@ import {
   runShapingGraph,
   tokenizeRawInput,
 } from '../core/writingSystem';
+import { speakIpaSequence } from '../core/audioPreview';
 
 interface OutputTabProps {
   state: LanguageProjectState;
@@ -40,6 +41,7 @@ export const OutputTab: React.FC<OutputTabProps> = ({ state }) => {
   const [featureName, setFeatureName] = useState('Tense');
   const [featureValue, setFeatureValue] = useState('Past');
   const [samples, setSamples] = useState<string[]>([]);
+  const [sampleSurfaces, setSampleSurfaces] = useState<string[]>([]);
   const [outputText, setOutputText] = useState('');
 
   const [discourseCount, setDiscourseCount] = useState(4);
@@ -59,6 +61,7 @@ export const OutputTab: React.FC<OutputTabProps> = ({ state }) => {
     if (prevProjectKeyRef.current !== projectKey) {
       prevProjectKeyRef.current = projectKey;
       setSamples([]);
+      setSampleSurfaces([]);
       setOutputText('');
       setDiscourseResult(null);
       setSelectedSampleIdx(0);
@@ -101,18 +104,21 @@ export const OutputTab: React.FC<OutputTabProps> = ({ state }) => {
     const baseSeed = Number.isFinite(parsedSeed) ? parsedSeed : Date.now();
     const count = Math.max(1, sampleCount);
     const nextSamples: string[] = [];
+    const nextSurfaces: string[] = [];
 
     for (let i = 0; i < count; i++) {
       const rng = new RNG(baseSeed + i);
-      const { written } = engine.generateSentence(rng, {
+      const { written, surface } = engine.generateSentence(rng, {
         clauseType: state.ClauseTemplate,
         approxWords: Math.max(1, approxWords),
         constraints,
       });
       nextSamples.push(written);
+      nextSurfaces.push(surface);
     }
 
     setSamples(nextSamples);
+    setSampleSurfaces(nextSurfaces);
     setOutputText(nextSamples.map((s, i) => `${i + 1}. ${s}`).join('\n'));
   };
 
@@ -231,6 +237,19 @@ export const OutputTab: React.FC<OutputTabProps> = ({ state }) => {
             className="px-3.5 py-1 bg-slate-800 text-white rounded hover:bg-slate-700 whitespace-nowrap shrink-0"
           >
             Generate
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const idx = Math.min(selectedSampleIdx, Math.max(0, samples.length - 1));
+              const surf = sampleSurfaces[idx] ?? discourseResult?.sentences[0]?.surface ?? '';
+              const fallback = samples[idx] ?? discourseResult?.sentences[0]?.written ?? scriptPreviewText;
+              speakIpaSequence(surf, fallback);
+            }}
+            disabled={!scriptPreviewText.trim()}
+            className="px-3 py-1 bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-indigo-800 rounded disabled:opacity-40 whitespace-nowrap shrink-0"
+          >
+            🔊 Pronounce
           </button>
           <button
             type="button"

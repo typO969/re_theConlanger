@@ -21,6 +21,7 @@ import {
   saveRecentProject,
 } from './core/projectHistory';
 import { downloadTextFile } from './core/download';
+import { exportGrammarSketchHtml, exportGrammarSketchMarkdown } from './core/sketchExporter';
 import { PhonologyTab } from './components/PhonologyTab';
 import { MorphologyTab } from './components/MorphologyTab';
 import { SyntaxTab } from './components/SyntaxTab';
@@ -219,6 +220,25 @@ export const App: React.FC = () => {
     }
   };
 
+  const handleExportSketch = (format: 'md' | 'html') => {
+    const safeName = (projectState.Name || 'conlang').trim().replace(/[\\/:*?"<>|]+/g, '_');
+    if (format === 'html') {
+      downloadTextFile(
+        `${safeName}-grammar-sketch.html`,
+        exportGrammarSketchHtml(projectState),
+        'text/html;charset=utf-8'
+      );
+      setStatusMessage(`Exported ${safeName}-grammar-sketch.html`);
+    } else {
+      downloadTextFile(
+        `${safeName}-grammar-sketch.md`,
+        exportGrammarSketchMarkdown(projectState),
+        'text/markdown;charset=utf-8'
+      );
+      setStatusMessage(`Exported ${safeName}-grammar-sketch.md`);
+    }
+  };
+
   const openRecent = (rec: RecentProjectRecord) => {
     const normalized = normalizeLoadedProjectState(rec.state);
     setProjectState(normalized);
@@ -363,6 +383,20 @@ export const App: React.FC = () => {
             className="px-3 py-1 text-xs font-medium bg-slate-200 hover:bg-slate-300 border border-slate-300 rounded"
           >
             Export Lexicon (JSON)
+          </button>
+          <button
+            type="button"
+            onClick={() => handleExportSketch('md')}
+            className="px-3 py-1 text-xs font-medium bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-indigo-800 rounded"
+          >
+            Export Sketch (.md)
+          </button>
+          <button
+            type="button"
+            onClick={() => handleExportSketch('html')}
+            className="px-3 py-1 text-xs font-medium bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-indigo-800 rounded"
+          >
+            Export Sketch (.html)
           </button>
         </div>
 

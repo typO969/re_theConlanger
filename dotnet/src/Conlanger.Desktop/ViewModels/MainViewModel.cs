@@ -124,6 +124,15 @@ public sealed class MainViewModel : ViewModelBase
     private string _newLexIrregulars = "";
     private string _newLexProtoUr = "";
     private string _newLexSemanticTags = "";
+    private string _newLexGloss = "";
+    private string _newLexEtymology = "";
+    private DerivationalMode _selectedDerivMode = DerivationalMode.Compound;
+    private string _derivBase1 = "";
+    private string _derivSecondOrAffix = "";
+    private string _derivNewLemma = "";
+    private string _derivNewPos = "N";
+    private string _derivNewGloss = "";
+    private string _derivStatusMessage = "";
 
     // Evolution tab state
     private IReadOnlyList<DiachronicPresetSpec> _diachronicPresets = DiachronicEngine.GetPresets();
@@ -175,6 +184,26 @@ public sealed class MainViewModel : ViewModelBase
     private string _syntaxIgtPreview = "";
     private string _syntaxLinearPreview = "";
     private string _syntaxTreeSummary = "";
+
+    // Phrase / Gloss Composer state
+    private string _composerSubjLemma = "";
+    private string _composerSubjDetLemma = "";
+    private string _composerSubjAdjLemma = "";
+    private string _composerVerbLemma = "";
+    private string _composerObjLemma = "";
+    private string _composerObjDetLemma = "";
+    private string _composerObjAdjLemma = "";
+    private string _composerSubjNumber = "Sing";
+    private string _composerObjNumber = "Sing";
+    private string _composerTense = "Pres";
+    private string _composerMood = "Decl";
+    private string _composerVoice = "Active";
+    private string _composerGlossPrompt = "";
+    private string _composerWrittenOutput = "";
+    private string _composerSurfaceOutput = "";
+    private string _composerIgtOutput = "";
+    private string _composerTreeOutput = "";
+    private string _composerStatus = "";
 
     // Orthography tab state
     private string _newOrthPhone = "";
@@ -265,13 +294,20 @@ public sealed class MainViewModel : ViewModelBase
 
         AddLexemeCommand = new RelayCommand(AddLexeme, () => !string.IsNullOrWhiteSpace(NewLexLemma));
         RemoveLexemeCommand = new RelayCommand(p => RemoveLexeme(p as LexemeEntry));
+        DeriveLexemeCommand = new RelayCommand(CreateDerivedLexeme);
+        SeedSwadeshCommand = new RelayCommand(SeedCoreSwadeshLexicon);
         AddAffixCommand = new RelayCommand(AddAffix, () => !string.IsNullOrWhiteSpace(NewAffixName));
         RemoveAffixCommand = new RelayCommand(p => RemoveAffix(p as AffixEntry));
         MoveAffixUpCommand = new RelayCommand(p => MoveAffix(p as AffixEntry, -1));
         MoveAffixDownCommand = new RelayCommand(p => MoveAffix(p as AffixEntry, 1));
         RefreshMorphPreviewCommand = new RelayCommand(RefreshMorphPreview);
+        PronounceMorphPreviewCommand = new RelayCommand(() => IpaAudioPlayer.PlayIpaAsync(MorphPreviewOutput));
+        PronounceLexemeCommand = new RelayCommand(p => { if (p is LexemeEntry le) IpaAudioPlayer.PlayIpaAsync(le.UR); });
 
         SampleSyntaxSeedCommand = new RelayCommand(() => { SyntaxPreviewSeed++; RefreshSyntaxPreview(); });
+        PronounceSyntaxCommand = new RelayCommand(() => IpaAudioPlayer.PlayIpaAsync(SyntaxSurfacePreview));
+        ComposePhraseCommand = new RelayCommand(ComposePhraseFromUi);
+        PronounceComposerCommand = new RelayCommand(() => IpaAudioPlayer.PlayIpaAsync(ComposerSurfaceOutput));
 
         AddOrthRuleCommand = new RelayCommand(AddOrthRule, () => !string.IsNullOrWhiteSpace(NewOrthPhone));
         RemoveOrthRuleCommand = new RelayCommand(p => RemoveOrthRule(p as OrthRuleEntry));
@@ -292,8 +328,10 @@ public sealed class MainViewModel : ViewModelBase
         RemoveFeaturicRuleCommand = new RelayCommand(p => RemoveFeaturicRule(p as FeaturicAssemblyRule));
 
         GenerateBatchCommand = new RelayCommand(GenerateBatchSentences);
+        PronounceCorpusCommand = new RelayCommand(PronounceFirstCorpusSentence);
         GenerateWordsCommand = new RelayCommand(GenerateWords);
         RefreshInspectorsCommand = new RelayCommand(RefreshInspectors);
+        PronounceInspectorCommand = new RelayCommand(PronounceInspectorLexeme);
 
         LoadDiachronicPresetReplaceCommand = new RelayCommand(() => LoadDiachronicPreset(replace: true));
         LoadDiachronicPresetAppendCommand = new RelayCommand(() => LoadDiachronicPreset(replace: false));
@@ -406,6 +444,11 @@ public sealed class MainViewModel : ViewModelBase
     public ObservableCollection<DiachronicCognateDiff> DiachronicCognateDiffs { get; } = new();
     public ObservableCollection<DiachronicAffixDiff> DiachronicAffixDiffs { get; } = new();
     public ObservableCollection<ParadigmMatrixRow> InspectorParadigmRows { get; } = new();
+    public ObservableCollection<string> ComposerSubjectOptions { get; } = new();
+    public ObservableCollection<string> ComposerDetOptions { get; } = new();
+    public ObservableCollection<string> ComposerAdjOptions { get; } = new();
+    public ObservableCollection<string> ComposerVerbOptions { get; } = new();
+    public ObservableCollection<string> ComposerObjectOptions { get; } = new();
 
     public IReadOnlyList<DiachronicPresetSpec> DiachronicPresets => _diachronicPresets;
     public string SelectedDiachronicPresetId { get => _selectedDiachronicPresetId; set => SetField(ref _selectedDiachronicPresetId, value); }
@@ -478,6 +521,8 @@ public sealed class MainViewModel : ViewModelBase
     public IReadOnlyList<string> SyntaxTenseOptions { get; } = ["Pres", "Past", "Fut"];
     public IReadOnlyList<string> FeaturicContexts { get; } = ["any", "initial", "medial", "final"];
     public IReadOnlyList<string> GlyphVariantOptions { get; } = ["Default", "Initial", "Medial", "Final"];
+    public Array DerivationalModes => Enum.GetValues(typeof(DerivationalMode));
+    public IReadOnlyList<string> NumberOptions { get; } = ["Sing", "Pl"];
 
     // Toolbar properties
     public string ProjectName
@@ -577,6 +622,15 @@ public sealed class MainViewModel : ViewModelBase
     public string NewLexClass { get => _newLexClass; set => SetField(ref _newLexClass, value); }
     public string NewLexSpelling { get => _newLexSpelling; set => SetField(ref _newLexSpelling, value); }
     public string NewLexIrregulars { get => _newLexIrregulars; set => SetField(ref _newLexIrregulars, value); }
+    public string NewLexGloss { get => _newLexGloss; set => SetField(ref _newLexGloss, value); }
+    public string NewLexEtymology { get => _newLexEtymology; set => SetField(ref _newLexEtymology, value); }
+    public DerivationalMode SelectedDerivMode { get => _selectedDerivMode; set => SetField(ref _selectedDerivMode, value); }
+    public string DerivBase1 { get => _derivBase1; set => SetField(ref _derivBase1, value); }
+    public string DerivSecondOrAffix { get => _derivSecondOrAffix; set => SetField(ref _derivSecondOrAffix, value); }
+    public string DerivNewLemma { get => _derivNewLemma; set => SetField(ref _derivNewLemma, value); }
+    public string DerivNewPos { get => _derivNewPos; set => SetField(ref _derivNewPos, value); }
+    public string DerivNewGloss { get => _derivNewGloss; set => SetField(ref _derivNewGloss, value); }
+    public string DerivStatusMessage { get => _derivStatusMessage; set => SetField(ref _derivStatusMessage, value); }
     public string NewAffixName { get => _newAffixName; set { if (SetField(ref _newAffixName, value)) AddAffixCommand.RaiseCanExecuteChanged(); } }
     public string NewAffixPos { get => _newAffixPos; set => SetField(ref _newAffixPos, value); }
     public string NewAffixFeatName { get => _newAffixFeatName; set => SetField(ref _newAffixFeatName, value); }
@@ -699,6 +753,26 @@ public sealed class MainViewModel : ViewModelBase
     public string SyntaxIgtPreview { get => _syntaxIgtPreview; set => SetField(ref _syntaxIgtPreview, value); }
     public string SyntaxLinearPreview { get => _syntaxLinearPreview; set => SetField(ref _syntaxLinearPreview, value); }
     public string SyntaxTreeSummary { get => _syntaxTreeSummary; set => SetField(ref _syntaxTreeSummary, value); }
+
+    // Phrase / Gloss Composer properties
+    public string ComposerSubjLemma { get => _composerSubjLemma; set => SetField(ref _composerSubjLemma, value); }
+    public string ComposerSubjDetLemma { get => _composerSubjDetLemma; set => SetField(ref _composerSubjDetLemma, value); }
+    public string ComposerSubjAdjLemma { get => _composerSubjAdjLemma; set => SetField(ref _composerSubjAdjLemma, value); }
+    public string ComposerVerbLemma { get => _composerVerbLemma; set => SetField(ref _composerVerbLemma, value); }
+    public string ComposerObjLemma { get => _composerObjLemma; set => SetField(ref _composerObjLemma, value); }
+    public string ComposerObjDetLemma { get => _composerObjDetLemma; set => SetField(ref _composerObjDetLemma, value); }
+    public string ComposerObjAdjLemma { get => _composerObjAdjLemma; set => SetField(ref _composerObjAdjLemma, value); }
+    public string ComposerSubjNumber { get => _composerSubjNumber; set => SetField(ref _composerSubjNumber, value); }
+    public string ComposerObjNumber { get => _composerObjNumber; set => SetField(ref _composerObjNumber, value); }
+    public string ComposerTense { get => _composerTense; set => SetField(ref _composerTense, value); }
+    public string ComposerMood { get => _composerMood; set => SetField(ref _composerMood, value); }
+    public string ComposerVoice { get => _composerVoice; set => SetField(ref _composerVoice, value); }
+    public string ComposerGlossPrompt { get => _composerGlossPrompt; set => SetField(ref _composerGlossPrompt, value); }
+    public string ComposerWrittenOutput { get => _composerWrittenOutput; set => SetField(ref _composerWrittenOutput, value); }
+    public string ComposerSurfaceOutput { get => _composerSurfaceOutput; set => SetField(ref _composerSurfaceOutput, value); }
+    public string ComposerIgtOutput { get => _composerIgtOutput; set => SetField(ref _composerIgtOutput, value); }
+    public string ComposerTreeOutput { get => _composerTreeOutput; set => SetField(ref _composerTreeOutput, value); }
+    public string ComposerStatus { get => _composerStatus; set => SetField(ref _composerStatus, value); }
 
     // Orthography properties
     public CapitalizationMode SelectedCapitalization
@@ -1023,12 +1097,19 @@ public sealed class MainViewModel : ViewModelBase
     public RelayCommand TestDerivationCommand { get; }
     public RelayCommand AddLexemeCommand { get; }
     public RelayCommand RemoveLexemeCommand { get; }
+    public RelayCommand DeriveLexemeCommand { get; }
+    public RelayCommand SeedSwadeshCommand { get; }
     public RelayCommand AddAffixCommand { get; }
     public RelayCommand RemoveAffixCommand { get; }
     public RelayCommand MoveAffixUpCommand { get; }
     public RelayCommand MoveAffixDownCommand { get; }
     public RelayCommand RefreshMorphPreviewCommand { get; }
+    public RelayCommand PronounceMorphPreviewCommand { get; }
+    public RelayCommand PronounceLexemeCommand { get; }
     public RelayCommand SampleSyntaxSeedCommand { get; }
+    public RelayCommand PronounceSyntaxCommand { get; }
+    public RelayCommand ComposePhraseCommand { get; }
+    public RelayCommand PronounceComposerCommand { get; }
     public RelayCommand AddOrthRuleCommand { get; }
     public RelayCommand RemoveOrthRuleCommand { get; }
     public RelayCommand AddOrthExceptionCommand { get; }
@@ -1037,6 +1118,7 @@ public sealed class MainViewModel : ViewModelBase
     public RelayCommand ApplyRtlPresetCommand { get; }
     public RelayCommand ApplyVerticalPresetCommand { get; }
     public RelayCommand ApplyBoustrophedonPresetCommand { get; }
+    public RelayCommand ApplyLanguageWritingPresetCommand { get; }
     public RelayCommand NextEngineSeedCommand { get; }
     public RelayCommand AddGlyphCommand { get; }
     public RelayCommand AutoFillMissingGlyphsCommand { get; }
@@ -1045,8 +1127,10 @@ public sealed class MainViewModel : ViewModelBase
     public RelayCommand AddFeaturicRuleCommand { get; }
     public RelayCommand RemoveFeaturicRuleCommand { get; }
     public RelayCommand GenerateBatchCommand { get; }
+    public RelayCommand PronounceCorpusCommand { get; }
     public RelayCommand GenerateWordsCommand { get; }
     public RelayCommand RefreshInspectorsCommand { get; }
+    public RelayCommand PronounceInspectorCommand { get; }
     public RelayCommand RefreshPluginsCommand { get; }
     public AsyncRelayCommand AddPluginFolderCommand { get; }
     public AsyncRelayCommand RemovePluginFolderCommand { get; }
@@ -1114,6 +1198,32 @@ public sealed class MainViewModel : ViewModelBase
             ReplaceCollection(DiachronicRulesCollection, _project.DiachronicRules ?? new());
             ReplaceCollection(Lexemes, _project.Lexemes);
             ReplaceCollection(LexemeIds, _project.Lexemes.OrderBy(l => l.Lemma).Select(l => l.Lemma));
+            var nominals = _project.Lexemes.Where(l => string.Equals(l.Pos, "N", StringComparison.OrdinalIgnoreCase) || string.Equals(l.Pos, "PRON", StringComparison.OrdinalIgnoreCase)).Select(l => l.Lemma).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x).ToList();
+            var verbsList = _project.Lexemes.Where(l => string.Equals(l.Pos, "V", StringComparison.OrdinalIgnoreCase)).Select(l => l.Lemma).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x).ToList();
+            var detList = new List<string> { "" };
+            detList.AddRange(_project.Lexemes.Where(l => string.Equals(l.Pos, "DET", StringComparison.OrdinalIgnoreCase)).Select(l => l.Lemma).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x));
+            var adjList = new List<string> { "" };
+            adjList.AddRange(_project.Lexemes.Where(l => string.Equals(l.Pos, "ADJ", StringComparison.OrdinalIgnoreCase)).Select(l => l.Lemma).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x));
+            var objList = new List<string> { "" };
+            objList.AddRange(nominals);
+
+            ReplaceCollection(ComposerSubjectOptions, nominals);
+            ReplaceCollection(ComposerVerbOptions, verbsList);
+            ReplaceCollection(ComposerDetOptions, detList);
+            ReplaceCollection(ComposerAdjOptions, adjList);
+            ReplaceCollection(ComposerObjectOptions, objList);
+
+            if (string.IsNullOrWhiteSpace(ComposerSubjLemma) || !nominals.Contains(ComposerSubjLemma))
+                _composerSubjLemma = nominals.FirstOrDefault() ?? "";
+            if (string.IsNullOrWhiteSpace(ComposerVerbLemma) || !verbsList.Contains(ComposerVerbLemma))
+                _composerVerbLemma = verbsList.FirstOrDefault() ?? "";
+            if (!objList.Contains(ComposerObjLemma))
+                _composerObjLemma = nominals.Skip(1).FirstOrDefault() ?? "";
+            if (string.IsNullOrWhiteSpace(DerivBase1) && LexemeIds.Count > 0)
+                _derivBase1 = LexemeIds[0];
+            if (string.IsNullOrWhiteSpace(DerivSecondOrAffix) && LexemeIds.Count > 1)
+                _derivSecondOrAffix = LexemeIds[1];
+
             _selectedInspectorLexeme = !string.IsNullOrEmpty(preferredLexeme) && LexemeIds.Contains(preferredLexeme)
                 ? preferredLexeme
                 : (LexemeIds.Count > 0 ? LexemeIds[0] : "");
@@ -1181,6 +1291,11 @@ public sealed class MainViewModel : ViewModelBase
         OnPropertyChanged(nameof(SelectedMorphologyRealizerId));
         OnPropertyChanged(nameof(SelectedOrthographyRendererId));
         OnPropertyChanged(nameof(SelectedInspectorLexeme));
+        OnPropertyChanged(nameof(ComposerSubjLemma));
+        OnPropertyChanged(nameof(ComposerVerbLemma));
+        OnPropertyChanged(nameof(ComposerObjLemma));
+        OnPropertyChanged(nameof(DerivBase1));
+        OnPropertyChanged(nameof(DerivSecondOrAffix));
         RaiseSelectedGlyphPropertiesChanged();
     }
 
@@ -1299,6 +1414,8 @@ public sealed class MainViewModel : ViewModelBase
             Lemma = lemma,
             Pos = string.IsNullOrWhiteSpace(NewLexPos) ? "N" : NewLexPos.Trim(),
             UR = string.Join(" ", MorphologyEngine.SplitPhones(NewLexUr)),
+            Gloss = string.IsNullOrWhiteSpace(NewLexGloss) ? null : NewLexGloss.Trim(),
+            Etymology = string.IsNullOrWhiteSpace(NewLexEtymology) ? null : NewLexEtymology.Trim(),
             LexClass = string.IsNullOrWhiteSpace(NewLexClass) ? null : NewLexClass.Trim(),
             Spelling = string.IsNullOrWhiteSpace(NewLexSpelling) ? null : NewLexSpelling.Trim(),
             ProtoUR = string.IsNullOrWhiteSpace(NewLexProtoUr) ? null : string.Join(" ", MorphologyEngine.SplitPhones(NewLexProtoUr)),
@@ -1310,6 +1427,8 @@ public sealed class MainViewModel : ViewModelBase
         _project.Lexemes.Add(entry);
         NewLexLemma = "";
         NewLexUr = "";
+        NewLexGloss = "";
+        NewLexEtymology = "";
         NewLexClass = "";
         NewLexSpelling = "";
         NewLexIrregulars = "";
@@ -1317,6 +1436,42 @@ public sealed class MainViewModel : ViewModelBase
         NewLexSemanticTags = "";
         SyncCollectionsFromProject();
         CommitAndRefresh($"Added lexeme '{lemma}'");
+    }
+
+    private void CreateDerivedLexeme()
+    {
+        if (string.IsNullOrWhiteSpace(DerivBase1) || string.IsNullOrWhiteSpace(DerivSecondOrAffix))
+        {
+            DerivStatusMessage = "Enter base stem and second stem/affix.";
+            return;
+        }
+        PushCollectionsBackToProject();
+        var res = LexiconTools.CreateDerivedLexeme(
+            _project,
+            SelectedDerivMode,
+            DerivBase1,
+            DerivSecondOrAffix,
+            DerivNewLemma,
+            DerivNewPos,
+            DerivNewGloss,
+            _pipelineRegistry);
+        _project.Lexemes.RemoveAll(l => string.Equals(l.Lemma, res.Entry.Lemma, StringComparison.OrdinalIgnoreCase));
+        _project.Lexemes.Add(res.Entry);
+        DerivStatusMessage = res.PhonotacticIssues.Count == 0
+            ? $"Created '{res.Entry.Lemma}' [{res.SurfacePronunciation}] -> {res.OrthographicForm}"
+            : $"Created '{res.Entry.Lemma}' ({res.PhonotacticIssues.Count} phonotactic note(s))";
+        DerivNewLemma = "";
+        DerivNewGloss = "";
+        SyncCollectionsFromProject();
+        CommitAndRefresh($"Derived lexeme '{res.Entry.Lemma}'");
+    }
+
+    private void SeedCoreSwadeshLexicon()
+    {
+        PushCollectionsBackToProject();
+        var res = LexiconTools.GenerateCoreSwadeshStarter(_project, Environment.TickCount, overwriteExisting: false, _pipelineRegistry);
+        SyncCollectionsFromProject();
+        CommitAndRefresh($"Seeded {res.AddedLexemes.Count} Swadesh core lexemes ({res.SkippedExistingCount} already present)");
     }
 
     private void RemoveLexeme(LexemeEntry? l)
@@ -1389,6 +1544,38 @@ public sealed class MainViewModel : ViewModelBase
         SyntaxLinearPreview = string.Join(" ", res.Tree.Leaves().Select(l => $"{l.Lemma}/{l.Category}"));
         SyntaxIgtPreview = LangEngine.FormatInterlinearGloss(_engine, res.Tree, _project);
         SyntaxTreeSummary = ConfigurableSyntaxGenerator.FormatSyntaxTree(res.Tree.Root, 0, false);
+        ComposePhraseFromUi();
+    }
+
+    private void ComposePhraseFromUi()
+    {
+        try
+        {
+            var req = new PhraseComposerRequest(
+                SubjectLemma: ComposerSubjLemma,
+                SubjectDetLemma: string.IsNullOrWhiteSpace(ComposerSubjDetLemma) ? null : ComposerSubjDetLemma,
+                SubjectAdjLemma: string.IsNullOrWhiteSpace(ComposerSubjAdjLemma) ? null : ComposerSubjAdjLemma,
+                VerbLemma: ComposerVerbLemma,
+                ObjectLemma: string.IsNullOrWhiteSpace(ComposerObjLemma) ? null : ComposerObjLemma,
+                ObjectDetLemma: string.IsNullOrWhiteSpace(ComposerObjDetLemma) ? null : ComposerObjDetLemma,
+                ObjectAdjLemma: string.IsNullOrWhiteSpace(ComposerObjAdjLemma) ? null : ComposerObjAdjLemma,
+                GlossPrompt: string.IsNullOrWhiteSpace(ComposerGlossPrompt) ? null : ComposerGlossPrompt,
+                Tense: ComposerTense,
+                Mood: ComposerMood,
+                Voice: ComposerVoice,
+                SubjectNumber: ComposerSubjNumber,
+                ObjectNumber: ComposerObjNumber);
+            var comp = PhraseComposer.Compose(_engine, _project, req);
+            ComposerWrittenOutput = comp.Sentence.Written;
+            ComposerSurfaceOutput = string.Join(" ", comp.Sentence.SurfaceWords.Select(w => string.Concat(w)));
+            ComposerIgtOutput = comp.InterlinearGloss;
+            ComposerTreeOutput = comp.SyntaxTreeText;
+            ComposerStatus = comp.ResolvedSlotsSummary;
+        }
+        catch (Exception ex)
+        {
+            ComposerStatus = $"Composer error: {ex.Message}";
+        }
     }
 
     private void AddOrthRule()
@@ -1762,6 +1949,8 @@ public sealed class MainViewModel : ViewModelBase
         {
             $"Lemma: {lex.Lemma}",
             $"POS: {lex.Pos}",
+            $"Gloss: {(string.IsNullOrWhiteSpace(lex.Gloss) ? "(none)" : lex.Gloss)}",
+            $"Etymology: {(string.IsNullOrWhiteSpace(lex.Etymology) ? "(none)" : lex.Etymology)}",
             $"Class: {(string.IsNullOrWhiteSpace(lex.LexClass) ? "(none)" : lex.LexClass)}",
             $"UR: {lex.UR}",
             $"Spelling: {(string.IsNullOrWhiteSpace(lex.Spelling) ? "(phonemic)" : lex.Spelling)}",
@@ -1870,6 +2059,29 @@ public sealed class MainViewModel : ViewModelBase
         var syls = string.Join(" . ", derived.Syllables.Select((s, idx) =>
             $"{(idx == derived.StressIndex ? "ˈ" : "")}[{string.Concat(s.Onset)}|{string.Concat(s.Nucleus)}|{string.Concat(s.Coda)}]"));
         InspectorPhonologyTraceText = string.Join(Environment.NewLine, derived.Steps.Select(s => $"{s.Label}: {s.Value}").Append($"Syllabified: {syls}"));
+    }
+
+    private void PronounceInspectorLexeme()
+    {
+        var targetLemma = string.IsNullOrWhiteSpace(SelectedInspectorLexeme)
+            ? (_project.Lexemes.FirstOrDefault()?.Lemma ?? "person")
+            : SelectedInspectorLexeme;
+        var lex = _project.Lexemes.FirstOrDefault(l => string.Equals(l.Lemma, targetLemma, StringComparison.OrdinalIgnoreCase));
+        if (lex is null) return;
+        var derived = PhonologyEngine.Derive(MorphologyEngine.SplitPhones(lex.UR), _project, _engine.ResolvePluginRules(_project));
+        IpaAudioPlayer.PlayIpaAsync(string.Concat(derived.SurfacePhones));
+    }
+
+    private void PronounceFirstCorpusSentence()
+    {
+        int baseSeed = int.TryParse(OutputSeedText, out var parsed) ? parsed : 1;
+        var constraints = new Dictionary<string, string>();
+        if (!string.IsNullOrWhiteSpace(ConstraintFeatName) && !string.IsNullOrWhiteSpace(ConstraintFeatVal))
+            constraints[ConstraintFeatName.Trim()] = ConstraintFeatVal.Trim();
+        if (!constraints.ContainsKey("Mood")) constraints["Mood"] = OutputMoodFilter;
+        if (OutputVoiceFilter is "Active" or "Passive" && !constraints.ContainsKey("Voice")) constraints["Voice"] = OutputVoiceFilter;
+        var res = _engine.GenerateSentence(_project, baseSeed, OutputApproxWords, constraints);
+        IpaAudioPlayer.PlayIpaAsync(string.Join(" ", res.SurfaceWords.Select(w => string.Concat(w))));
     }
 
     private void RefreshDiagnostics()

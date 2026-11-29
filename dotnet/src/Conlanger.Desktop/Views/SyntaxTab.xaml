@@ -90,19 +90,24 @@
                             <TextBlock Text="Seed" Foreground="#475569" Margin="0,0,0,4" />
                             <TextBox Text="{Binding SyntaxPreviewSeed, UpdateSourceTrigger=PropertyChanged}" Width="72" />
                         </StackPanel>
-                        <Button Content="Sample New Seed" Command="{Binding SampleSyntaxSeedCommand}" VerticalAlignment="Bottom" Margin="0,0,0,4" />
+                        <Button Content="Sample New Seed" Command="{Binding SampleSyntaxSeedCommand}" VerticalAlignment="Bottom" Margin="0,0,6,4" />
+                        <Button Content="Pronounce" Command="{Binding PronounceSyntaxCommand}" VerticalAlignment="Bottom" Margin="0,0,0,4" />
                     </WrapPanel>
                 </Grid>
             </StackPanel>
         </GroupBox>
 
         <Grid Grid.Row="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="1*" />
                 <ColumnDefinition Width="1.25*" />
             </Grid.ColumnDefinitions>
 
-            <Grid Grid.Column="0" Margin="0,0,10,0">
+            <Grid Grid.Row="0" Grid.Column="0" Margin="0,0,10,8">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
@@ -125,8 +130,46 @@
                 </GroupBox>
             </Grid>
 
-            <GroupBox Grid.Column="1" Header="Syntax Tree Hierarchy">
+            <GroupBox Grid.Row="0" Grid.Column="1" Header="Syntax Tree Hierarchy" Margin="0,0,0,8">
                 <TextBox Text="{Binding SyntaxTreeSummary, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="13" Padding="10" Background="#F8FAFC" BorderThickness="0" />
+            </GroupBox>
+
+            <GroupBox Grid.Row="1" Grid.ColumnSpan="2" Header="Interactive Phrase / Gloss Composer">
+                <StackPanel>
+                    <WrapPanel Orientation="Horizontal" Margin="0,0,0,6">
+                        <TextBlock Text="Gloss Prompt:" VerticalAlignment="Center" Margin="0,0,4,4" />
+                        <TextBox Text="{Binding ComposerGlossPrompt, UpdateSourceTrigger=PropertyChanged}" Width="220" ToolTip="Optional gloss/lemma phrase e.g. big dog see small person past" Margin="0,0,10,4" />
+                        <TextBlock Text="Subj:" VerticalAlignment="Center" Margin="0,0,4,4" />
+                        <ComboBox ItemsSource="{Binding ComposerSubjectOptions}" SelectedItem="{Binding ComposerSubjLemma}" Width="88" Margin="0,0,4,4" />
+                        <ComboBox ItemsSource="{Binding NumberOptions}" SelectedItem="{Binding ComposerSubjNumber}" Width="56" Margin="0,0,6,4" />
+                        <ComboBox ItemsSource="{Binding ComposerDetOptions}" SelectedItem="{Binding ComposerSubjDetLemma}" Width="64" ToolTip="Subj Det" Margin="0,0,4,4" />
+                        <ComboBox ItemsSource="{Binding ComposerAdjOptions}" SelectedItem="{Binding ComposerSubjAdjLemma}" Width="74" ToolTip="Subj Adj" Margin="0,0,8,4" />
+                        <TextBlock Text="Verb:" VerticalAlignment="Center" Margin="0,0,4,4" />
+                        <ComboBox ItemsSource="{Binding ComposerVerbOptions}" SelectedItem="{Binding ComposerVerbLemma}" Width="88" Margin="0,0,8,4" />
+                        <TextBlock Text="Obj:" VerticalAlignment="Center" Margin="0,0,4,4" />
+                        <ComboBox ItemsSource="{Binding ComposerObjectOptions}" SelectedItem="{Binding ComposerObjLemma}" Width="88" Margin="0,0,4,4" />
+                        <ComboBox ItemsSource="{Binding NumberOptions}" SelectedItem="{Binding ComposerObjNumber}" Width="56" Margin="0,0,4,4" />
+                        <ComboBox ItemsSource="{Binding ComposerDetOptions}" SelectedItem="{Binding ComposerObjDetLemma}" Width="64" ToolTip="Obj Det" Margin="0,0,4,4" />
+                        <ComboBox ItemsSource="{Binding ComposerAdjOptions}" SelectedItem="{Binding ComposerObjAdjLemma}" Width="74" ToolTip="Obj Adj" Margin="0,0,8,4" />
+                        <ComboBox ItemsSource="{Binding SyntaxTenseOptions}" SelectedItem="{Binding ComposerTense}" Width="62" Margin="0,0,4,4" />
+                        <ComboBox ItemsSource="{Binding SyntaxMoodOptions}" SelectedItem="{Binding ComposerMood}" Width="92" Margin="0,0,4,4" />
+                        <ComboBox ItemsSource="{Binding SyntaxVoiceOptions}" SelectedItem="{Binding ComposerVoice}" Width="74" Margin="0,0,8,4" />
+                        <Button Content="Compose Phrase" Command="{Binding ComposePhraseCommand}" Background="#0F172A" Foreground="White" Margin="0,0,6,4" />
+                        <Button Content="Pronounce" Command="{Binding PronounceComposerCommand}" Margin="0,0,0,4" />
+                    </WrapPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1*" />
+                            <ColumnDefinition Width="1.2*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                            <TextBlock Text="{Binding ComposerWrittenOutput}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,2" />
+                            <TextBlock Text="{Binding ComposerSurfaceOutput}" FontFamily="Consolas" FontSize="12" Foreground="#475569" TextWrapping="Wrap" Margin="0,0,0,2" />
+                            <TextBlock Text="{Binding ComposerStatus}" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <TextBox Grid.Column="1" Text="{Binding ComposerIgtOutput, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" Height="64" VerticalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="11.5" Background="#F8FAFC" BorderThickness="1" BorderBrush="#E2E8F0" Padding="6" />
+                    </Grid>
+                </StackPanel>
             </GroupBox>
         </Grid>
     </Grid>
