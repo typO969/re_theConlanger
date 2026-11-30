@@ -51,40 +51,40 @@ const IPA_SPECS: Record<string, FormantSpec> = {
   j: { f1: 275, f2: 2220, f3: 2920, manner: 'approximant', voiced: true, noiseFreq: 0, noiseBw: 0, noiseAmp: 0 },
 
   // Stops
-  p: { f1: 300, f2: 850, f3: 2100, manner: 'stop', voiced: false, noiseFreq: 900, noiseBw: 750, noiseAmp: 0.20 },
-  b: { f1: 250, f2: 850, f3: 2100, manner: 'stop', voiced: true, noiseFreq: 850, noiseBw: 700, noiseAmp: 0.12 },
-  t: { f1: 300, f2: 1750, f3: 2600, manner: 'stop', voiced: false, noiseFreq: 2900, noiseBw: 1300, noiseAmp: 0.24 },
-  ʈ: { f1: 300, f2: 1550, f3: 2300, manner: 'stop', voiced: false, noiseFreq: 2400, noiseBw: 1200, noiseAmp: 0.22 },
-  d: { f1: 250, f2: 1750, f3: 2600, manner: 'stop', voiced: true, noiseFreq: 2600, noiseBw: 1100, noiseAmp: 0.13 },
-  ɖ: { f1: 250, f2: 1550, f3: 2300, manner: 'stop', voiced: true, noiseFreq: 2200, noiseBw: 1100, noiseAmp: 0.13 },
-  k: { f1: 300, f2: 1350, f3: 2200, manner: 'stop', voiced: false, noiseFreq: 1650, noiseBw: 900, noiseAmp: 0.22 },
-  ɡ: { f1: 250, f2: 1350, f3: 2200, manner: 'stop', voiced: true, noiseFreq: 1550, noiseBw: 850, noiseAmp: 0.13 },
-  g: { f1: 250, f2: 1350, f3: 2200, manner: 'stop', voiced: true, noiseFreq: 1550, noiseBw: 850, noiseAmp: 0.13 },
-  q: { f1: 320, f2: 1050, f3: 2100, manner: 'stop', voiced: false, noiseFreq: 1150, noiseBw: 750, noiseAmp: 0.21 },
-  ʔ: { f1: 360, f2: 1300, f3: 2300, manner: 'stop', voiced: false, noiseFreq: 1100, noiseBw: 800, noiseAmp: 0.10 },
+  p: { f1: 300, f2: 850, f3: 2100, manner: 'stop', voiced: false, noiseFreq: 850, noiseBw: 1050, noiseAmp: 0.10 },
+  b: { f1: 250, f2: 850, f3: 2100, manner: 'stop', voiced: true, noiseFreq: 800, noiseBw: 950, noiseAmp: 0.06 },
+  t: { f1: 300, f2: 1750, f3: 2600, manner: 'stop', voiced: false, noiseFreq: 2450, noiseBw: 1650, noiseAmp: 0.12 },
+  ʈ: { f1: 300, f2: 1550, f3: 2300, manner: 'stop', voiced: false, noiseFreq: 2100, noiseBw: 1550, noiseAmp: 0.11 },
+  d: { f1: 250, f2: 1750, f3: 2600, manner: 'stop', voiced: true, noiseFreq: 2250, noiseBw: 1450, noiseAmp: 0.06 },
+  ɖ: { f1: 250, f2: 1550, f3: 2300, manner: 'stop', voiced: true, noiseFreq: 1950, noiseBw: 1400, noiseAmp: 0.06 },
+  k: { f1: 300, f2: 1350, f3: 2200, manner: 'stop', voiced: false, noiseFreq: 1550, noiseBw: 1250, noiseAmp: 0.11 },
+  ɡ: { f1: 250, f2: 1350, f3: 2200, manner: 'stop', voiced: true, noiseFreq: 1450, noiseBw: 1150, noiseAmp: 0.06 },
+  g: { f1: 250, f2: 1350, f3: 2200, manner: 'stop', voiced: true, noiseFreq: 1450, noiseBw: 1150, noiseAmp: 0.06 },
+  q: { f1: 320, f2: 1050, f3: 2100, manner: 'stop', voiced: false, noiseFreq: 1100, noiseBw: 1050, noiseAmp: 0.10 },
+  ʔ: { f1: 360, f2: 1300, f3: 2300, manner: 'stop', voiced: false, noiseFreq: 1050, noiseBw: 1000, noiseAmp: 0.05 },
 
   // Fricatives
-  ɸ: { f1: 340, f2: 1050, f3: 2250, manner: 'fricative', voiced: false, noiseFreq: 2600, noiseBw: 2200, noiseAmp: 0.18 },
-  f: { f1: 350, f2: 1150, f3: 2350, manner: 'fricative', voiced: false, noiseFreq: 3200, noiseBw: 2400, noiseAmp: 0.19 },
-  v: { f1: 310, f2: 1150, f3: 2350, manner: 'fricative', voiced: true, noiseFreq: 3000, noiseBw: 2200, noiseAmp: 0.13 },
-  θ: { f1: 350, f2: 1450, f3: 2450, manner: 'fricative', voiced: false, noiseFreq: 3500, noiseBw: 2400, noiseAmp: 0.18 },
-  ð: { f1: 310, f2: 1450, f3: 2450, manner: 'fricative', voiced: true, noiseFreq: 3300, noiseBw: 2200, noiseAmp: 0.12 },
-  s: { f1: 340, f2: 2250, f3: 3200, manner: 'fricative', voiced: false, noiseFreq: 4800, noiseBw: 1700, noiseAmp: 0.26 },
-  z: { f1: 300, f2: 2250, f3: 3200, manner: 'fricative', voiced: true, noiseFreq: 4500, noiseBw: 1600, noiseAmp: 0.18 },
-  ʃ: { f1: 340, f2: 1950, f3: 2800, manner: 'fricative', voiced: false, noiseFreq: 2600, noiseBw: 1300, noiseAmp: 0.25 },
-  ʒ: { f1: 300, f2: 1950, f3: 2800, manner: 'fricative', voiced: true, noiseFreq: 2500, noiseBw: 1200, noiseAmp: 0.17 },
-  ɕ: { f1: 330, f2: 2100, f3: 2950, manner: 'fricative', voiced: false, noiseFreq: 3200, noiseBw: 1400, noiseAmp: 0.24 },
-  ʑ: { f1: 300, f2: 2100, f3: 2950, manner: 'fricative', voiced: true, noiseFreq: 3000, noiseBw: 1300, noiseAmp: 0.16 },
-  ʂ: { f1: 350, f2: 1750, f3: 2450, manner: 'fricative', voiced: false, noiseFreq: 2200, noiseBw: 1200, noiseAmp: 0.24 },
-  ʐ: { f1: 310, f2: 1750, f3: 2450, manner: 'approximant', voiced: true, noiseFreq: 2100, noiseBw: 1100, noiseAmp: 0.12 },
-  x: { f1: 380, f2: 1350, f3: 2250, manner: 'fricative', voiced: false, noiseFreq: 1550, noiseBw: 1000, noiseAmp: 0.21 },
-  ɣ: { f1: 320, f2: 1350, f3: 2250, manner: 'fricative', voiced: true, noiseFreq: 1500, noiseBw: 950, noiseAmp: 0.14 },
-  χ: { f1: 420, f2: 1200, f3: 2200, manner: 'fricative', voiced: false, noiseFreq: 1350, noiseBw: 950, noiseAmp: 0.21 },
-  ʁ: { f1: 360, f2: 1220, f3: 2150, manner: 'fricative', voiced: true, noiseFreq: 1300, noiseBw: 900, noiseAmp: 0.14 },
-  ħ: { f1: 540, f2: 1280, f3: 2350, manner: 'fricative', voiced: false, noiseFreq: 1550, noiseBw: 1200, noiseAmp: 0.19 },
+  ɸ: { f1: 340, f2: 1050, f3: 2250, manner: 'fricative', voiced: false, noiseFreq: 2400, noiseBw: 2300, noiseAmp: 0.13 },
+  f: { f1: 350, f2: 1150, f3: 2350, manner: 'fricative', voiced: false, noiseFreq: 2900, noiseBw: 2500, noiseAmp: 0.13 },
+  v: { f1: 310, f2: 1150, f3: 2350, manner: 'fricative', voiced: true, noiseFreq: 2750, noiseBw: 2300, noiseAmp: 0.09 },
+  θ: { f1: 350, f2: 1450, f3: 2450, manner: 'fricative', voiced: false, noiseFreq: 3150, noiseBw: 2500, noiseAmp: 0.13 },
+  ð: { f1: 310, f2: 1450, f3: 2450, manner: 'fricative', voiced: true, noiseFreq: 2950, noiseBw: 2300, noiseAmp: 0.09 },
+  s: { f1: 340, f2: 2250, f3: 3200, manner: 'fricative', voiced: false, noiseFreq: 4100, noiseBw: 1950, noiseAmp: 0.17 },
+  z: { f1: 300, f2: 2250, f3: 3200, manner: 'fricative', voiced: true, noiseFreq: 3900, noiseBw: 1850, noiseAmp: 0.12 },
+  ʃ: { f1: 340, f2: 1950, f3: 2800, manner: 'fricative', voiced: false, noiseFreq: 2450, noiseBw: 1500, noiseAmp: 0.17 },
+  ʒ: { f1: 300, f2: 1950, f3: 2800, manner: 'fricative', voiced: true, noiseFreq: 2350, noiseBw: 1400, noiseAmp: 0.12 },
+  ɕ: { f1: 330, f2: 2100, f3: 2950, manner: 'fricative', voiced: false, noiseFreq: 2950, noiseBw: 1600, noiseAmp: 0.16 },
+  ʑ: { f1: 300, f2: 2100, f3: 2950, manner: 'fricative', voiced: true, noiseFreq: 2800, noiseBw: 1500, noiseAmp: 0.11 },
+  ʂ: { f1: 350, f2: 1750, f3: 2450, manner: 'fricative', voiced: false, noiseFreq: 2100, noiseBw: 1400, noiseAmp: 0.16 },
+  ʐ: { f1: 310, f2: 1750, f3: 2450, manner: 'approximant', voiced: true, noiseFreq: 2000, noiseBw: 1250, noiseAmp: 0.09 },
+  x: { f1: 380, f2: 1350, f3: 2250, manner: 'fricative', voiced: false, noiseFreq: 1500, noiseBw: 1150, noiseAmp: 0.15 },
+  ɣ: { f1: 320, f2: 1350, f3: 2250, manner: 'fricative', voiced: true, noiseFreq: 1450, noiseBw: 1050, noiseAmp: 0.10 },
+  χ: { f1: 420, f2: 1200, f3: 2200, manner: 'fricative', voiced: false, noiseFreq: 1300, noiseBw: 1050, noiseAmp: 0.15 },
+  ʁ: { f1: 360, f2: 1220, f3: 2150, manner: 'fricative', voiced: true, noiseFreq: 1250, noiseBw: 1000, noiseAmp: 0.10 },
+  ħ: { f1: 540, f2: 1280, f3: 2350, manner: 'fricative', voiced: false, noiseFreq: 1500, noiseBw: 1300, noiseAmp: 0.14 },
   ʕ: { f1: 560, f2: 1300, f3: 2350, manner: 'approximant', voiced: true, noiseFreq: 0, noiseBw: 0, noiseAmp: 0 },
   β: { f1: 310, f2: 950, f3: 2200, manner: 'approximant', voiced: true, noiseFreq: 0, noiseBw: 0, noiseAmp: 0 },
-  h: { f1: 500, f2: 1500, f3: 2500, manner: 'fricative', voiced: false, noiseFreq: 1500, noiseBw: 1500, noiseAmp: 0.18 },
+  h: { f1: 500, f2: 1500, f3: 2500, manner: 'fricative', voiced: false, noiseFreq: 1450, noiseBw: 1550, noiseAmp: 0.13 },
 };
 
 export interface IpaPhoneFrame {
@@ -237,10 +237,15 @@ export function speakIpaSequence(ipaInput: string, fallbackText?: string): void 
     let smoothF0 = 128;
     let smoothNoiseFreq = 1600;
     let smoothNoiseBw = 1200;
+    let deEssLp = 0;
+    let deEssEnv = 0;
     let globalIdx = 0;
 
     const coartCoeff = 1 - Math.exp(-1 / (sampleRate * 0.011));
     const envSmoothCoeff = 1 - Math.exp(-1 / (sampleRate * 0.0038));
+    const lpAlpha = 1 - Math.exp((-2 * Math.PI * 3100) / sampleRate);
+    const deEssAtt = 1 - Math.exp(-1 / (sampleRate * 0.002));
+    const deEssRel = 1 - Math.exp(-1 / (sampleRate * 0.028));
 
     for (let fIdx = 0; fIdx < frames.length; fIdx++) {
       const frame = frames[fIdx];
@@ -278,16 +283,17 @@ export function speakIpaSequence(ipaInput: string, fallbackText?: string): void 
           }
 
           if (spec.manner === 'stop') {
-            if (u < 0.55) {
+            if (u < 0.56) {
               tgtVoiced = spec.voiced ? 0.18 : 0;
-            } else if (u < 0.74) {
-              const burstEnv = Math.sin((Math.PI * (u - 0.55)) / 0.19);
+            } else if (u < 0.76) {
+              const s = Math.sin((Math.PI * (u - 0.56)) / 0.20);
+              const burstEnv = s * s;
               tgtNoise = spec.noiseAmp * burstEnv;
-              tgtVoiced = spec.voiced ? 0.32 : 0.02;
+              tgtVoiced = spec.voiced ? 0.34 : 0.02;
             } else {
-              const votEnv = 1 - (u - 0.74) / 0.26;
-              tgtNoise = spec.voiced ? spec.noiseAmp * 0.12 * votEnv : spec.noiseAmp * 0.38 * votEnv;
-              tgtVoiced = spec.voiced ? 0.65 * (1 - votEnv * 0.45) : 0.06;
+              const votEnv = 1 - (u - 0.76) / 0.24;
+              tgtNoise = spec.voiced ? spec.noiseAmp * 0.08 * votEnv : spec.noiseAmp * 0.22 * votEnv;
+              tgtVoiced = spec.voiced ? 0.68 * (1 - votEnv * 0.42) : 0.08;
             }
           } else if (spec.manner === 'fricative') {
             const env = Math.sin(Math.PI * Math.pow(u, 0.85));
@@ -337,13 +343,22 @@ export function speakIpaSequence(ipaInput: string, fallbackText?: string): void 
 
         const fricOut = rNoise.process(softNoise * smoothNoise, smoothNoiseFreq, smoothNoiseBw, sampleRate);
 
+        const mixed = tract * 0.68 + fricOut * 0.32;
+        deEssLp += (mixed - deEssLp) * lpAlpha;
+        const hp = mixed - deEssLp;
+        const hpAbs = Math.abs(hp);
+        deEssEnv += (hpAbs - deEssEnv) * (hpAbs > deEssEnv ? deEssAtt : deEssRel);
+        const excess = Math.max(0, deEssEnv - 0.028);
+        const deEssGain = Math.min(0.72, excess * 5.2);
+        const deEssed = mixed - hp * deEssGain;
+
         const fadeInSamples = Math.floor(sampleRate * 0.008);
         const fadeOutSamples = Math.floor(sampleRate * 0.016);
         let edgeEnv = 1;
         if (globalIdx < fadeInSamples) edgeEnv = globalIdx / Math.max(1, fadeInSamples);
         else if (globalIdx > totalSamples - fadeOutSamples) edgeEnv = (totalSamples - globalIdx) / Math.max(1, fadeOutSamples);
 
-        rawOut[globalIdx++] = (tract * 0.62 + fricOut * 0.42) * Math.max(0, Math.min(1, edgeEnv));
+        rawOut[globalIdx++] = deEssed * Math.max(0, Math.min(1, edgeEnv));
       }
     }
 

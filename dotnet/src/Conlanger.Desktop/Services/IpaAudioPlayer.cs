@@ -69,41 +69,41 @@ public static class IpaAudioPlayer
         ["w"] = new(300, 740, 2200, PhoneManner.Approximant, true, 0, 0, 0),
         ["j"] = new(275, 2220, 2920, PhoneManner.Approximant, true, 0, 0, 0),
 
-        // Stops (gentle soft puffs + place transitions)
-        ["p"] = new(300, 850, 2100, PhoneManner.Stop, false, 900, 750, 0.20),
-        ["b"] = new(250, 850, 2100, PhoneManner.Stop, true, 850, 700, 0.12),
-        ["t"] = new(300, 1750, 2600, PhoneManner.Stop, false, 2900, 1300, 0.24),
-        ["ʈ"] = new(300, 1550, 2300, PhoneManner.Stop, false, 2400, 1200, 0.22),
-        ["d"] = new(250, 1750, 2600, PhoneManner.Stop, true, 2600, 1100, 0.13),
-        ["ɖ"] = new(250, 1550, 2300, PhoneManner.Stop, true, 2200, 1100, 0.13),
-        ["k"] = new(300, 1350, 2200, PhoneManner.Stop, false, 1650, 900, 0.22),
-        ["ɡ"] = new(250, 1350, 2200, PhoneManner.Stop, true, 1550, 850, 0.13),
-        ["g"] = new(250, 1350, 2200, PhoneManner.Stop, true, 1550, 850, 0.13),
-        ["q"] = new(320, 1050, 2100, PhoneManner.Stop, false, 1150, 750, 0.21),
-        ["ʔ"] = new(360, 1300, 2300, PhoneManner.Stop, false, 1100, 800, 0.10),
+        // Stops (gentle softened bursts + place transitions)
+        ["p"] = new(300, 850, 2100, PhoneManner.Stop, false, 850, 1050, 0.10),
+        ["b"] = new(250, 850, 2100, PhoneManner.Stop, true, 800, 950, 0.06),
+        ["t"] = new(300, 1750, 2600, PhoneManner.Stop, false, 2450, 1650, 0.12),
+        ["ʈ"] = new(300, 1550, 2300, PhoneManner.Stop, false, 2100, 1550, 0.11),
+        ["d"] = new(250, 1750, 2600, PhoneManner.Stop, true, 2250, 1450, 0.06),
+        ["ɖ"] = new(250, 1550, 2300, PhoneManner.Stop, true, 1950, 1400, 0.06),
+        ["k"] = new(300, 1350, 2200, PhoneManner.Stop, false, 1550, 1250, 0.11),
+        ["ɡ"] = new(250, 1350, 2200, PhoneManner.Stop, true, 1450, 1150, 0.06),
+        ["g"] = new(250, 1350, 2200, PhoneManner.Stop, true, 1450, 1150, 0.06),
+        ["q"] = new(320, 1050, 2100, PhoneManner.Stop, false, 1100, 1050, 0.10),
+        ["ʔ"] = new(360, 1300, 2300, PhoneManner.Stop, false, 1050, 1000, 0.05),
 
-        // Fricatives (softened balanced spectral energy)
-        ["ɸ"] = new(340, 1050, 2250, PhoneManner.Fricative, false, 2600, 2200, 0.18),
-        ["f"] = new(350, 1150, 2350, PhoneManner.Fricative, false, 3200, 2400, 0.19),
-        ["v"] = new(310, 1150, 2350, PhoneManner.Fricative, true, 3000, 2200, 0.13),
-        ["θ"] = new(350, 1450, 2450, PhoneManner.Fricative, false, 3500, 2400, 0.18),
-        ["ð"] = new(310, 1450, 2450, PhoneManner.Fricative, true, 3300, 2200, 0.12),
-        ["s"] = new(340, 2250, 3200, PhoneManner.Fricative, false, 4800, 1700, 0.26),
-        ["z"] = new(300, 2250, 3200, PhoneManner.Fricative, true, 4500, 1600, 0.18),
-        ["ʃ"] = new(340, 1950, 2800, PhoneManner.Fricative, false, 2600, 1300, 0.25),
-        ["ʒ"] = new(300, 1950, 2800, PhoneManner.Fricative, true, 2500, 1200, 0.17),
-        ["ɕ"] = new(330, 2100, 2950, PhoneManner.Fricative, false, 3200, 1400, 0.24),
-        ["ʑ"] = new(300, 2100, 2950, PhoneManner.Fricative, true, 3000, 1300, 0.16),
-        ["ʂ"] = new(350, 1750, 2450, PhoneManner.Fricative, false, 2200, 1200, 0.24),
-        ["ʐ"] = new(310, 1750, 2450, PhoneManner.Approximant, true, 2100, 1100, 0.12),
-        ["x"] = new(380, 1350, 2250, PhoneManner.Fricative, false, 1550, 1000, 0.21),
-        ["ɣ"] = new(320, 1350, 2250, PhoneManner.Fricative, true, 1500, 950, 0.14),
-        ["χ"] = new(420, 1200, 2200, PhoneManner.Fricative, false, 1350, 950, 0.21),
-        ["ʁ"] = new(360, 1220, 2150, PhoneManner.Fricative, true, 1300, 900, 0.14),
-        ["ħ"] = new(540, 1280, 2350, PhoneManner.Fricative, false, 1550, 1200, 0.19),
+        // Fricatives (warmed bandwidths & de-essed spectral balance)
+        ["ɸ"] = new(340, 1050, 2250, PhoneManner.Fricative, false, 2400, 2300, 0.13),
+        ["f"] = new(350, 1150, 2350, PhoneManner.Fricative, false, 2900, 2500, 0.13),
+        ["v"] = new(310, 1150, 2350, PhoneManner.Fricative, true, 2750, 2300, 0.09),
+        ["θ"] = new(350, 1450, 2450, PhoneManner.Fricative, false, 3150, 2500, 0.13),
+        ["ð"] = new(310, 1450, 2450, PhoneManner.Fricative, true, 2950, 2300, 0.09),
+        ["s"] = new(340, 2250, 3200, PhoneManner.Fricative, false, 4100, 1950, 0.17),
+        ["z"] = new(300, 2250, 3200, PhoneManner.Fricative, true, 3900, 1850, 0.12),
+        ["ʃ"] = new(340, 1950, 2800, PhoneManner.Fricative, false, 2450, 1500, 0.17),
+        ["ʒ"] = new(300, 1950, 2800, PhoneManner.Fricative, true, 2350, 1400, 0.12),
+        ["ɕ"] = new(330, 2100, 2950, PhoneManner.Fricative, false, 2950, 1600, 0.16),
+        ["ʑ"] = new(300, 2100, 2950, PhoneManner.Fricative, true, 2800, 1500, 0.11),
+        ["ʂ"] = new(350, 1750, 2450, PhoneManner.Fricative, false, 2100, 1400, 0.16),
+        ["ʐ"] = new(310, 1750, 2450, PhoneManner.Approximant, true, 2000, 1250, 0.09),
+        ["x"] = new(380, 1350, 2250, PhoneManner.Fricative, false, 1500, 1150, 0.15),
+        ["ɣ"] = new(320, 1350, 2250, PhoneManner.Fricative, true, 1450, 1050, 0.10),
+        ["χ"] = new(420, 1200, 2200, PhoneManner.Fricative, false, 1300, 1050, 0.15),
+        ["ʁ"] = new(360, 1220, 2150, PhoneManner.Fricative, true, 1250, 1000, 0.10),
+        ["ħ"] = new(540, 1280, 2350, PhoneManner.Fricative, false, 1500, 1300, 0.14),
         ["ʕ"] = new(560, 1300, 2350, PhoneManner.Approximant, true, 0, 0, 0),
         ["β"] = new(310, 950, 2200, PhoneManner.Approximant, true, 0, 0, 0),
-        ["h"] = new(500, 1500, 2500, PhoneManner.Fricative, false, 1500, 1500, 0.18),
+        ["h"] = new(500, 1500, 2500, PhoneManner.Fricative, false, 1450, 1550, 0.13),
     };
 
     private sealed class Resonator
@@ -197,10 +197,15 @@ public static class IpaAudioPlayer
         double smoothF0 = 128.0;
         double smoothNoiseFreq = 1600.0;
         double smoothNoiseBw = 1200.0;
+        double deEssLp = 0.0;
+        double deEssEnv = 0.0;
         int globalIdx = 0;
 
         const double coartCoeff = 0.0042;
         const double envSmoothCoeff = 0.012; // ~3.8ms anti-click gain smoothing
+        double lpAlpha = 1.0 - Math.Exp(-2.0 * Math.PI * 3100.0 / SampleRate);
+        double deEssAtt = 1.0 - Math.Exp(-1.0 / (SampleRate * 0.002));
+        double deEssRel = 1.0 - Math.Exp(-1.0 / (SampleRate * 0.028));
 
         for (int pIdx = 0; pIdx < plan.Count; pIdx++)
         {
@@ -241,21 +246,22 @@ public static class IpaAudioPlayer
 
                     if (spec.Manner == PhoneManner.Stop)
                     {
-                        if (u < 0.55)
+                        if (u < 0.56)
                         {
                             tgtVoiced = spec.Voiced ? 0.18 : 0.0;
                         }
-                        else if (u < 0.74)
+                        else if (u < 0.76)
                         {
-                            double burstEnv = Math.Sin(Math.PI * (u - 0.55) / 0.19);
+                            double s = Math.Sin(Math.PI * (u - 0.56) / 0.20);
+                            double burstEnv = s * s; // smooth bell-shaped release puff
                             tgtNoise = spec.NoiseAmp * burstEnv;
-                            tgtVoiced = spec.Voiced ? 0.32 : 0.02;
+                            tgtVoiced = spec.Voiced ? 0.34 : 0.02;
                         }
                         else
                         {
-                            double votEnv = 1.0 - (u - 0.74) / 0.26;
-                            tgtNoise = spec.Voiced ? spec.NoiseAmp * 0.12 * votEnv : spec.NoiseAmp * 0.38 * votEnv;
-                            tgtVoiced = spec.Voiced ? 0.65 * (1.0 - votEnv * 0.45) : 0.06;
+                            double votEnv = 1.0 - (u - 0.76) / 0.24;
+                            tgtNoise = spec.Voiced ? spec.NoiseAmp * 0.08 * votEnv : spec.NoiseAmp * 0.22 * votEnv;
+                            tgtVoiced = spec.Voiced ? 0.68 * (1.0 - votEnv * 0.42) : 0.08;
                         }
                     }
                     else if (spec.Manner == PhoneManner.Fricative)
@@ -311,12 +317,22 @@ public static class IpaAudioPlayer
 
                 double fricOut = rNoise.Process(softNoise * smoothNoise, smoothNoiseFreq, smoothNoiseBw);
 
+                // Split-band dynamic de-esser on >3.1kHz energy
+                double mixed = tract * 0.68 + fricOut * 0.32;
+                deEssLp += (mixed - deEssLp) * lpAlpha;
+                double hp = mixed - deEssLp;
+                double hpAbs = Math.Abs(hp);
+                deEssEnv += (hpAbs - deEssEnv) * (hpAbs > deEssEnv ? deEssAtt : deEssRel);
+                double excess = Math.Max(0.0, deEssEnv - 0.028);
+                double deEssGain = Math.Min(0.72, excess * 5.2);
+                double deEssed = mixed - hp * deEssGain;
+
                 // Smooth global fade-in (8ms) and fade-out (16ms)
                 double edgeEnv = 1.0;
                 if (globalIdx < 180) edgeEnv = globalIdx / 180.0;
                 else if (globalIdx > totalSamples - 360) edgeEnv = (totalSamples - globalIdx) / 360.0;
 
-                rawOut[globalIdx++] = (tract * 0.62 + fricOut * 0.42) * Math.Clamp(edgeEnv, 0.0, 1.0);
+                rawOut[globalIdx++] = deEssed * Math.Clamp(edgeEnv, 0.0, 1.0);
             }
         }
 
