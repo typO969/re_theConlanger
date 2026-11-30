@@ -1,64 +1,88 @@
-# re_the.Conlanger (.NET 10 LTS)
+# re_the.Conlanger
 
 ## it has come a long way, but it has so very far to go.
 
-Clean, unified C# / WPF solution designed for offline local compilation and full Visual Studio 2026 XAML Designer support.
+A dual-platform (**React + TypeScript Web** and **.NET 10 LTS WPF Desktop**) computational linguistics workbench and constructed-language studio sharing a unified Schema v2 `.clproj.json` project format, deterministic generation pipeline, and custom writing-system shaping engine.
 
-## Solution Architecture
+---
 
-- **`src/Conlanger.SDK`** (`net10.0`) — Zero-dependency plugin contracts (`IPlugin`, `IPluginAction`, `ILabContext`), extensible linguistics pipeline interfaces (`ISyntaxGenerator`, `IPhonoRule`, `IMorphologyRealizer`, `IOrthographyRenderer`), and the unified Schema v2 `LanguageProject` DTOs (shared JSON schema with the live web workspace).
-- **`src/Conlanger.Core`** (`net10.0`) — Unified linguistics engine combining the clean `Core.Language` pipeline with the harvested WinForms features (`PhonologicalFeatures`, `Phonotactics`, `Syllabifier`, feature-conditioned/epenthesis/deletion `PhonologyEngine`, `ConfigurableSyntaxGenerator`, `WordGenerator`, `ProjectValidator`, and the 3-layer Writing Systems `ShapingEngine`).
-- **`src/Conlanger.PluginHost`** (`net10.0`) — Isolated collectible `AssemblyLoadContext` runner executing plugins out-of-process with timeout protection directly against `LanguageProject` JSON.
-- **`src/Conlanger.Desktop`** (`net10.0-windows`, WPF) — Declarative XAML views with `d:DataContext` design-time view-model wiring so every window and tab opens in the Visual Studio 2026 XAML Designer.
-- **`plugins/EvolutionSimPlugin`** & **`plugins/GraphvizPlugin`** (`net10.0`) — First-party plugins targeting `Conlanger.SDK` directly (no lossy `PluginModelBuilder` adapter).
-- **`tests/Conlanger.Tests`** (`net10.0`, xUnit) — Unit tests covering word-boundary preservation, syllabification/phonotactics, feature-conditioned sound changes, weighted `WordGenerator`, central validation, and RTL/Vertical vector shaping.
+## Core Linguistic Capabilities
 
-## Build & Run (Local Windows + Visual Studio 2026)
+### Phonology, Phonotactics & Stress
+- **Articulatory Feature Matrix**: Phonemes carry voicing, manner, place, height, backness, roundness, custom tags, onset/coda eligibility, and generation weights.
+- **Maximal Onset Syllabification & Phonotactics**: Weighted syllable templates (`CV`, `CVC`, `(C)V(C)`, etc.), onset/coda cluster limits, allowed onset/coda inventories, and forbidden sequence checks.
+- **Feature-Conditioned Sound Rules**: Ordered rewrite rules supporting `∅` epenthesis/deletion, word-boundary `#` contexts, natural classes and distinctive features (`[+voice]`, `[manner=stop]`, `V`, `C`) on targets and environments, Greek-letter feature assimilation (`[αback, αround]`, `[αplace]`), vowel harmony, and Mandarin-style Chao tone sandhi (`[tone=LHL] -> [tone=LH]`).
+- **Prosody & Stress**: Initial, penultimate, final, and lexical stress assignment (`ˈ`) feeding stress-sensitive phonological processes (e.g., unstressed vowel reduction).
 
+### Morphology, Lexicon & Derivational Word Formation
+- **Linear & Non-Linear Inflection**: Prefixes, suffixes, infixes (Tagalog-style `-um-` insertion), circumfixes (`ge+...+t`), and Semitic/root-and-pattern templates (`C1 a C2 a C3 a`) with morphological condition expressions and irregular/suppletive override tables (`Tense=Past`, `Agreement=3sg`, etc.).
+- **Dictionary Glosses & Etymology**: Every lexeme tracks `Gloss`, `Etymology`, `ProtoUR`, `LexClass`, `SemanticTags`, `Spelling`, and `Irregulars`, preserved across Schema v2 JSON and full CSV/JSON import/export.
+- **Derivational Word Formation & Compounding**: Interactive `Compound`, `Prefix`, and `Suffix` builder producing new lexemes with automated etymology notes, underlying phoneme derivations, orthography previews, and phonotactic diagnostics.
+- **Swadesh Core Starter Generator**: Populates missing core N/V/ADJ/PRON Swadesh slots using active phonemes, syllable weights, and phonotactics.
+
+### Syntax, Discourse & Interactive Phrase Composer
+- **Configurable Typology & Alignment**: All 6 basic word orders (`SVO`, `SOV`, `VSO`, `VOS`, `OVS`, `OSV`), `NomAcc` / `ErgAbs` / `Tripartite` case alignment, head-initial/head-final NP modifiers (`Det`/`Adj`), prepositions/postpositions, yes/no question inversion or particles, imperatives, passives, pro-drop, polypersonal agreement, lexical class agreement, recursive complement/relative clauses, and user-authored CFG rules (`NP -> DET N ADJ`, `PP -> NP POSTP`).
+- **Interactive Phrase / Gloss Composer**: Construct targeted utterances via structured slot pickers (`Subject`, `Det`, `Adj`, `Verb`, `Object`, `Tense`, `Mood`, `Voice`, `Number`) or freeform gloss/lemma prompts (`"past dog see cat?"`) realized through the full Syntax → Morphology → Phonology → Orthography → Writing System pipeline with Leipzig IGT glosses and syntax trees.
+- **Coherent Multi-Sentence Discourse**: Entity definiteness tracking, anaphoric pronoun substitution, discourse connectives, and selectional restriction checks.
+
+### Orthography, Custom Writing Systems & Diachronic Evolution
+- **Context-Aware Orthography**: Phoneme-to-grapheme mappings with left/right contexts, word-level orthographic exceptions, capitalization modes (`None`, `SentenceInitial`, `AllWords`), and broad IPA rendering.
+- **3-Layer Vector Writing System Engine**:
+  1. *Layer 1*: Context-tagged `GraphemeToken[]` stream (`isolated`, `initial`, `medial`, `final`).
+  2. *Layer 2*: Script layout & shaping graph supporting `LTR`, `RTL`, `TTB_LTR`, `TTB_RTL` (Vertical Mongolian), and `Boustrophedon`, cursive `#entering`/`#exiting` anchor bonding, contextual variants, and featuric diacritic/assembly rules.
+  3. *Layer 3*: Crisp SVG rendering and export + interactive visual glyph & anchor curve editor + one-click auto-generation of missing graphemes.
+- **10 Language Presets with Tailored Scripts**: General American English, Spanish, German, Mandarin Chinese (`TTB_RTL`), Modern Standard Arabic (`RTL` cursive), Japanese, Turkish, Swahili, Russian, and Indonesian—each loading matching typography and vector script presets.
+- **Diachronic Sound-Change Simulator**: Historical presets (e.g., Great Vowel Shift) with proto-to-daughter cognate diffs, affix shifts, emergent/lost phoneme inventories, and step-by-step evolution traces.
+
+---
+
+## Software & Workbench Features
+
+### 9-Tab Unified Studio (Web & WPF Desktop)
+1. **Phonology**: Phoneme feature editor, syllable templates, phonotactics, stress pattern, and ordered rewrite rules.
+2. **Morphology**: Full-featured lexicon table (with glosses & etymology), Swadesh starter generator, derivational compounding/affixation panel, inflectional affix rules, and live realization preview with pronunciation playback.
+3. **Syntax**: Typological alignment/CFG/clause parameters, live sentence preview, and the **Interactive Phrase / Gloss Composer** with IGT & tree inspection.
+4. **Orthography**: Context-sensitive grapheme rules, exceptions, and capitalization controls.
+5. **Writing Systems**: Visual SVG glyph & anchor drawer, shaping trace inspector, flow-direction presets, auto-fill missing glyphs, and SVG export.
+6. **Evolution**: Historical rule editor, proto-form tracer, and cognate evolution simulator.
+7. **Output**: Seeded `WordGenerator` (with optional syllable hyphenation & uniqueness), batch `N`-sentence corpus generation with grammatical feature constraints, TXT/CSV export, and direct audio playback.
+8. **Inspectors**: Per-lexeme UR → SR → Orthography pipeline breakdown, auto-generated inflectional paradigm matrices, syntax trees, Leipzig IGT, and syllabified bracket traces.
+9. **Extensions**: Runtime pipeline switcher (syntax, morphology, orthography, phonology plugins) + out-of-process `.NET` plugin discovery & action runner (`Conlanger.PluginHost`).
+
+### Export, Audio Preview & Project Safety
+- **Klatt-Style IPA Pronunciation Preview**: Zero-dependency source-filter vocal tract synthesizer (Rosenberg glottal pulses, lip radiation, 4-stage cascaded formant resonators with smooth coarticulation, softened stop release bursts, place-shaped fricative noise, split-band de-esser, and tone/diacritic filtering) running via Web Audio API in the browser and in-memory PCM WAV playback (`System.Media.SoundPlayer`) on Windows.
+- **Unified Grammar & Dictionary Sketch Export**: One-click export of a complete language reference grammar as **Markdown (`.md`)** or **self-contained printable HTML (`.html`)** including typology, phonology tables, morphology, orthography, Leipzig IGT samples, embedded vector script `<svg>`, and the full alphabetical lexicon with glosses and etymology.
+- **Project Persistence & Diagnostics**: Schema v2 `.clproj.json` save/load, Undo/Redo history, recent projects, automatic autosave (`localStorage` on web; `%LocalAppData%\Conlanger\autosave.clproj.json` on Windows), versioned backup snapshots, CSV/JSON lexicon import/export, and a live collapsible diagnostics bar (`ProjectValidator`).
+
+---
+
+## Architecture & Repository Layout
+
+- **`/src`** — Web workspace (React 18, TypeScript, Vite, Tailwind CSS v4) with shared core engine (`src/core/languageEngine.ts`, `writingSystem.ts`, `sketchExporter.ts`, `audioPreview.ts`, `projectHistory.ts`).
+- **`/dotnet/src/Conlanger.SDK`** (`net10.0`) — Plugin contracts (`IPlugin`, `IPluginAction`, `ILabContext`), pipeline interfaces (`ISyntaxGenerator`, `IPhonoRule`, `IMorphologyRealizer`, `IOrthographyRenderer`), and Schema v2 `LanguageProject` DTOs.
+- **`/dotnet/src/Conlanger.Core`** (`net10.0`) — Complete C# linguistics engine (`PhonologyEngine`, `MorphologyAndSyntax`, `OrthographyAndGenerator`, `WritingSystemEngine`, `DiachronicAndDiscourse`, `LinguisticTools`, `SketchExporter`, `ProjectFactory`).
+- **`/dotnet/src/Conlanger.PluginHost`** (`net10.0`) — Isolated collectible `AssemblyLoadContext` runner executing plugins out-of-process with timeout protection.
+- **`/dotnet/src/Conlanger.Desktop`** (`net10.0-windows`, WPF) — MVVM desktop application (`MainViewModel`, `IpaAudioPlayer`, `ProjectServices`, and 9 Visual Studio XAML Designer-compatible tab views).
+- **`/dotnet/plugins/`** — First-party `EvolutionSimPlugin` and `GraphvizPlugin` targeting `Conlanger.SDK`.
+- **`/dotnet/tests/Conlanger.Tests`** (`net10.0`, xUnit) — Automated unit test suite covering phonology/harmony/tone sandhi, non-linear morphology, alignment/polypersonal/CFG syntax, diachronic/discourse engines, writing-system shaping & presets, derivational tools, phrase composer, and sketch export.
+
+---
+
+## Build & Run
+
+### Web Workspace (Vite + React + TypeScript)
 ```bash
+npm install
+npm run dev      # http://localhost:3000
+npm run lint     # tsc --noEmit
+npm run build
+```
+
+### Desktop Solution (.NET 10 LTS + Visual Studio 2026 on Windows)
+```bash
+cd dotnet
 dotnet restore Conlanger.sln
 dotnet test Conlanger.sln
 dotnet build Conlanger.sln -c Release
 dotnet run --project src/Conlanger.Desktop
 ```
-
-## OVERALL & FEATURAL ROADMAP
-
-### PHASE 0 — STABILIZE THE FOUNDATION: **~95%** Done
-
-1) Persistence: Unified Schema v2 .clproj.json save/load + automatic autosave (localStorage on web; %LocalAppData%\Conlanger\autosave.clproj.json in .NET).
-2) Unify Engine State: Done. LanguageProject / LanguageProjectState is now the single source of truth; PluginModelBuilder and duplicate v1 models are gone.
-3) Validation & Diagnostics: Done. Central validateProject / ProjectValidator feeds the collapsible Diagnostics Bar in both Web and WPF.
-
-### PHASE 1 — CORE LANGUAGE LOGIC: **~85%** Done
-
-4) Syntax: SVO/SOV/VSO/VOS/OVS/OSV, Intransitive/Transitive/Copular, approxWords NP expansion, and seeded RNG sampling are implemented. (Still mono-clausal—no determiners, auxiliaries, or recursion yet.)
-5) Morphology: Feature-tagged AffixRules (prefix/suffix, enable toggle) and single-form Preview Realizer work. (Missing automatic full-paradigm matrices per lexeme and irregular/suppletive stems.)
-6) Phonology & Phonotactics: Distinctive features matrix, phoneme weights & allowOnset/allowCoda, weighted SyllableTemplates, Phonotactics, Syllabifier, ordered rewrite rules (∅ epenthesis/deletion, # boundaries, [+voice]/[manner=...] target conditions), and derivation step traces are live. (Still missing natural-class/feature conditions on prevPhone/nextPhone in TS and lexical stress.)
-
-### PHASE 2 — ORTHOGRAPHY & OUTPUT QUALITY: **~95%** Done (Web) / **~75%** (WPF)
-
-7) Orthography: Context-aware grapheme rules, exceptions, capitalization modes, and Layer 1 GraphemeToken[] emission are Done in both engines.
-8) Generation Controls:
-Web (OutputTab.tsx): N samples, ApproxWords, Seed, Feature constraint filters, and TXT/CSV export are Done.
-WPF (OutputTab.xaml): Word generator + single sentence preview are wired, but batch N-sample generation, feature constraint fields, and TXT/CSV export aren't wired into the WPF view yet.
-
-### PHASE 3 — PROJECT-LEVEL UX: **~80%** Done (Web) / **~45%** (WPF)
-
-9) Project Management:
-Web: Undo/Redo, Recent Projects, and Import/Export Lexicon (CSV/JSON) are Done. Missing: versioned project backup snapshots.
-WPF: Undo/Redo and Open/Save are wired; Recent Files UI, Lexicon Import/Export commands, and .clproj-backups rotation still need to be added.
-10) Inspectors / Visualizers:
-Web (InspectorsTab.tsx): Lexeme UR → SR → Orthography, Syntax Tree viewer, and syllabified bracket traces are Done (short of an auto-generated all-inflections paradigm grid).
-WPF: Has inline derivation preview on PhonologyTab.xaml, but no dedicated InspectorsTab.xaml yet.
-
-### PHASE 4 — PLUGINS: **~70%** Done
-
-11) Plugin Architecture: Conlanger.SDK defines clean plugin contracts (IPlugin, IPluginAction, ILabContext) and pipeline-swap interfaces (ISyntaxGenerator, IPhonoRule, IMorphologyRealizer, IOrthographyRenderer). Conlanger.PluginHost runs collectible out-of-process AssemblyLoadContext plugins directly on LanguageProject JSON, and EvolutionSimPlugin + GraphvizPlugin are updated to v2.
-What's left for 100% Phase 4:
-Let LangEngine dynamically load/swap ISyntaxGenerator / IPhonoRule / IOrthographyRenderer implementations from plugins at runtime (right now plugins only execute batch export actions).
-Wire an interactive "Run Action" argument form + PluginHost launcher into WPF ExtensionsTab.xaml (mirroring Web ExtensionsTab.tsx).
-
-### Bonus Track — Writing Systems Architecture (conlanger-writingsystems.pdf): Milestones 1 & 2 Reached
-
-Ahead of the original V3 roadmap, the 3-layer shaping architecture (Layer 1 GraphemeToken[], Layer 2 Flow Vectors LTR/RTL/TTB_LTR/TTB_RTL/Boustrophedon + #entering/#exiting anchors + featuric rules, Layer 3 SVG & WPF Canvas/Path renderer + RTL cursive & Vertical Mongolian presets) is already operational as a foundation. (Milestone 3 polish would be a visual SVG glyph/anchor drawer and Arabic contextual-variant preset.)
