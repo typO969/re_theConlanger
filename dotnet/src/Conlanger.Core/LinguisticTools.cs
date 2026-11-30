@@ -480,14 +480,11 @@ public static class PhraseComposer
         }
 
         var subjNode = BuildNpNode("Subj", subjLemma, req.SubjectDetLemma, req.SubjectAdjLemma, req.SubjectNumber, cases.SubjCase, out var subjPerson, out var subjClass);
+        string objPerson = "3";
+        string? objClass = null;
         SyntaxNode? objNode = hasObj
-            ? BuildNpNode("Obj", objLemma!, req.ObjectDetLemma, req.ObjectAdjLemma, req.ObjectNumber, cases.ObjCase, out var objPerson, out var objClass)
+            ? BuildNpNode("Obj", objLemma!, req.ObjectDetLemma, req.ObjectAdjLemma, req.ObjectNumber, cases.ObjCase, out objPerson, out objClass)
             : null;
-        if (!hasObj)
-        {
-            objPerson = "3";
-            objClass = null;
-        }
 
         var verbLex = project.Lexemes.FirstOrDefault(l => string.Equals(l.Lemma, verbLemma, StringComparison.OrdinalIgnoreCase));
         var verbClass = string.IsNullOrWhiteSpace(verbLex?.LexClass) ? null : verbLex!.LexClass!.Trim();
