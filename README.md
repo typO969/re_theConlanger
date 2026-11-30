@@ -68,6 +68,11 @@ A dual-platform (**React + TypeScript Web** and **.NET 10 LTS WPF Desktop**) com
 
 ---
 
+<img width="843" height="536" alt="A screenshot of the writing system tab" src="https://github.com/user-attachments/assets/85ecb82f-de46-4952-ab37-7ba1090adaba" />
+
+
+---
+
 ## Build & Run
 
 ### Web Workspace (Vite + React + TypeScript)
