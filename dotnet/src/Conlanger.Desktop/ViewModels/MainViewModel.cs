@@ -1118,7 +1118,7 @@ public sealed class MainViewModel : ViewModelBase
     public RelayCommand ApplyRtlPresetCommand { get; }
     public RelayCommand ApplyVerticalPresetCommand { get; }
     public RelayCommand ApplyBoustrophedonPresetCommand { get; }
-    public RelayCommand ApplyLanguageWritingPresetCommand { get; }
+    //public RelayCommand ApplyLanguageWritingPresetCommand { get; }
     public RelayCommand NextEngineSeedCommand { get; }
     public RelayCommand AddGlyphCommand { get; }
     public RelayCommand AutoFillMissingGlyphsCommand { get; }
