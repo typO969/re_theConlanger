@@ -1,10 +1,14 @@
 import React, { useMemo, useState } from 'react';
-import { AffixType, DerivationalMode, FeatBundle, LanguageProjectState } from '../core/types';
+import { AffixType, DerivationalMode, FeatBundle, LanguageProjectState, NumeralConfig, NumeralOrder } from '../core/types';
 import {
   buildEngineFromState,
   createDerivedLexeme,
   generateCoreSwadeshStarter,
+  generateNumeral,
+  generateNumeralTable,
   Morphology,
+  normalizeNumeralConfig,
+  seedNumeralLexemes,
 } from '../core/languageEngine';
 import { speakIpaSequence } from '../core/audioPreview';
 
@@ -13,7 +17,7 @@ interface MorphologyTabProps {
   onUpdate: (updater: (prev: LanguageProjectState) => LanguageProjectState, label: string) => void;
 }
 
-const AFFIX_TYPES: AffixType[] = ['Prefix', 'Suffix', 'Infix', 'Circumfix', 'Template'];
+const AFFIX_TYPES: AffixType[] = ['Prefix', 'Suffix', 'Infix', 'Circumfix', 'Template', 'Ablaut'];
 
 export const MorphologyTab: React.FC<MorphologyTabProps> = ({ state, onUpdate }) => {
   const [newLemma, setNewLemma] = useState('');
@@ -48,6 +52,49 @@ export const MorphologyTab: React.FC<MorphologyTabProps> = ({ state, onUpdate })
   const [previewFeatureName, setPreviewFeatureName] = useState('Number');
   const [previewFeatureValue, setPreviewFeatureValue] = useState('Pl');
   const [previewTick, setPreviewTick] = useState(0);
+
+  const [testNumeralValue, setTestNumeralValue] = useState<number>(27);
+  const [testNumeralOrdinal, setTestNumeralOrdinal] = useState(false);
+  const [numeralSeedFeedback, setNumeralSeedFeedback] = useState('');
+
+  const numeralConfig = useMemo(
+    () => normalizeNumeralConfig(state.NumeralConfig),
+    [state.NumeralConfig]
+  );
+
+  const numeralTestResult = useMemo(
+    () => generateNumeral(state, testNumeralValue, testNumeralOrdinal),
+    [state, testNumeralValue, testNumeralOrdinal]
+  );
+
+  const numeralTableRows = useMemo(
+    () => generateNumeralTable(state, undefined, testNumeralOrdinal),
+    [state, testNumeralOrdinal]
+  );
+
+  const updateNumeralConfig = (patch: Partial<NumeralConfig>, label = 'Numeral system updated') => {
+    onUpdate(
+      (prev) => ({
+        ...prev,
+        NumeralConfig: {
+          ...normalizeNumeralConfig(prev.NumeralConfig),
+          ...patch,
+        },
+      }),
+      label
+    );
+  };
+
+  const handleSeedNumerals = () => {
+    const res = seedNumeralLexemes(state, Date.now(), false);
+    onUpdate(
+      (prev) => ({ ...prev, Lexemes: res.lexemes }),
+      `Seeded ${res.addedCount} numeral root(s)`
+    );
+    setNumeralSeedFeedback(
+      `Seeded ${res.addedCount} base-${numeralConfig.base} root(s) (${res.skippedCount} already present).`
+    );
+  };
 
   const sortedLexemes = useMemo(
     () => [...state.Lexemes].sort((a, b) => a.Lemma.localeCompare(b.Lemma)),
@@ -541,7 +588,7 @@ export const MorphologyTab: React.FC<MorphologyTabProps> = ({ state, onUpdate })
               type="text"
               value={newAffixValue}
               onChange={(e) => setNewAffixValue(e.target.value)}
-              placeholder="Affix (-s, um, ge+...+t, C1 a C2 a C3 a)"
+              placeholder="Affix (-s, um, ge+...+t, C1 a C2 a, a -> o, V -> [-back])"
               className="w-full px-2.5 py-1 text-sm bg-white border border-slate-300 rounded font-mono"
             />
           </div>
@@ -646,6 +693,180 @@ export const MorphologyTab: React.FC<MorphologyTabProps> = ({ state, onUpdate })
           value={previewResult}
           className="w-full px-2.5 py-1.5 text-sm font-mono bg-white border border-slate-300 rounded"
         />
+      </div>
+
+      <div className="bg-white border border-slate-300 rounded p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-base font-bold text-slate-900">Numeral &amp; Counting System Generator</h3>
+            <p className="text-xs text-slate-600">
+              Configure base (quinary, octal, decimal, duodecimal, vigesimal), constituent order, linkers, ordinals, and numeral classifiers.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            {numeralSeedFeedback && (
+              <span className="text-xs font-medium text-emerald-700">{numeralSeedFeedback}</span>
+            )}
+            <button
+              type="button"
+              onClick={handleSeedNumerals}
+              className="px-3 py-1.5 text-xs font-medium bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-indigo-800 rounded"
+            >
+              Seed Base-{numeralConfig.base} Numerals to Lexicon
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 text-xs">
+          <label className="space-y-1">
+            <span className="block font-semibold text-slate-700">Counting Base</span>
+            <select
+              value={numeralConfig.base}
+              onChange={(e) => updateNumeralConfig({ base: Number(e.target.value) })}
+              className="w-full px-2 py-1.5 bg-white border border-slate-300 rounded text-sm"
+            >
+              <option value={5}>Base-5 (Quinary)</option>
+              <option value={8}>Base-8 (Octal)</option>
+              <option value={10}>Base-10 (Decimal)</option>
+              <option value={12}>Base-12 (Duodecimal)</option>
+              <option value={20}>Base-20 (Vigesimal)</option>
+            </select>
+          </label>
+          <label className="space-y-1">
+            <span className="block font-semibold text-slate-700">Order</span>
+            <select
+              value={numeralConfig.order}
+              onChange={(e) => updateNumeralConfig({ order: e.target.value as NumeralOrder })}
+              className="w-full px-2 py-1.5 bg-white border border-slate-300 rounded text-sm"
+            >
+              <option value="BigToSmall">Big-to-Small (20+7)</option>
+              <option value="SmallToBig">Small-to-Big (7+20)</option>
+            </select>
+          </label>
+          <label className="space-y-1">
+            <span className="block font-semibold text-slate-700">Additive Linker</span>
+            <input
+              type="text"
+              value={numeralConfig.additiveLinker}
+              onChange={(e) => updateNumeralConfig({ additiveLinker: e.target.value })}
+              placeholder="e.g. e t / na"
+              className="w-full px-2 py-1.5 bg-white border border-slate-300 rounded text-sm font-mono"
+            />
+          </label>
+          <label className="space-y-1">
+            <span className="block font-semibold text-slate-700">Multiplier Linker</span>
+            <input
+              type="text"
+              value={numeralConfig.multiplierLinker}
+              onChange={(e) => updateNumeralConfig({ multiplierLinker: e.target.value })}
+              placeholder="opt"
+              className="w-full px-2 py-1.5 bg-white border border-slate-300 rounded text-sm font-mono"
+            />
+          </label>
+          <label className="space-y-1">
+            <span className="block font-semibold text-slate-700">Ordinal Prefix</span>
+            <input
+              type="text"
+              value={numeralConfig.ordinalPrefix}
+              onChange={(e) => updateNumeralConfig({ ordinalPrefix: e.target.value })}
+              placeholder="e.g. k e -"
+              className="w-full px-2 py-1.5 bg-white border border-slate-300 rounded text-sm font-mono"
+            />
+          </label>
+          <label className="space-y-1">
+            <span className="block font-semibold text-slate-700">Ordinal Suffix</span>
+            <input
+              type="text"
+              value={numeralConfig.ordinalSuffix}
+              onChange={(e) => updateNumeralConfig({ ordinalSuffix: e.target.value })}
+              placeholder="e.g. -t o"
+              className="w-full px-2 py-1.5 bg-white border border-slate-300 rounded text-sm font-mono"
+            />
+          </label>
+          <label className="space-y-1">
+            <span className="block font-semibold text-slate-700">Classifier</span>
+            <input
+              type="text"
+              value={numeralConfig.classifier}
+              onChange={(e) => updateNumeralConfig({ classifier: e.target.value })}
+              placeholder="e.g. k o"
+              className="w-full px-2 py-1.5 bg-white border border-slate-300 rounded text-sm font-mono"
+            />
+          </label>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3 p-2.5 bg-slate-50 border border-slate-200 rounded">
+          <label className="flex items-center gap-2 text-xs font-semibold text-slate-700">
+            <span>Test Integer:</span>
+            <input
+              type="number"
+              min={0}
+              max={9999}
+              value={testNumeralValue}
+              onChange={(e) => setTestNumeralValue(Math.max(0, Math.min(9999, Number(e.target.value) || 0)))}
+              className="w-24 px-2 py-1 text-sm bg-white border border-slate-300 rounded font-mono"
+            />
+          </label>
+          <label className="flex items-center gap-1.5 text-xs text-slate-700">
+            <input
+              type="checkbox"
+              checked={testNumeralOrdinal}
+              onChange={(e) => setTestNumeralOrdinal(e.target.checked)}
+            />
+            <span>Ordinal form</span>
+          </label>
+          <div className="flex-1 text-xs flex flex-wrap items-center gap-2">
+            <span className="px-2 py-1 bg-white border border-slate-300 rounded font-semibold text-slate-900">
+              {numeralTestResult.written}
+            </span>
+            <span className="font-mono text-indigo-700">[{numeralTestResult.surfaceForm}]</span>
+            <span className="text-slate-500">({numeralTestResult.glossBreakdown})</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => speakIpaSequence(numeralTestResult.surfaceForm, numeralTestResult.written)}
+            disabled={!numeralTestResult.surfaceForm}
+            className="px-2.5 py-1 text-xs bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-indigo-800 rounded disabled:opacity-40"
+          >
+            🔊 Pronounce
+          </button>
+        </div>
+
+        <div className="border border-slate-200 rounded max-h-52 overflow-y-auto">
+          <table className="w-full text-xs text-left border-collapse">
+            <thead className="bg-slate-100 border-b border-slate-200 text-slate-700 sticky top-0">
+              <tr>
+                <th className="px-2.5 py-1.5 w-14">Value</th>
+                <th className="px-2.5 py-1.5">Gloss Breakdown</th>
+                <th className="px-2.5 py-1.5">Underlying (UR)</th>
+                <th className="px-2.5 py-1.5">Surface (SR)</th>
+                <th className="px-2.5 py-1.5">Written</th>
+                <th className="px-2.5 py-1.5 w-14"></th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {numeralTableRows.map((row) => (
+                <tr key={row.value} className="hover:bg-slate-50">
+                  <td className="px-2.5 py-1 font-mono font-bold text-slate-900">{row.value}</td>
+                  <td className="px-2.5 py-1 text-slate-600">{row.glossBreakdown}</td>
+                  <td className="px-2.5 py-1 font-mono text-slate-500">{row.underlyingForm}</td>
+                  <td className="px-2.5 py-1 font-mono text-slate-800">[{row.surfaceForm}]</td>
+                  <td className="px-2.5 py-1 font-semibold text-indigo-800">{row.written}</td>
+                  <td className="px-2.5 py-1 text-right">
+                    <button
+                      type="button"
+                      onClick={() => speakIpaSequence(row.surfaceForm, row.written)}
+                      className="px-1.5 py-0.5 bg-slate-100 hover:bg-indigo-50 border border-slate-300 rounded"
+                      title="Pronounce numeral"
+                    >
+                      🔊
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );

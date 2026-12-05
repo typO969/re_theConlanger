@@ -21,7 +21,7 @@ public enum FlowDirection { LTR, RTL, TTB_LTR, TTB_RTL, Boustrophedon }
 public enum DiagnosticSeverity { Error, Warning }
 
 [JsonConverter(typeof(JsonStringEnumConverter))]
-public enum AffixType { Prefix, Suffix, Infix, Circumfix, Template }
+public enum AffixType { Prefix, Suffix, Infix, Circumfix, Template, Ablaut }
 
 [JsonConverter(typeof(JsonStringEnumConverter))]
 public enum AlignmentSystem { NomAcc, ErgAbs, Tripartite }
@@ -341,6 +341,20 @@ public sealed record OrthographyResult(string Text, IReadOnlyList<GraphemeToken>
 
 public sealed record DiagnosticIssue(DiagnosticSeverity Severity, string Subsystem, string Message);
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
+public enum NumeralOrder { BigToSmall, SmallToBig }
+
+public sealed class NumeralConfig
+{
+    public int Base { get; set; } = 10;
+    public NumeralOrder Order { get; set; } = NumeralOrder.BigToSmall;
+    public string AdditiveLinker { get; set; } = "";
+    public string MultiplierLinker { get; set; } = "";
+    public string OrdinalPrefix { get; set; } = "";
+    public string OrdinalSuffix { get; set; } = "-th";
+    public string Classifier { get; set; } = "";
+}
+
 public sealed class LanguageProject
 {
     public int SchemaVersion { get; set; } = 2;
@@ -359,6 +373,7 @@ public sealed class LanguageProject
     public WordOrder WordOrder { get; set; } = WordOrder.SVO;
     public ClauseTemplate ClauseTemplate { get; set; } = ClauseTemplate.Transitive;
     public SyntaxConfig SyntaxConfig { get; set; } = new();
+    public NumeralConfig NumeralConfig { get; set; } = new();
     public List<OrthRuleEntry> OrthographyRules { get; set; } = new();
     public List<OrthExceptionEntry> OrthographyExceptions { get; set; } = new();
     public CapitalizationMode Capitalization { get; set; } = CapitalizationMode.SentenceInitial;

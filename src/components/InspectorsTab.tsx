@@ -1,17 +1,32 @@
 import React, { useMemo, useState } from 'react';
-import { FeatBundle, LanguageProjectState } from '../core/types';
+import { FeatBundle, LanguageProjectState, ParadigmMatrixEntry } from '../core/types';
 import {
   buildEngineFromState,
   formatInterlinearGloss,
   formatSyntaxTree,
   Morphology,
-  SyntaxNode,
 } from '../core/languageEngine';
+import {
+  buildLexemeParadigm,
+  exportAllParadigmsMarkdown,
+  exportParadigmsCsv,
+  exportSingleLexemeParadigmMarkdown,
+} from '../core/sketchExporter';
 import { RNG } from '../core/rng';
 import { speakIpaSequence } from '../core/audioPreview';
 
 interface InspectorsTabProps {
   state: LanguageProjectState;
+}
+
+function triggerDownload(filename: string, content: string, mimeType: string) {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
 }
 
 export const InspectorsTab: React.FC<InspectorsTabProps> = ({ state }) => {
@@ -26,6 +41,11 @@ export const InspectorsTab: React.FC<InspectorsTabProps> = ({ state }) => {
   const activeLexeme = lexemeIds.includes(selectedLexeme)
     ? selectedLexeme
     : (lexemeIds[0] ?? 'person');
+
+  const activeLexState = useMemo(
+    () => state.Lexemes.find((l) => l.Lemma === activeLexeme) ?? state.Lexemes[0],
+    [state.Lexemes, activeLexeme]
+  );
 
   const { lexemeInspector, syntaxTreeInspector, phonologyTraceInspector, paradigmRows } = useMemo(() => {
     void refreshTick;
@@ -108,103 +128,19 @@ export const InspectorsTab: React.FC<InspectorsTabProps> = ({ state }) => {
       `Syllabified: ${syls}`,
     ].join('\n');
 
-    const paradigmRows: Array<{
-      featureCombo: string;
-      ur: string;
-      sr: string;
-      orthography: string;
-      origin: 'Irregular' | 'Regular';
-    }> = [];
-    const seenCombos = new Set<string>();
-    const activePosAffixes = state.Affixes.filter(
-      (a) =>
-        a.Enabled &&
-        a.Pos.toLowerCase() === lex.pos.toLowerCase() &&
-        a.FeatureName.trim() &&
-        a.FeatureValue.trim()
-    );
-
-    const axesMap = new Map<string, string[]>();
-    for (const afx of activePosAffixes) {
-      const name = afx.FeatureName.trim();
-      const val = afx.FeatureValue.trim();
-      const existing = axesMap.get(name) ?? [];
-      if (!existing.some((v) => v.toLowerCase() === val.toLowerCase()) && existing.length < 4) {
-        existing.push(val);
-        axesMap.set(name, existing);
-      }
-    }
-    const axes = Array.from(axesMap.entries()).slice(0, 3);
-    let featureSets: Array<Array<{ name: string; value: string }>> = [[]];
-    for (const [axisName, values] of axes) {
-      const expanded: Array<Array<{ name: string; value: string }>> = [];
-      for (const existingSet of featureSets) {
-        expanded.push(existingSet);
-        for (const val of values) {
-          if (expanded.length >= 24) break;
-          expanded.push([...existingSet, { name: axisName, value: val }]);
-        }
-        if (expanded.length >= 24) break;
-      }
-      featureSets = expanded;
-    }
-
-    const pushRow = (label: string, extraFeats: Array<{ name: string; value: string }>) => {
-      const key = label.toLowerCase();
-      if (seenCombos.has(key)) return;
-      seenCombos.add(key);
-      const bundle = new FeatBundle([...baseFeats, ...extraFeats]);
-      const detailed = engine.morphology.inflectNodeDetailed(
-        new SyntaxNode(lex.pos, lex.lemma, bundle)
-      );
-      const urForm = detailed.tokens.flatMap((t) => t.underlyingPhones).join(' ');
-      const derivedForm = engine.phonology.derive(detailed.tokens);
-      const srForm = derivedForm.surfacePhones.join(' ');
-      const isIrregular = detailed.isIrregular;
-      const orthRes = engine.orthography.renderWordsWithTokens([
-        {
-          surface: derivedForm.finalSurface,
-          lemma: lex.lemma,
-          pos: lex.pos,
-          features: bundle,
-          spelling: detailed.spelling,
-          isIrregular,
-        },
-      ]);
-      paradigmRows.push({
-        featureCombo: label,
-        ur: urForm,
-        sr: srForm || urForm,
-        orthography: orthRes.text,
-        origin: isIrregular ? 'Irregular' : 'Regular',
-      });
-    };
-
-    for (const fs of featureSets.slice(0, 24)) {
-      const label =
-        fs.length === 0
-          ? 'Base / Citation'
-          : fs.map((f) => `${f.name}=${f.value}`).join(', ');
-      pushRow(label, fs);
-    }
-    if (lex.irregulars) {
-      for (const k of Object.keys(lex.irregulars)) {
-        const eq = k.indexOf('=');
-        if (eq > 0) {
-          const fn = k.slice(0, eq).trim();
-          const fv = k.slice(eq + 1).trim();
-          pushRow(`${fn}=${fv}`, [{ name: fn, value: fv }]);
-        }
-      }
-    }
+    const rows: ParadigmMatrixEntry[] = activeLexState
+      ? buildLexemeParadigm(state, activeLexState)
+      : buildLexemeParadigm(state, { Lemma: lex.lemma, Pos: lex.pos, UR: ur });
 
     return {
       lexemeInspector: lexText,
       syntaxTreeInspector: treeText,
       phonologyTraceInspector: traceText,
-      paradigmRows,
+      paradigmRows: rows,
     };
-  }, [state, activeLexeme, refreshTick]);
+  }, [state, activeLexeme, activeLexState, refreshTick]);
+
+  const safeSlug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'conlang';
 
   return (
     <div className="p-5 space-y-4">
@@ -275,8 +211,44 @@ export const InspectorsTab: React.FC<InspectorsTabProps> = ({ state }) => {
       </div>
 
       <div className="border border-slate-300 bg-white rounded p-3">
-        <div className="text-sm font-semibold text-slate-800 mb-2">
-          Auto-Generated Inflectional Paradigm Matrix ({activeLexeme})
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div className="text-sm font-semibold text-slate-800">
+            Auto-Generated Inflectional Paradigm Matrix ({activeLexeme})
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              disabled={!activeLexState}
+              onClick={() => {
+                if (!activeLexState) return;
+                const md = exportSingleLexemeParadigmMarkdown(state, activeLexState);
+                triggerDownload(`${safeSlug(activeLexState.Lemma)}-paradigm.md`, md, 'text/markdown;charset=utf-8');
+              }}
+              className="px-2.5 py-1 text-xs font-medium bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded disabled:opacity-40"
+            >
+              Export Lexeme (.md)
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const md = exportAllParadigmsMarkdown(state);
+                triggerDownload(`${safeSlug(state.Name)}-paradigms.md`, md, 'text/markdown;charset=utf-8');
+              }}
+              className="px-2.5 py-1 text-xs font-medium bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-indigo-800 rounded"
+            >
+              Export All Paradigms (.md)
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const csv = exportParadigmsCsv(state);
+                triggerDownload(`${safeSlug(state.Name)}-paradigms.csv`, csv, 'text/csv;charset=utf-8');
+              }}
+              className="px-2.5 py-1 text-xs font-medium bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 rounded"
+            >
+              Export CSV
+            </button>
+          </div>
         </div>
         <div className="overflow-x-auto max-h-64 overflow-y-auto">
           <table className="w-full text-xs border-collapse">

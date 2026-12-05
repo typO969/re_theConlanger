@@ -80,13 +80,52 @@ public static class SketchExporter
             sb.AppendLine("|---|---|---|---|---|---|");
             foreach (var a in activeAffixes)
             {
-                sb.AppendLine($"| {EscMd(a.Name)} | {EscMd(a.Pos)} | {a.EffectiveAffixType} | {EscMd(a.FeatureName)}={EscMd(a.FeatureValue)} | `{EscMd(a.Affix)}` | `{EscMd(a.Condition)}` |");
+            sb.AppendLine($"| {EscMd(a.Name)} | {EscMd(a.Pos)} | {a.EffectiveAffixType} | {EscMd(a.FeatureName)}={EscMd(a.FeatureValue)} | `{EscMd(a.Affix)}` | `{EscMd(a.Condition)}` |");
             }
             sb.AppendLine();
         }
 
-        // 4. Orthography
-        sb.AppendLine("## 4. Orthography");
+        var inflectedSamples = project.Lexemes
+            .Select(l => (Lex: l, Rows: ParadigmExporter.BuildLexemeParadigm(project, l, reg)))
+            .Where(x => x.Rows.Count > 1)
+            .Take(4)
+            .ToList();
+        if (inflectedSamples.Count > 0)
+        {
+            sb.AppendLine("### Sample Inflectional Paradigms");
+            sb.AppendLine();
+            foreach (var (lex, rows) in inflectedSamples)
+            {
+                sb.AppendLine($"**`{lex.Lemma}` ({lex.Pos}){(string.IsNullOrWhiteSpace(lex.Gloss) ? "" : $" — \"{lex.Gloss}\"")}**");
+                sb.AppendLine();
+                sb.AppendLine("| Features | UR | SR | Orthography | Origin |");
+                sb.AppendLine("|---|---|---|---|---|");
+                foreach (var r in rows.Take(8))
+                    sb.AppendLine($"| {EscMd(r.FeatureCombo)} | `/{EscMd(r.UnderlyingForm)}/` | `[{EscMd(r.SurfaceForm)}]` | **{EscMd(r.Orthography)}** | {r.Origin} |");
+                sb.AppendLine();
+            }
+        }
+
+        // 4. Numeral & Counting System
+        var numCfg = project.NumeralConfig ?? new NumeralConfig();
+        sb.AppendLine("## 4. Numeral & Counting System");
+        sb.AppendLine();
+        sb.AppendLine($"- **Base & Order:** Base-{numCfg.Base} ({numCfg.Order})");
+        sb.AppendLine($"- **Linkers / Ordinals / Classifier:** Additive `{numCfg.AdditiveLinker}`, Multiplier `{numCfg.MultiplierLinker}`, Ordinal `{numCfg.OrdinalPrefix}_{numCfg.OrdinalSuffix}`, Classifier `{numCfg.Classifier}`");
+        sb.AppendLine();
+        var numSamples = NumeralTools.GenerateNumeralTable(
+            project,
+            [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, numCfg.Base, numCfg.Base + 1, numCfg.Base * numCfg.Base],
+            ordinal: false,
+            registry: reg);
+        sb.AppendLine("| Value | Breakdown | Surface (SR) | Written |");
+        sb.AppendLine("|---|---|---|---|");
+        foreach (var n in numSamples)
+            sb.AppendLine($"| {n.Value} | {EscMd(n.GlossBreakdown)} | `[{EscMd(n.SurfaceForm)}]` | **{EscMd(n.Written)}** |");
+        sb.AppendLine();
+
+        // 5. Orthography
+        sb.AppendLine("## 5. Orthography");
         sb.AppendLine();
         sb.AppendLine($"- **Capitalization Mode:** {project.Capitalization}");
         var activeOrth = project.OrthographyRules.Where(r => r.Enabled).ToList();
@@ -100,8 +139,8 @@ public static class SketchExporter
         }
         sb.AppendLine();
 
-        // 5. Sample Sentences
-        sb.AppendLine("## 5. Interlinear Sample Sentences");
+        // 6. Sample Sentences
+        sb.AppendLine("## 6. Interlinear Sample Sentences");
         sb.AppendLine();
         for (int i = 1; i <= 3; i++)
         {
@@ -114,12 +153,12 @@ public static class SketchExporter
             sb.AppendLine();
         }
 
-        // 6. Lexicon / Dictionary
+        // 7. Lexicon / Dictionary
         var morph = engine.ResolveMorphology(project);
         var orth = engine.ResolveOrthography(project);
         var pluginRules = engine.ResolvePluginRules(project);
 
-        sb.AppendLine($"## 6. Lexicon ({project.Lexemes.Count} Entries)");
+        sb.AppendLine($"## 7. Lexicon ({project.Lexemes.Count} Entries)");
         sb.AppendLine();
         sb.AppendLine("| Lemma | POS | Gloss | UR | Surface | Written | Etymology / Notes |");
         sb.AppendLine("|---|---|---|---|---|---|---|");
@@ -147,6 +186,7 @@ public static class SketchExporter
         var reg = registry ?? PipelineRegistry.CreateDefaultWithPlugins();
         var engine = new LangEngine(reg);
         var cfg = project.SyntaxConfig ?? new SyntaxConfig();
+        var numCfg = project.NumeralConfig ?? new NumeralConfig();
         var pluginRules = engine.ResolvePluginRules(project);
         var orth = engine.ResolveOrthography(project);
 
@@ -163,6 +203,7 @@ public static class SketchExporter
         sb.AppendLine("body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:960px;margin:32px auto;padding:0 20px;color:#0f172a;line-height:1.5}");
         sb.AppendLine("h1{font-size:28px;border-bottom:2px solid #0f172a;padding-bottom:8px;margin-bottom:6px}");
         sb.AppendLine("h2{font-size:18px;margin-top:28px;border-bottom:1px solid #cbd5e1;padding-bottom:4px;color:#1e293b}");
+        sb.AppendLine("h3{font-size:15px;margin-top:16px;color:#334155}");
         sb.AppendLine("table{width:100%;border-collapse:collapse;margin:10px 0 18px;font-size:13px}");
         sb.AppendLine("th,td{border:1px solid #cbd5e1;padding:6px 8px;text-align:left;vertical-align:top}");
         sb.AppendLine("th{background:#f1f5f9;font-weight:600}");
@@ -200,7 +241,7 @@ public static class SketchExporter
             sb.AppendLine("</tbody></table>");
         }
 
-        sb.AppendLine("<h2>3. Morphology &amp; Affixes</h2>");
+        sb.AppendLine("<h2>3. Morphology, Affixes &amp; Sample Paradigms</h2>");
         var activeAffixes = project.Affixes.Where(a => a.Enabled).ToList();
         if (activeAffixes.Count > 0)
         {
@@ -216,7 +257,32 @@ public static class SketchExporter
             sb.AppendLine("<p><em>No active inflectional affixes.</em></p>");
         }
 
-        sb.AppendLine("<h2>4. Writing System &amp; Interlinear Examples</h2>");
+        var inflectedSamplesHtml = project.Lexemes
+            .Select(l => (Lex: l, Rows: ParadigmExporter.BuildLexemeParadigm(project, l, reg)))
+            .Where(x => x.Rows.Count > 1)
+            .Take(4)
+            .ToList();
+        foreach (var (lex, rows) in inflectedSamplesHtml)
+        {
+            sb.AppendLine($"<h3><code>{EscHtml(lex.Lemma)}</code> ({EscHtml(lex.Pos)})</h3>");
+            sb.AppendLine("<table><thead><tr><th>Features</th><th>UR</th><th>SR</th><th>Orthography</th><th>Origin</th></tr></thead><tbody>");
+            foreach (var r in rows.Take(8))
+                sb.AppendLine($"<tr><td>{EscHtml(r.FeatureCombo)}</td><td><code>/{EscHtml(r.UnderlyingForm)}/</code></td><td><code>[{EscHtml(r.SurfaceForm)}]</code></td><td><strong>{EscHtml(r.Orthography)}</strong></td><td>{r.Origin}</td></tr>");
+            sb.AppendLine("</tbody></table>");
+        }
+
+        sb.AppendLine($"<h2>4. Numeral &amp; Counting System (Base-{numCfg.Base}, {numCfg.Order})</h2>");
+        var htmlNumSamples = NumeralTools.GenerateNumeralTable(
+            project,
+            [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, numCfg.Base, numCfg.Base + 1, numCfg.Base * numCfg.Base],
+            ordinal: false,
+            registry: reg);
+        sb.AppendLine("<table><thead><tr><th>Value</th><th>Breakdown</th><th>Surface (SR)</th><th>Written</th></tr></thead><tbody>");
+        foreach (var n in htmlNumSamples)
+            sb.AppendLine($"<tr><td>{n.Value}</td><td>{EscHtml(n.GlossBreakdown)}</td><td><code>[{EscHtml(n.SurfaceForm)}]</code></td><td><strong>{EscHtml(n.Written)}</strong></td></tr>");
+        sb.AppendLine("</tbody></table>");
+
+        sb.AppendLine("<h2>5. Writing System &amp; Interlinear Examples</h2>");
         sb.AppendLine($"<p><strong>Sample Output:</strong> {EscHtml(sampleSentence.Written)}</p>");
         sb.AppendLine($"<div class=\"svgbox\">{svg}</div>");
         for (int i = 1; i <= 3; i++)
@@ -226,7 +292,7 @@ public static class SketchExporter
             sb.AppendLine($"<p><strong>Example {i}:</strong> {EscHtml(res.Written)}</p><pre>{EscHtml(igt)}</pre>");
         }
 
-        sb.AppendLine($"<h2>5. Lexicon ({project.Lexemes.Count} Entries)</h2>");
+        sb.AppendLine($"<h2>6. Lexicon ({project.Lexemes.Count} Entries)</h2>");
         sb.AppendLine("<table><thead><tr><th>Lemma</th><th>POS</th><th>Gloss</th><th>UR</th><th>Surface</th><th>Written</th><th>Etymology / Notes</th></tr></thead><tbody>");
         foreach (var lex in project.Lexemes.OrderBy(l => l.Lemma, StringComparer.OrdinalIgnoreCase))
         {

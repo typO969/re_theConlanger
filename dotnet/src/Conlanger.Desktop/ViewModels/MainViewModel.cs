@@ -27,6 +27,52 @@ public sealed class RenderedGlyphItem
 
 public sealed record ParadigmMatrixRow(string FeatureCombo, string UnderlyingForm, string SurfaceForm, string Orthography, string Origin);
 
+public sealed class HistoricalBranchConfigRow : ViewModelBase
+{
+    private string _name;
+    private string _presetId;
+    private bool _useCustomProjectRules;
+    private readonly Action _onChanged;
+
+    public string Id { get; }
+
+    public HistoricalBranchConfigRow(string id, string name, string presetId, bool useCustomProjectRules, Action onChanged)
+    {
+        Id = id;
+        _name = name;
+        _presetId = presetId;
+        _useCustomProjectRules = useCustomProjectRules;
+        _onChanged = onChanged;
+    }
+
+    public string Name
+    {
+        get => _name;
+        set { if (SetField(ref _name, value)) _onChanged(); }
+    }
+
+    public string PresetId
+    {
+        get => _presetId;
+        set { if (SetField(ref _presetId, value)) _onChanged(); }
+    }
+
+    public bool UseCustomProjectRules
+    {
+        get => _useCustomProjectRules;
+        set { if (SetField(ref _useCustomProjectRules, value)) _onChanged(); }
+    }
+}
+
+public sealed record ComparativeCognateDisplayRow(
+    string Lemma,
+    string Pos,
+    string ProtoUr,
+    string Branch1Summary,
+    string Branch2Summary,
+    string Branch3Summary
+);
+
 public sealed class PipelineOptionItem(string id, string name, string description)
 {
     public string Id { get; } = id;
@@ -173,6 +219,15 @@ public sealed class MainViewModel : ViewModelBase
     private string _morphPreviewFeatVal = "Pl";
     private string _morphPreviewOutput = "";
 
+    // Numeral generator state
+    private int _testNumeralValue = 27;
+    private bool _testNumeralOrdinal;
+    private string _numeralTestOutput = "";
+    private string _numeralSeedStatus = "";
+
+    // Comparative tree state
+    private string _comparativeTreeText = "";
+
     // Syntax tab state
     private int _syntaxPreviewSeed = 1;
     private int _syntaxApproxWords = 6;
@@ -303,6 +358,9 @@ public sealed class MainViewModel : ViewModelBase
         RefreshMorphPreviewCommand = new RelayCommand(RefreshMorphPreview);
         PronounceMorphPreviewCommand = new RelayCommand(() => IpaAudioPlayer.PlayIpaAsync(MorphPreviewOutput));
         PronounceLexemeCommand = new RelayCommand(p => { if (p is LexemeEntry le) IpaAudioPlayer.PlayIpaAsync(le.UR); });
+        SeedNumeralsCommand = new RelayCommand(SeedNumeralRoots);
+        PronounceNumeralCommand = new RelayCommand(() => IpaAudioPlayer.PlayIpaAsync(NumeralTestOutput));
+        PronounceNumeralRowCommand = new RelayCommand(p => { if (p is NumeralEntryResult n) IpaAudioPlayer.PlayIpaAsync(n.SurfaceForm); });
 
         SampleSyntaxSeedCommand = new RelayCommand(() => { SyntaxPreviewSeed++; RefreshSyntaxPreview(); });
         PronounceSyntaxCommand = new RelayCommand(() => IpaAudioPlayer.PlayIpaAsync(SyntaxSurfacePreview));
@@ -344,12 +402,18 @@ public sealed class MainViewModel : ViewModelBase
         LoadProtoSampleMouseCommand = new RelayCommand(() => { ProtoTestUr = "ˈm uː s"; TraceProtoForm(); });
         SimulateEvolutionCommand = new RelayCommand(SimulateEvolution);
         ApplyEvolutionCommand = new RelayCommand(ApplyEvolution);
+        AddComparativeBranchCommand = new RelayCommand(AddComparativeBranch, () => ComparativeBranches.Count < 3);
+        RemoveComparativeBranchCommand = new RelayCommand(p => RemoveComparativeBranch(p as HistoricalBranchConfigRow));
+        SimulateComparativeTreeCommand = new RelayCommand(SimulateComparativeTree);
         GenerateDiscourseCommand = new RelayCommand(GenerateDiscourse);
 
         RefreshPluginsCommand = new RelayCommand(LoadPluginsCatalog);
         AddPluginFolderCommand = new AsyncRelayCommand(() => AddCustomPluginFolderAsync(NewPluginFolderPath), () => !string.IsNullOrWhiteSpace(NewPluginFolderPath));
         RemovePluginFolderCommand = new AsyncRelayCommand(() => RemoveCustomPluginFolderAsync(SelectedCustomPluginFolder), () => !string.IsNullOrWhiteSpace(SelectedCustomPluginFolder));
         RunActionCommand = new AsyncRelayCommand(p => RunPluginActionAsync(p as DiscoveredAction));
+
+        ComparativeBranches.Add(new HistoricalBranchConfigRow("b1", "Northern Branch", "grimms-law", false, SimulateComparativeTree));
+        ComparativeBranches.Add(new HistoricalBranchConfigRow("b2", "Southern Branch", "romance-lenition", false, SimulateComparativeTree));
 
         PopulatePipelineOptions();
         SyncCollectionsFromProject();
@@ -443,6 +507,9 @@ public sealed class MainViewModel : ViewModelBase
     public ObservableCollection<DiachronicRuleSpec> DiachronicRulesCollection { get; } = new();
     public ObservableCollection<DiachronicCognateDiff> DiachronicCognateDiffs { get; } = new();
     public ObservableCollection<DiachronicAffixDiff> DiachronicAffixDiffs { get; } = new();
+    public ObservableCollection<NumeralEntryResult> NumeralTableRows { get; } = new();
+    public ObservableCollection<HistoricalBranchConfigRow> ComparativeBranches { get; } = new();
+    public ObservableCollection<ComparativeCognateDisplayRow> ComparativeCognateRows { get; } = new();
     public ObservableCollection<ParadigmMatrixRow> InspectorParadigmRows { get; } = new();
     public ObservableCollection<string> ComposerSubjectOptions { get; } = new();
     public ObservableCollection<string> ComposerDetOptions { get; } = new();
@@ -464,6 +531,7 @@ public sealed class MainViewModel : ViewModelBase
     public string EvolutionDeltaSummary { get => _evolutionDeltaSummary; set => SetField(ref _evolutionDeltaSummary, value); }
     public string DaughterLanguageName { get => _daughterLanguageName; set => SetField(ref _daughterLanguageName, value); }
     public bool PreserveHistoricalSpelling { get => _preserveHistoricalSpelling; set => SetField(ref _preserveHistoricalSpelling, value); }
+    public string ComparativeTreeText { get => _comparativeTreeText; set => SetField(ref _comparativeTreeText, value); }
 
     public int DiscourseSentenceCount { get => _discourseSentenceCount; set => SetField(ref _discourseSentenceCount, value); }
     public int DiscourseApproxWords { get => _discourseApproxWords; set => SetField(ref _discourseApproxWords, value); }
@@ -488,6 +556,9 @@ public sealed class MainViewModel : ViewModelBase
     public ICommand LoadProtoSampleMouseCommand { get; }
     public ICommand SimulateEvolutionCommand { get; }
     public ICommand ApplyEvolutionCommand { get; }
+    public RelayCommand AddComparativeBranchCommand { get; }
+    public RelayCommand RemoveComparativeBranchCommand { get; }
+    public RelayCommand SimulateComparativeTreeCommand { get; }
     public ICommand GenerateDiscourseCommand { get; }
 
     public IReadOnlyList<LanguagePresetInfo> Top10Presets { get; } = ProjectFactory.GetTop10Presets();
@@ -523,6 +594,8 @@ public sealed class MainViewModel : ViewModelBase
     public IReadOnlyList<string> GlyphVariantOptions { get; } = ["Default", "Initial", "Medial", "Final"];
     public Array DerivationalModes => Enum.GetValues(typeof(DerivationalMode));
     public IReadOnlyList<string> NumberOptions { get; } = ["Sing", "Pl"];
+    public IReadOnlyList<int> NumeralBaseOptions { get; } = [5, 8, 10, 12, 20];
+    public Array NumeralOrders => Enum.GetValues(typeof(NumeralOrder));
 
     // Toolbar properties
     public string ProjectName
@@ -666,6 +739,55 @@ public sealed class MainViewModel : ViewModelBase
     public string MorphPreviewFeatName { get => _morphPreviewFeatName; set { if (SetField(ref _morphPreviewFeatName, value)) RefreshMorphPreview(); } }
     public string MorphPreviewFeatVal { get => _morphPreviewFeatVal; set { if (SetField(ref _morphPreviewFeatVal, value)) RefreshMorphPreview(); } }
     public string MorphPreviewOutput { get => _morphPreviewOutput; set => SetField(ref _morphPreviewOutput, value); }
+
+    // Numeral system properties
+    public int SelectedNumeralBase
+    {
+        get => _project.NumeralConfig.Base;
+        set { _project.NumeralConfig.Base = value is 5 or 8 or 10 or 12 or 20 ? value : 10; OnPropertyChanged(); CommitAndRefresh("Numeral base updated"); }
+    }
+    public NumeralOrder SelectedNumeralOrder
+    {
+        get => _project.NumeralConfig.Order;
+        set { _project.NumeralConfig.Order = value; OnPropertyChanged(); CommitAndRefresh("Numeral order updated"); }
+    }
+    public string NumeralAdditiveLinker
+    {
+        get => _project.NumeralConfig.AdditiveLinker;
+        set { _project.NumeralConfig.AdditiveLinker = value ?? ""; OnPropertyChanged(); CommitAndRefresh("Additive linker updated"); }
+    }
+    public string NumeralMultiplierLinker
+    {
+        get => _project.NumeralConfig.MultiplierLinker;
+        set { _project.NumeralConfig.MultiplierLinker = value ?? ""; OnPropertyChanged(); CommitAndRefresh("Multiplier linker updated"); }
+    }
+    public string NumeralOrdinalPrefix
+    {
+        get => _project.NumeralConfig.OrdinalPrefix;
+        set { _project.NumeralConfig.OrdinalPrefix = value ?? ""; OnPropertyChanged(); CommitAndRefresh("Ordinal prefix updated"); }
+    }
+    public string NumeralOrdinalSuffix
+    {
+        get => _project.NumeralConfig.OrdinalSuffix;
+        set { _project.NumeralConfig.OrdinalSuffix = value ?? ""; OnPropertyChanged(); CommitAndRefresh("Ordinal suffix updated"); }
+    }
+    public string NumeralClassifier
+    {
+        get => _project.NumeralConfig.Classifier;
+        set { _project.NumeralConfig.Classifier = value ?? ""; OnPropertyChanged(); CommitAndRefresh("Numeral classifier updated"); }
+    }
+    public int TestNumeralValue
+    {
+        get => _testNumeralValue;
+        set { if (SetField(ref _testNumeralValue, Math.Clamp(value, 0, 9999))) RefreshNumeralPreview(); }
+    }
+    public bool TestNumeralOrdinal
+    {
+        get => _testNumeralOrdinal;
+        set { if (SetField(ref _testNumeralOrdinal, value)) RefreshNumeralPreview(); }
+    }
+    public string NumeralTestOutput { get => _numeralTestOutput; set => SetField(ref _numeralTestOutput, value); }
+    public string NumeralSeedStatus { get => _numeralSeedStatus; set => SetField(ref _numeralSeedStatus, value); }
 
     // Syntax properties
     public WordOrder SelectedWordOrder
@@ -1106,6 +1228,9 @@ public sealed class MainViewModel : ViewModelBase
     public RelayCommand RefreshMorphPreviewCommand { get; }
     public RelayCommand PronounceMorphPreviewCommand { get; }
     public RelayCommand PronounceLexemeCommand { get; }
+    public RelayCommand SeedNumeralsCommand { get; }
+    public RelayCommand PronounceNumeralCommand { get; }
+    public RelayCommand PronounceNumeralRowCommand { get; }
     public RelayCommand SampleSyntaxSeedCommand { get; }
     public RelayCommand PronounceSyntaxCommand { get; }
     public RelayCommand ComposePhraseCommand { get; }
@@ -1296,6 +1421,13 @@ public sealed class MainViewModel : ViewModelBase
         OnPropertyChanged(nameof(ComposerObjLemma));
         OnPropertyChanged(nameof(DerivBase1));
         OnPropertyChanged(nameof(DerivSecondOrAffix));
+        OnPropertyChanged(nameof(SelectedNumeralBase));
+        OnPropertyChanged(nameof(SelectedNumeralOrder));
+        OnPropertyChanged(nameof(NumeralAdditiveLinker));
+        OnPropertyChanged(nameof(NumeralMultiplierLinker));
+        OnPropertyChanged(nameof(NumeralOrdinalPrefix));
+        OnPropertyChanged(nameof(NumeralOrdinalSuffix));
+        OnPropertyChanged(nameof(NumeralClassifier));
         RaiseSelectedGlyphPropertiesChanged();
     }
 
@@ -1303,11 +1435,13 @@ public sealed class MainViewModel : ViewModelBase
     {
         try { RunDerivationPreview(); } catch { }
         try { RefreshMorphPreview(); } catch { }
+        try { RefreshNumeralPreview(); } catch { }
         try { RefreshSyntaxPreview(); } catch { }
         try { RefreshOrthPreview(); } catch { }
         try { RefreshWritingCanvas(); } catch { }
         try { RefreshInspectors(); } catch { }
         try { RefreshDiagnostics(); } catch { }
+        try { SimulateComparativeTree(); } catch { }
         try
         {
             if (GeneratedSentences.Count == 0) GenerateBatchSentences();
@@ -1526,6 +1660,23 @@ public sealed class MainViewModel : ViewModelBase
             ? Array.Empty<Feat>()
             : new[] { new Feat(MorphPreviewFeatName.Trim(), MorphPreviewFeatVal.Trim()) };
         MorphPreviewOutput = morph.RealizeForPreview(MorphPreviewLemma, MorphPreviewPos, feats, _project);
+    }
+
+    private void RefreshNumeralPreview()
+    {
+        var res = NumeralTools.GenerateNumeral(_project, TestNumeralValue, TestNumeralOrdinal, _pipelineRegistry);
+        NumeralTestOutput = $"{res.Written}  [{res.SurfaceForm}]  ({res.GlossBreakdown})";
+        var rows = NumeralTools.GenerateNumeralTable(_project, null, TestNumeralOrdinal, _pipelineRegistry);
+        ReplaceCollection(NumeralTableRows, rows);
+    }
+
+    private void SeedNumeralRoots()
+    {
+        PushCollectionsBackToProject();
+        var res = NumeralTools.SeedNumeralLexemes(_project, Environment.TickCount, overwriteExisting: false, _pipelineRegistry);
+        NumeralSeedStatus = $"Seeded {res.AddedLexemes.Count} base-{SelectedNumeralBase} root(s) ({res.SkippedExistingCount} existing)";
+        SyncCollectionsFromProject();
+        CommitAndRefresh(NumeralSeedStatus);
     }
 
     private void RefreshSyntaxPreview()
@@ -1979,73 +2130,11 @@ public sealed class MainViewModel : ViewModelBase
         }
         InspectorLexemeText = string.Join(Environment.NewLine, lines);
 
-        // Dynamic Full Inflectional Paradigm Matrix
-        var paradigmRows = new List<ParadigmMatrixRow>();
-        var seenCombos = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var activePosAffixes = _project.Affixes
-            .Where(a => a.Enabled && string.Equals(a.Pos, lex.Pos, StringComparison.OrdinalIgnoreCase)
-                && !string.IsNullOrWhiteSpace(a.FeatureName) && !string.IsNullOrWhiteSpace(a.FeatureValue))
-            .ToList();
-
-        var featureAxes = activePosAffixes
-            .GroupBy(a => a.FeatureName.Trim(), StringComparer.OrdinalIgnoreCase)
-            .Select(g => (Name: g.Key, Values: g.Select(x => x.FeatureValue.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).Take(4).ToList()))
-            .Take(3)
-            .ToList();
-
-        var featureSets = new List<List<Feat>> { new() };
-        foreach (var axis in featureAxes)
-        {
-            var expanded = new List<List<Feat>>();
-            foreach (var existingSet in featureSets)
-            {
-                expanded.Add(existingSet);
-                foreach (var val in axis.Values)
-                {
-                    if (expanded.Count >= 24) break;
-                    var clone = new List<Feat>(existingSet) { new Feat(axis.Name, val) };
-                    expanded.Add(clone);
-                }
-                if (expanded.Count >= 24) break;
-            }
-            featureSets = expanded;
-        }
-
-        void AddParadigmRow(string label, IReadOnlyList<Feat> feats)
-        {
-            if (!seenCombos.Add(label)) return;
-            var inflected = RealizeSingleWordDetailed(morph, lex.Lemma, lex.Pos, feats);
-            var derivedForm = PhonologyEngine.Derive(inflected.Phones, _project, pluginRules);
-            var ctx = new RealizedWordContext(derivedForm.SurfacePhones, lex.Lemma, lex.Pos, feats, lex.Spelling, inflected.IsIrregular);
-            var writtenForm = orth.RenderWords(new[] { ctx }, _project).Text;
-            paradigmRows.Add(new ParadigmMatrixRow(
-                label,
-                string.Join(" ", inflected.Phones),
-                string.Join(" ", derivedForm.SurfacePhones),
-                writtenForm,
-                inflected.IsIrregular ? "Irregular" : "Regular"));
-        }
-
-        foreach (var fs in featureSets.Take(24))
-        {
-            var label = fs.Count == 0 ? "Base / Citation" : string.Join(", ", fs.Select(f => $"{f.Name}={f.Value}"));
-            AddParadigmRow(label, fs);
-        }
-
-        if (lex.Irregulars is not null)
-        {
-            foreach (var kv in lex.Irregulars)
-            {
-                var eq = kv.Key.IndexOf('=');
-                if (eq > 0)
-                {
-                    var fn = kv.Key[..eq].Trim();
-                    var fv = kv.Key[(eq + 1)..].Trim();
-                    AddParadigmRow($"{fn}={fv}", new[] { new Feat(fn, fv) });
-                }
-            }
-        }
-        ReplaceCollection(InspectorParadigmRows, paradigmRows);
+        // Dynamic Full Inflectional Paradigm Matrix via ParadigmExporter
+        var exportedRows = ParadigmExporter.BuildLexemeParadigm(_project, lex, _pipelineRegistry);
+        ReplaceCollection(
+            InspectorParadigmRows,
+            exportedRows.Select(r => new ParadigmMatrixRow(r.FeatureCombo, r.UnderlyingForm, r.SurfaceForm, r.Orthography, r.Origin)));
 
         var syntax = _engine.ResolveSyntax(_project);
         var tree = syntax.Generate(new SentenceSpec(_project.ClauseTemplate.ToString(), 6, new Dictionary<string, string> { ["Tense"] = "Past" }), _project, new Random(3));
@@ -2468,4 +2557,78 @@ public sealed class MainViewModel : ViewModelBase
             StatusMessage = $"Preset load error: {ex.Message}";
         }
     }
+
+    private void AddComparativeBranch()
+    {
+        if (ComparativeBranches.Count >= 3) return;
+        int n = ComparativeBranches.Count + 1;
+        string fallbackPreset = _diachronicPresets[(n - 1) % _diachronicPresets.Count].Id;
+        ComparativeBranches.Add(new HistoricalBranchConfigRow(
+            $"b{DateTime.UtcNow.Ticks}",
+            n == 3 ? "Eastern Branch" : $"Branch {n}",
+            fallbackPreset,
+            false,
+            SimulateComparativeTree));
+        AddComparativeBranchCommand.RaiseCanExecuteChanged();
+        SimulateComparativeTree();
+    }
+
+    private void RemoveComparativeBranch(HistoricalBranchConfigRow? row)
+    {
+        if (row is null || ComparativeBranches.Count <= 1) return;
+        ComparativeBranches.Remove(row);
+        AddComparativeBranchCommand.RaiseCanExecuteChanged();
+        SimulateComparativeTree();
+    }
+
+    public ComparativeTreeResult BuildComparativeTreeResult()
+    {
+        var specs = ComparativeBranches
+            .Select(b => new HistoricalBranchSpec(b.Id, b.Name, b.PresetId, b.UseCustomProjectRules))
+            .ToList();
+        return DiachronicEngine.SimulateBranchSplit(_project, specs, DiachronicRulesCollection);
+    }
+
+    private void SimulateComparativeTree()
+    {
+        try
+        {
+            var res = BuildComparativeTreeResult();
+            ComparativeTreeText = res.TreeAscii;
+            var rows = res.Cognates.Select(c => new ComparativeCognateDisplayRow(
+                c.Lemma,
+                c.Pos,
+                c.ProtoUr,
+                c.Branches.Count > 0 ? $"/{c.Branches[0].DaughterUr}/ ({c.Branches[0].DaughterWritten})" : "",
+                c.Branches.Count > 1 ? $"/{c.Branches[1].DaughterUr}/ ({c.Branches[1].DaughterWritten})" : "",
+                c.Branches.Count > 2 ? $"/{c.Branches[2].DaughterUr}/ ({c.Branches[2].DaughterWritten})" : ""));
+            ReplaceCollection(ComparativeCognateRows, rows);
+        }
+        catch (Exception ex)
+        {
+            ComparativeTreeText = $"Comparative tree error: {ex.Message}";
+        }
+    }
+
+    public string ExportSelectedLexemeParadigmMarkdown()
+    {
+        var targetLemma = string.IsNullOrWhiteSpace(SelectedInspectorLexeme)
+            ? (_project.Lexemes.FirstOrDefault()?.Lemma ?? "person")
+            : SelectedInspectorLexeme;
+        var lex = _project.Lexemes.FirstOrDefault(l => string.Equals(l.Lemma, targetLemma, StringComparison.OrdinalIgnoreCase))
+            ?? new LexemeEntry { Lemma = targetLemma, Pos = "N", UR = targetLemma };
+        return ParadigmExporter.ExportSingleLexemeMarkdown(_project, lex, _pipelineRegistry);
+    }
+
+    public string ExportAllParadigmsMarkdown() =>
+        ParadigmExporter.ExportAllParadigmsMarkdown(_project, _pipelineRegistry);
+
+    public string ExportAllParadigmsCsv() =>
+        ParadigmExporter.ExportParadigmsCsv(_project, _project.Lexemes, _pipelineRegistry);
+
+    public string ExportComparativeTreeMarkdown() =>
+        DiachronicEngine.FormatComparativeMarkdown(_project, BuildComparativeTreeResult());
+
+    public string ExportComparativeTreeCsv() =>
+        DiachronicEngine.FormatComparativeCsv(BuildComparativeTreeResult());
 }

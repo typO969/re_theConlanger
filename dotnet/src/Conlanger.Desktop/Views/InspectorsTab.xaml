@@ -22,7 +22,10 @@
             <TextBlock Text="Inspect Lexeme:" VerticalAlignment="Center" Margin="0,0,8,0" />
             <ComboBox ItemsSource="{Binding LexemeIds}" SelectedItem="{Binding SelectedInspectorLexeme}" Width="180" Margin="0,0,10,0" />
             <Button Content="Refresh Inspectors" Command="{Binding RefreshInspectorsCommand}" Margin="0,0,6,0" />
-            <Button Content="Pronounce Lexeme" Command="{Binding PronounceInspectorCommand}" />
+            <Button Content="Pronounce Lexeme" Command="{Binding PronounceInspectorCommand}" Margin="0,0,12,0" />
+            <Button Content="Export Lexeme (.md)" Click="ExportSingleParadigmMd_Click" Margin="0,0,6,0" />
+            <Button Content="Export All (.md)" Click="ExportAllParadigmsMd_Click" Margin="0,0,6,0" />
+            <Button Content="Export CSV" Click="ExportParadigmsCsv_Click" />
         </StackPanel>
 
         <GroupBox Grid.Row="1" Grid.Column="0" Header="1. Lexeme &amp; Full Inflectional Paradigm Matrix" Margin="0,0,8,0">

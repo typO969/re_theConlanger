@@ -1,5 +1,6 @@
 using System.IO;
 using System.Media;
+using System.Text;
 
 namespace Conlanger.Desktop.Services;
 
@@ -15,7 +16,8 @@ public static class IpaAudioPlayer
         Nasal,
         Approximant,
         Stop,
-        Fricative
+        Fricative,
+        Affricate
     }
 
     private sealed record FormantSpec(
@@ -26,7 +28,8 @@ public static class IpaAudioPlayer
         bool Voiced,
         double NoiseFreq,
         double NoiseBw,
-        double NoiseAmp
+        double NoiseAmp,
+        bool IsTrill = false
     );
 
     private static readonly Dictionary<string, FormantSpec> Specs = new(StringComparer.Ordinal)
@@ -52,37 +55,55 @@ public static class IpaAudioPlayer
         ["ʊ"] = new(440, 1020, 2240, PhoneManner.Vowel, true, 0, 0, 0),
         ["y"] = new(290, 1850, 2200, PhoneManner.Vowel, true, 0, 0, 0),
         ["ø"] = new(420, 1650, 2250, PhoneManner.Vowel, true, 0, 0, 0),
+        ["œ"] = new(540, 1580, 2320, PhoneManner.Vowel, true, 0, 0, 0),
         ["ɯ"] = new(320, 1150, 2300, PhoneManner.Vowel, true, 0, 0, 0),
+        ["ɤ"] = new(430, 1120, 2350, PhoneManner.Vowel, true, 0, 0, 0),
         ["ʌ"] = new(640, 1190, 2390, PhoneManner.Vowel, true, 0, 0, 0),
 
         // Nasals & Approximants
         ["m"] = new(260, 1050, 2150, PhoneManner.Nasal, true, 0, 0, 0),
+        ["ɱ"] = new(260, 1150, 2200, PhoneManner.Nasal, true, 0, 0, 0),
         ["n"] = new(270, 1550, 2350, PhoneManner.Nasal, true, 0, 0, 0),
         ["ɲ"] = new(270, 1950, 2600, PhoneManner.Nasal, true, 0, 0, 0),
         ["ŋ"] = new(270, 1200, 2100, PhoneManner.Nasal, true, 0, 0, 0),
+        ["ɴ"] = new(290, 1050, 2050, PhoneManner.Nasal, true, 0, 0, 0),
         ["l"] = new(350, 1300, 2550, PhoneManner.Approximant, true, 0, 0, 0),
         ["ɫ"] = new(370, 950, 2450, PhoneManner.Approximant, true, 0, 0, 0),
         ["ʎ"] = new(330, 1950, 2650, PhoneManner.Approximant, true, 0, 0, 0),
-        ["r"] = new(420, 1280, 1720, PhoneManner.Approximant, true, 0, 0, 0),
+        ["r"] = new(420, 1280, 1720, PhoneManner.Approximant, true, 0, 0, 0, IsTrill: true),
         ["ɾ"] = new(400, 1380, 1820, PhoneManner.Approximant, true, 0, 0, 0),
         ["ɹ"] = new(430, 1260, 1680, PhoneManner.Approximant, true, 0, 0, 0),
+        ["ɻ"] = new(430, 1240, 1650, PhoneManner.Approximant, true, 0, 0, 0),
         ["w"] = new(300, 740, 2200, PhoneManner.Approximant, true, 0, 0, 0),
         ["j"] = new(275, 2220, 2920, PhoneManner.Approximant, true, 0, 0, 0),
 
-        // Stops (gentle softened bursts + place transitions)
+        // Stops
         ["p"] = new(300, 850, 2100, PhoneManner.Stop, false, 850, 1050, 0.10),
         ["b"] = new(250, 850, 2100, PhoneManner.Stop, true, 800, 950, 0.06),
         ["t"] = new(300, 1750, 2600, PhoneManner.Stop, false, 2450, 1650, 0.12),
         ["ʈ"] = new(300, 1550, 2300, PhoneManner.Stop, false, 2100, 1550, 0.11),
         ["d"] = new(250, 1750, 2600, PhoneManner.Stop, true, 2250, 1450, 0.06),
         ["ɖ"] = new(250, 1550, 2300, PhoneManner.Stop, true, 1950, 1400, 0.06),
+        ["c"] = new(290, 2050, 2800, PhoneManner.Stop, false, 2700, 1600, 0.11),
+        ["ɟ"] = new(250, 2050, 2800, PhoneManner.Stop, true, 2500, 1450, 0.06),
         ["k"] = new(300, 1350, 2200, PhoneManner.Stop, false, 1550, 1250, 0.11),
         ["ɡ"] = new(250, 1350, 2200, PhoneManner.Stop, true, 1450, 1150, 0.06),
         ["g"] = new(250, 1350, 2200, PhoneManner.Stop, true, 1450, 1150, 0.06),
         ["q"] = new(320, 1050, 2100, PhoneManner.Stop, false, 1100, 1050, 0.10),
         ["ʔ"] = new(360, 1300, 2300, PhoneManner.Stop, false, 1050, 1000, 0.05),
 
-        // Fricatives (warmed bandwidths & de-essed spectral balance)
+        // Affricates
+        ["tʃ"] = new(330, 1950, 2800, PhoneManner.Affricate, false, 2450, 1500, 0.16),
+        ["dʒ"] = new(280, 1950, 2800, PhoneManner.Affricate, true, 2350, 1400, 0.11),
+        ["ts"] = new(330, 2150, 3100, PhoneManner.Affricate, false, 4000, 1950, 0.16),
+        ["dz"] = new(280, 2150, 3100, PhoneManner.Affricate, true, 3800, 1850, 0.11),
+        ["tɕ"] = new(320, 2100, 2950, PhoneManner.Affricate, false, 2950, 1600, 0.15),
+        ["dʑ"] = new(280, 2100, 2950, PhoneManner.Affricate, true, 2800, 1500, 0.11),
+        ["ʈʂ"] = new(340, 1750, 2450, PhoneManner.Affricate, false, 2100, 1400, 0.15),
+        ["ɖʐ"] = new(290, 1750, 2450, PhoneManner.Affricate, true, 2000, 1300, 0.10),
+        ["pf"] = new(340, 1120, 2300, PhoneManner.Affricate, false, 2850, 2400, 0.13),
+
+        // Fricatives
         ["ɸ"] = new(340, 1050, 2250, PhoneManner.Fricative, false, 2400, 2300, 0.13),
         ["f"] = new(350, 1150, 2350, PhoneManner.Fricative, false, 2900, 2500, 0.13),
         ["v"] = new(310, 1150, 2350, PhoneManner.Fricative, true, 2750, 2300, 0.09),
@@ -96,6 +117,7 @@ public static class IpaAudioPlayer
         ["ʑ"] = new(300, 2100, 2950, PhoneManner.Fricative, true, 2800, 1500, 0.11),
         ["ʂ"] = new(350, 1750, 2450, PhoneManner.Fricative, false, 2100, 1400, 0.16),
         ["ʐ"] = new(310, 1750, 2450, PhoneManner.Approximant, true, 2000, 1250, 0.09),
+        ["ç"] = new(320, 2050, 2950, PhoneManner.Fricative, false, 3100, 1800, 0.14),
         ["x"] = new(380, 1350, 2250, PhoneManner.Fricative, false, 1500, 1150, 0.15),
         ["ɣ"] = new(320, 1350, 2250, PhoneManner.Fricative, true, 1450, 1050, 0.10),
         ["χ"] = new(420, 1200, 2200, PhoneManner.Fricative, false, 1300, 1050, 0.15),
@@ -104,6 +126,11 @@ public static class IpaAudioPlayer
         ["ʕ"] = new(560, 1300, 2350, PhoneManner.Approximant, true, 0, 0, 0),
         ["β"] = new(310, 950, 2200, PhoneManner.Approximant, true, 0, 0, 0),
         ["h"] = new(500, 1500, 2500, PhoneManner.Fricative, false, 1450, 1550, 0.13),
+    };
+
+    private static readonly HashSet<string> MultiCharAffricates = new(StringComparer.Ordinal)
+    {
+        "tʃ", "dʒ", "ts", "dz", "tɕ", "dʑ", "ʈʂ", "ɖʐ", "pf"
     };
 
     private sealed class Resonator
@@ -125,53 +152,172 @@ public static class IpaAudioPlayer
         }
     }
 
-    private sealed record PlannedPhone(FormantSpec Spec, int SampleCount, bool IsPause, bool Stressed);
-
-    public static byte[] SynthesizeIpaWavBytes(string ipaSequence)
+    private sealed class PlannedPhone
     {
-        var tokens = TokenizeIpa(ipaSequence);
-        if (tokens.Count == 0) return Array.Empty<byte>();
+        public required FormantSpec Spec { get; init; }
+        public required int SampleCount { get; init; }
+        public bool IsPause { get; init; }
+        public bool Stressed { get; init; }
+        public bool Aspirated { get; init; }
+        public bool Ejective { get; init; }
+        public bool Nasalized { get; init; }
+        public List<double> ToneContour { get; } = new();
+    }
+
+    private static double ChaoLevelToMultiplier(double level)
+    {
+        double clamped = Math.Clamp(level, 1.0, 5.0);
+        return 0.78 + ((clamped - 1.0) / 4.0) * 0.60;
+    }
+
+    private static double SampleContour(IReadOnlyList<double> contour, double u)
+    {
+        if (contour.Count == 0) return 1.0;
+        if (contour.Count == 1) return ChaoLevelToMultiplier(contour[0]);
+        double pos = Math.Clamp(u, 0.0, 1.0) * (contour.Count - 1);
+        int idx = (int)Math.Floor(pos);
+        int next = Math.Min(contour.Count - 1, idx + 1);
+        double frac = pos - idx;
+        return ChaoLevelToMultiplier(contour[idx] * (1.0 - frac) + contour[next] * frac);
+    }
+
+    private static int TryChaoLevel(char ch) => ch switch
+    {
+        '˩' => 1,
+        '˨' => 2,
+        '˧' => 3,
+        '˦' => 4,
+        '˥' => 5,
+        _ => 0
+    };
+
+    private static List<PlannedPhone> BuildPlan(string ipaSequence)
+    {
+        var prepared = (ipaSequence ?? "")
+            .Trim()
+            .Replace("ç", "\uE001", StringComparison.Ordinal)
+            .Normalize(NormalizationForm.FormD)
+            .Replace("\uE001", "ç", StringComparison.Ordinal)
+            .Replace("͡", "", StringComparison.Ordinal)
+            .Replace("͜", "", StringComparison.Ordinal);
 
         var plan = new List<PlannedPhone>();
         bool nextStressed = false;
 
-        for (int idx = 0; idx < tokens.Count; idx++)
+        for (int i = 0; i < prepared.Length; i++)
         {
-            var tok = tokens[idx];
-            if (tok == "ˈ" || tok == "ˌ")
+            char ch = prepared[i];
+            if (char.IsWhiteSpace(ch))
+            {
+                if (plan.Count > 0 && !plan[^1].IsPause)
+                {
+                    plan.Add(new PlannedPhone { Spec = Specs["ə"], SampleCount = (int)(SampleRate * 0.085), IsPause = true });
+                }
+                continue;
+            }
+
+            if (ch is '/' or '[' or ']' or '.' or ',' or '?' or '!' or '-' or 'ˤ')
+                continue;
+
+            if (ch is 'ˈ' or 'ˌ')
             {
                 nextStressed = true;
                 continue;
             }
-            if (tok == " ")
+
+            int orphanTone = TryChaoLevel(ch);
+            if (orphanTone > 0)
             {
-                if (plan.Count > 0 && !plan[^1].IsPause)
-                    plan.Add(new PlannedPhone(Specs["ə"], (int)(SampleRate * 0.085), true, false));
+                for (int k = plan.Count - 1; k >= 0 && !plan[k].IsPause; k--)
+                {
+                    if (plan[k].Spec.Manner == PhoneManner.Vowel || k == plan.Count - 1)
+                    {
+                        plan[k].ToneContour.Add(orphanTone);
+                        if (plan[k].Spec.Manner == PhoneManner.Vowel) break;
+                    }
+                }
                 continue;
             }
 
-            bool isLong = idx + 1 < tokens.Count && tokens[idx + 1] == "ː";
-            if (isLong) idx++;
-
-            if (!Specs.TryGetValue(tok, out var spec))
-            {
-                // Skip unknown non-phonetic marks cleanly instead of inserting spurious schwa grunts
+            if (ch is 'ː' or 'ʰ' or 'ʼ' or 'ʲ' or 'ʷ' || (ch >= '\u0300' && ch <= '\u036F'))
                 continue;
+
+            string baseSym = ch.ToString();
+            if (i + 1 < prepared.Length && MultiCharAffricates.Contains(baseSym + prepared[i + 1]))
+            {
+                baseSym += prepared[++i];
             }
+
+            if (!Specs.TryGetValue(baseSym, out var baseSpec) && !Specs.TryGetValue(baseSym.ToLowerInvariant(), out baseSpec))
+                continue;
+
+            bool isLong = false;
+            bool aspirated = false;
+            bool ejective = false;
+            bool nasalized = false;
+            bool palatalized = false;
+            bool labialized = false;
+            var tones = new List<double>();
+
+            while (i + 1 < prepared.Length)
+            {
+                char m = prepared[i + 1];
+                int lvl = TryChaoLevel(m);
+                if (m == 'ː') isLong = true;
+                else if (m == 'ʰ') aspirated = true;
+                else if (m == 'ʼ') ejective = true;
+                else if (m == 'ʲ') palatalized = true;
+                else if (m == 'ʷ') labialized = true;
+                else if (m == '\u0303') nasalized = true;
+                else if (lvl > 0) tones.Add(lvl);
+                else if (m is '\u0301' or '\u030B') { tones.Add(4.8); tones.Add(5.0); }
+                else if (m is '\u0300' or '\u030F') { tones.Add(1.4); tones.Add(1.0); }
+                else if (m == '\u0304') { tones.Add(3.0); tones.Add(3.0); }
+                else if (m == '\u030C') { tones.Add(2.1); tones.Add(1.4); tones.Add(4.4); }
+                else if (m == '\u0302') { tones.Add(4.8); tones.Add(1.4); }
+                else if (m is >= '\u0300' and <= '\u036F') { }
+                else break;
+                i++;
+            }
+
+            var spec = (palatalized || labialized)
+                ? baseSpec with
+                {
+                    F2 = palatalized ? Math.Max(baseSpec.F2, 2050) : Math.Min(baseSpec.F2, 820),
+                    F3 = labialized ? Math.Min(baseSpec.F3, 2150) : baseSpec.F3
+                }
+                : baseSpec;
 
             double durSec = spec.Manner switch
             {
                 PhoneManner.Vowel => isLong ? 0.24 : 0.145,
-                PhoneManner.Stop => 0.085,
+                PhoneManner.Affricate => (aspirated || isLong) ? 0.165 : 0.13,
+                PhoneManner.Stop => aspirated ? 0.125 : (isLong ? 0.115 : 0.085),
                 PhoneManner.Fricative => isLong ? 0.135 : 0.10,
-                PhoneManner.Nasal => isLong ? 0.13 : 0.095,
                 _ => isLong ? 0.13 : 0.095
             };
             int len = Math.Max(440, (int)(SampleRate * durSec));
-            plan.Add(new PlannedPhone(spec, len, false, nextStressed));
+            var entry = new PlannedPhone
+            {
+                Spec = spec,
+                SampleCount = len,
+                IsPause = false,
+                Stressed = nextStressed,
+                Aspirated = aspirated,
+                Ejective = ejective,
+                Nasalized = nasalized
+            };
+            entry.ToneContour.AddRange(tones);
+            plan.Add(entry);
             if (spec.Manner == PhoneManner.Vowel) nextStressed = false;
         }
 
+        return plan;
+    }
+
+    public static byte[] SynthesizeIpaWavBytes(string ipaSequence)
+    {
+        var plan = BuildPlan(ipaSequence);
         if (plan.Count == 0 || plan.All(p => p.IsPause)) return Array.Empty<byte>();
 
         int totalSamples = plan.Sum(p => p.SampleCount);
@@ -202,7 +348,7 @@ public static class IpaAudioPlayer
         int globalIdx = 0;
 
         const double coartCoeff = 0.0042;
-        const double envSmoothCoeff = 0.012; // ~3.8ms anti-click gain smoothing
+        const double envSmoothCoeff = 0.012;
         double lpAlpha = 1.0 - Math.Exp(-2.0 * Math.PI * 3100.0 / SampleRate);
         double deEssAtt = 1.0 - Math.Exp(-1.0 / (SampleRate * 0.002));
         double deEssRel = 1.0 - Math.Exp(-1.0 / (SampleRate * 0.028));
@@ -211,15 +357,21 @@ public static class IpaAudioPlayer
         {
             var seg = plan[pIdx];
             var spec = seg.Spec;
-
-            double decl = 1.0 - 0.16 * (globalIdx / (double)Math.Max(1, totalSamples));
-            double f0Target = (seg.Stressed ? 146.0 : 124.0) * decl;
+            bool hasTone = seg.ToneContour.Count > 0;
+            double declScale = hasTone ? 0.08 : 0.16;
+            double baseF0 = seg.Stressed ? 144.0 : 124.0;
 
             for (int n = 0; n < seg.SampleCount; n++)
             {
                 double u = n / (double)seg.SampleCount;
+                double decl = 1.0 - declScale * (globalIdx / (double)Math.Max(1, totalSamples));
+                double toneMul = hasTone ? SampleContour(seg.ToneContour, u) : 1.0;
+                double f0Target = baseF0 * decl * toneMul;
+
                 double tgtVoiced = 0.0;
                 double tgtNoise = 0.0;
+                double tgtNoiseFreq = spec.NoiseFreq;
+                double tgtNoiseBw = spec.NoiseBw;
 
                 if (!seg.IsPause)
                 {
@@ -236,32 +388,98 @@ public static class IpaAudioPlayer
                     curF1 += (tgtF1 - curF1) * coartCoeff;
                     curF2 += (tgtF2 - curF2) * coartCoeff;
                     curF3 += (tgtF3 - curF3) * coartCoeff;
-                    smoothF0 += (f0Target - smoothF0) * 0.004;
-
-                    if (spec.NoiseFreq > 0)
-                    {
-                        smoothNoiseFreq += (spec.NoiseFreq - smoothNoiseFreq) * 0.025;
-                        smoothNoiseBw += (spec.NoiseBw - smoothNoiseBw) * 0.025;
-                    }
+                    smoothF0 += (f0Target - smoothF0) * (hasTone ? 0.012 : 0.004);
 
                     if (spec.Manner == PhoneManner.Stop)
                     {
-                        if (u < 0.56)
+                        if (seg.Ejective)
                         {
-                            tgtVoiced = spec.Voiced ? 0.18 : 0.0;
+                            if (u < 0.50)
+                            {
+                                tgtVoiced = 0.0;
+                            }
+                            else if (u < 0.68)
+                            {
+                                double s = Math.Sin(Math.PI * (u - 0.50) / 0.18);
+                                tgtNoise = spec.NoiseAmp * 1.15 * s * s;
+                                tgtVoiced = 0.02;
+                            }
+                            else
+                            {
+                                tgtNoise = 0.0;
+                                tgtVoiced = u > 0.86 ? 0.12 : 0.0;
+                            }
                         }
-                        else if (u < 0.76)
+                        else if (seg.Aspirated)
                         {
-                            double s = Math.Sin(Math.PI * (u - 0.56) / 0.20);
-                            double burstEnv = s * s; // smooth bell-shaped release puff
-                            tgtNoise = spec.NoiseAmp * burstEnv;
-                            tgtVoiced = spec.Voiced ? 0.34 : 0.02;
+                            if (u < 0.38)
+                            {
+                                tgtVoiced = spec.Voiced ? 0.14 : 0.0;
+                            }
+                            else if (u < 0.54)
+                            {
+                                double s = Math.Sin(Math.PI * (u - 0.38) / 0.16);
+                                tgtNoise = spec.NoiseAmp * 0.92 * s * s;
+                                tgtVoiced = 0.02;
+                            }
+                            else
+                            {
+                                double aspU = (u - 0.54) / 0.46;
+                                double votEnv = Math.Sin(Math.PI * Math.Pow(aspU, 0.75));
+                                tgtNoise = 0.115 * votEnv;
+                                tgtNoiseFreq = 1380.0;
+                                tgtNoiseBw = 1480.0;
+                                tgtVoiced = aspU > 0.72 ? 0.35 * ((aspU - 0.72) / 0.28) : 0.02;
+                            }
                         }
                         else
                         {
-                            double votEnv = 1.0 - (u - 0.76) / 0.24;
-                            tgtNoise = spec.Voiced ? spec.NoiseAmp * 0.08 * votEnv : spec.NoiseAmp * 0.22 * votEnv;
-                            tgtVoiced = spec.Voiced ? 0.68 * (1.0 - votEnv * 0.42) : 0.08;
+                            if (u < 0.56)
+                            {
+                                tgtVoiced = spec.Voiced ? 0.18 : 0.0;
+                            }
+                            else if (u < 0.76)
+                            {
+                                double s = Math.Sin(Math.PI * (u - 0.56) / 0.20);
+                                double burstEnv = s * s;
+                                tgtNoise = spec.NoiseAmp * burstEnv;
+                                tgtVoiced = spec.Voiced ? 0.34 : 0.02;
+                            }
+                            else
+                            {
+                                double votEnv = 1.0 - (u - 0.76) / 0.24;
+                                tgtNoise = spec.Voiced ? spec.NoiseAmp * 0.08 * votEnv : spec.NoiseAmp * 0.22 * votEnv;
+                                tgtVoiced = spec.Voiced ? 0.68 * (1.0 - votEnv * 0.42) : 0.08;
+                            }
+                        }
+                    }
+                    else if (spec.Manner == PhoneManner.Affricate)
+                    {
+                        if (u < 0.32)
+                        {
+                            tgtVoiced = spec.Voiced ? 0.16 : 0.0;
+                        }
+                        else if (u < 0.46)
+                        {
+                            double s = Math.Sin(Math.PI * (u - 0.32) / 0.14);
+                            tgtNoise = spec.NoiseAmp * 0.85 * s * s;
+                            tgtVoiced = spec.Voiced ? 0.30 : 0.02;
+                        }
+                        else if (seg.Aspirated && u >= 0.78)
+                        {
+                            double aspU = (u - 0.78) / 0.22;
+                            tgtNoise = 0.105 * Math.Sin(Math.PI * (1.0 - aspU * 0.5));
+                            tgtNoiseFreq = 1420.0;
+                            tgtNoiseBw = 1480.0;
+                            tgtVoiced = aspU * 0.18;
+                        }
+                        else
+                        {
+                            double fricLen = seg.Aspirated ? 0.32 : 0.54;
+                            double fricU = Math.Min(1.0, (u - 0.46) / fricLen);
+                            double fricEnv = Math.Sin(Math.PI * Math.Pow(fricU, 0.85));
+                            tgtNoise = spec.NoiseAmp * fricEnv;
+                            tgtVoiced = spec.Voiced ? 0.44 * fricEnv : 0.0;
                         }
                     }
                     else if (spec.Manner == PhoneManner.Fricative)
@@ -273,12 +491,18 @@ public static class IpaAudioPlayer
                     else
                     {
                         double env = u < 0.10 ? u / 0.10 : (u > 0.90 ? (1.0 - u) / 0.10 : 1.0);
-                        tgtVoiced = (spec.Manner == PhoneManner.Nasal ? 0.78 : 1.0) * env;
+                        double trillMod = spec.IsTrill ? 0.68 + 0.32 * Math.Cos(2.0 * Math.PI * 26.0 * (globalIdx / (double)SampleRate)) : 1.0;
+                        tgtVoiced = (spec.Manner == PhoneManner.Nasal ? 0.78 : 1.0) * env * trillMod;
                         tgtNoise = 0.015 * env;
+                    }
+
+                    if (tgtNoiseFreq > 0)
+                    {
+                        smoothNoiseFreq += (tgtNoiseFreq - smoothNoiseFreq) * 0.03;
+                        smoothNoiseBw += (tgtNoiseBw - smoothNoiseBw) * 0.03;
                     }
                 }
 
-                // Sample-level envelope smoothing eliminates clicks/scratches between phones
                 smoothVoiced += (tgtVoiced - smoothVoiced) * envSmoothCoeff;
                 smoothNoise += (tgtNoise - smoothNoise) * envSmoothCoeff;
 
@@ -296,28 +520,33 @@ public static class IpaAudioPlayer
                 double glottalRad = glottalRaw - 0.96 * prevPulse;
                 prevPulse = glottalRaw;
 
-                // Softly low-pass breath noise slightly so consonants sound warm instead of scratchy
                 double rawRand = rng.NextDouble() * 2.0 - 1.0;
                 double softNoise = 0.65 * rawRand + 0.35 * prevBreath;
                 prevBreath = rawRand;
 
                 double vocalExcitation = (glottalRad * 0.96 + softNoise * 0.022) * smoothVoiced;
-                double bwScale = !seg.IsPause && spec.Manner == PhoneManner.Nasal ? 1.85 : 1.0;
+                bool isPureNasal = !seg.IsPause && spec.Manner == PhoneManner.Nasal;
+                bool isNasalVowel = !seg.IsPause && seg.Nasalized && spec.Manner == PhoneManner.Vowel;
+                double bwScale = isPureNasal ? 1.85 : (isNasalVowel ? 1.35 : 1.0);
 
                 double tract = rF4.Process(vocalExcitation, 3550, 260);
                 tract = rF3.Process(tract, curF3, 170 * bwScale);
                 tract = rF2.Process(tract, curF2, 115 * bwScale);
                 tract = rF1.Process(tract, curF1, 82 * bwScale);
 
-                if (!seg.IsPause && spec.Manner == PhoneManner.Nasal)
+                if (isPureNasal)
                 {
                     double murmur = rNasal.Process(vocalExcitation * 0.85, 255, 65);
                     tract = tract * 0.42 + murmur * 0.75;
                 }
+                else if (isNasalVowel)
+                {
+                    double murmur = rNasal.Process(vocalExcitation * 0.72, 260, 72);
+                    tract = tract * 0.70 + murmur * 0.42;
+                }
 
                 double fricOut = rNoise.Process(softNoise * smoothNoise, smoothNoiseFreq, smoothNoiseBw);
 
-                // Split-band dynamic de-esser on >3.1kHz energy
                 double mixed = tract * 0.68 + fricOut * 0.32;
                 deEssLp += (mixed - deEssLp) * lpAlpha;
                 double hp = mixed - deEssLp;
@@ -327,7 +556,6 @@ public static class IpaAudioPlayer
                 double deEssGain = Math.Min(0.72, excess * 5.2);
                 double deEssed = mixed - hp * deEssGain;
 
-                // Smooth global fade-in (8ms) and fade-out (16ms)
                 double edgeEnv = 1.0;
                 if (globalIdx < 180) edgeEnv = globalIdx / 180.0;
                 else if (globalIdx > totalSamples - 360) edgeEnv = (totalSamples - globalIdx) / 360.0;
@@ -377,37 +605,6 @@ public static class IpaAudioPlayer
                 // Silent resilience for audio device errors
             }
         });
-    }
-
-    private static List<string> TokenizeIpa(string input)
-    {
-        var list = new List<string>();
-        foreach (var ch in input)
-        {
-            if (char.IsWhiteSpace(ch))
-            {
-                if (list.Count == 0 || list[^1] != " ") list.Add(" ");
-            }
-            else if (ch is '/' or '[' or ']' or '.' or ',' or '?' or '!' or '-' or 'ʰ' or 'ˤ' or 'ʲ' or 'ʷ' or 'ʼ' or '͡' or '͜')
-            {
-                continue;
-            }
-            else if (ch >= '\u02E5' && ch <= '\u02E9')
-            {
-                // Skip Chao tone contour letters (˩ ˨ ˧ ˦ ˥)
-                continue;
-            }
-            else if (ch >= '\u0300' && ch <= '\u036F')
-            {
-                // Skip Unicode combining diacritics
-                continue;
-            }
-            else
-            {
-                list.Add(ch.ToString());
-            }
-        }
-        return list;
     }
 
     private static byte[] BuildWavHeaderAndData(IReadOnlyList<short> samples)

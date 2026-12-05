@@ -1,12 +1,25 @@
 import React, { useMemo, useState } from 'react';
-import { DiachronicRule, LanguageProjectState } from '../core/types';
+import { DiachronicRule, HistoricalBranchSpec, LanguageProjectState } from '../core/types';
 import {
   applyDiachronicEvolutionToProject,
   DIACHRONIC_PRESETS,
+  formatComparativeCsv,
+  formatComparativeMarkdown,
   Morphology,
+  simulateBranchSplit,
   simulateDiachronicEvolution,
   traceProtoForm,
 } from '../core/languageEngine';
+
+function downloadTextFile(filename: string, content: string, mimeType: string) {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
 
 interface EvolutionTabProps {
   state: LanguageProjectState;
@@ -29,6 +42,11 @@ export const EvolutionTab: React.FC<EvolutionTabProps> = ({ state, onUpdate }) =
   const [daughterName, setDaughterName] = useState('');
   const [preserveHistoricalSpelling, setPreserveHistoricalSpelling] = useState(true);
 
+  const [branches, setBranches] = useState<HistoricalBranchSpec[]>([
+    { id: 'b1', name: 'Northern Branch', presetId: 'grimms-law', useCustomProjectRules: false },
+    { id: 'b2', name: 'Southern Branch', presetId: 'romance-lenition', useCustomProjectRules: false },
+  ]);
+
   const selectedPreset = useMemo(
     () => DIACHRONIC_PRESETS.find((p) => p.id === selectedPresetId) ?? DIACHRONIC_PRESETS[0],
     [selectedPresetId]
@@ -36,6 +54,31 @@ export const EvolutionTab: React.FC<EvolutionTabProps> = ({ state, onUpdate }) =
 
   const simulation = useMemo(() => simulateDiachronicEvolution(state), [state]);
   const protoTrace = useMemo(() => traceProtoForm(protoInput, rules, state), [protoInput, rules, state]);
+  const comparativeTree = useMemo(() => simulateBranchSplit(state, branches), [state, branches]);
+
+  const updateBranch = (id: string, patch: Partial<HistoricalBranchSpec>) => {
+    setBranches((prev) => prev.map((b) => (b.id === id ? { ...b, ...patch } : b)));
+  };
+
+  const addBranch = () => {
+    if (branches.length >= 3) return;
+    const nextIdx = branches.length + 1;
+    const presetFallback = DIACHRONIC_PRESETS[(nextIdx - 1) % DIACHRONIC_PRESETS.length]?.id ?? 'great-vowel-shift';
+    setBranches((prev) => [
+      ...prev,
+      {
+        id: `b${Date.now()}`,
+        name: nextIdx === 3 ? 'Eastern Branch' : `Branch ${nextIdx}`,
+        presetId: presetFallback,
+        useCustomProjectRules: false,
+      },
+    ]);
+  };
+
+  const removeBranch = (id: string) => {
+    if (branches.length <= 1) return;
+    setBranches((prev) => prev.filter((b) => b.id !== id));
+  };
 
   const loadPresetRules = (mode: 'replace' | 'append') => {
     if (!selectedPreset) return;
@@ -471,6 +514,132 @@ export const EvolutionTab: React.FC<EvolutionTabProps> = ({ state, onUpdate }) =
               ))
             )}
           </div>
+        </div>
+      </div>
+
+      <div className="bg-white border border-slate-300 rounded p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-base font-bold text-slate-900">Comparative Historical Tree &amp; Sister Languages</h3>
+            <p className="text-xs text-slate-600">
+              Branch a proto-language into up to 3 diverging daughter families and compare side-by-side cognate reflexes.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={addBranch}
+              disabled={branches.length >= 3}
+              className="px-2.5 py-1 text-xs font-medium bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded disabled:opacity-40"
+            >
+              + Add Sister Branch ({branches.length}/3)
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const md = formatComparativeMarkdown(state, comparativeTree);
+                downloadTextFile(`${state.Name.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'proto'}-comparative.md`, md, 'text/markdown;charset=utf-8');
+              }}
+              className="px-2.5 py-1 text-xs font-medium bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-indigo-800 rounded"
+            >
+              Export Comparative (.md)
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const csv = formatComparativeCsv(comparativeTree);
+                downloadTextFile(`${state.Name.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'proto'}-comparative.csv`, csv, 'text/csv;charset=utf-8');
+              }}
+              className="px-2.5 py-1 text-xs font-medium bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 rounded"
+            >
+              Export Comparative (.csv)
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+          {branches.map((br) => (
+            <div key={br.id} className="p-2.5 bg-slate-50 border border-slate-200 rounded space-y-1.5">
+              <div className="flex items-center gap-1.5">
+                <input
+                  type="text"
+                  value={br.name}
+                  onChange={(e) => updateBranch(br.id, { name: e.target.value })}
+                  placeholder="Branch Name"
+                  className="flex-1 px-2 py-1 text-xs font-semibold bg-white border border-slate-300 rounded"
+                />
+                <button
+                  type="button"
+                  onClick={() => removeBranch(br.id)}
+                  disabled={branches.length <= 1}
+                  className="px-2 py-1 text-xs bg-white hover:bg-rose-50 hover:text-rose-700 border border-slate-300 rounded disabled:opacity-40"
+                  title="Remove branch"
+                >
+                  ×
+                </button>
+              </div>
+              <select
+                value={br.useCustomProjectRules ? '__custom__' : br.presetId}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (val === '__custom__') {
+                    updateBranch(br.id, { useCustomProjectRules: true });
+                  } else {
+                    updateBranch(br.id, { useCustomProjectRules: false, presetId: val });
+                  }
+                }}
+                className="w-full px-2 py-1 text-xs bg-white border border-slate-300 rounded"
+              >
+                <option value="__custom__">Current Project Sound Laws ({rules.filter((r) => r.Enabled).length})</option>
+                {DIACHRONIC_PRESETS.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ))}
+        </div>
+
+        <pre className="p-3 text-xs font-mono bg-slate-900 text-emerald-300 rounded overflow-x-auto">
+          {comparativeTree.treeAscii}
+        </pre>
+
+        <div className="border border-slate-200 rounded max-h-64 overflow-auto">
+          <table className="w-full text-xs text-left border-collapse">
+            <thead className="bg-slate-100 border-b border-slate-200 text-slate-700 sticky top-0">
+              <tr>
+                <th className="px-2.5 py-1.5">Lemma</th>
+                <th className="px-2.5 py-1.5">POS</th>
+                <th className="px-2.5 py-1.5">Proto UR</th>
+                {comparativeTree.summaries.map((s) => (
+                  <th key={s.branchName} className="px-2.5 py-1.5">
+                    {s.branchName} ({s.divergencePercent.toFixed(0)}%)
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {comparativeTree.cognates.map((row) => (
+                <tr key={`${row.lemma}-${row.pos}`} className="hover:bg-slate-50">
+                  <td className="px-2.5 py-1.5 font-medium">{row.lemma}</td>
+                  <td className="px-2.5 py-1.5 font-mono text-slate-500">{row.pos}</td>
+                  <td className="px-2.5 py-1.5 font-mono text-slate-600">*{row.protoUr}</td>
+                  {row.branches.map((cell, idx) => (
+                    <td
+                      key={`${row.lemma}-${cell.branchName}-${idx}`}
+                      className={`px-2.5 py-1.5 font-mono ${cell.changed ? 'bg-amber-50/70' : ''}`}
+                    >
+                      <span className={cell.changed ? 'font-semibold text-slate-900' : 'text-slate-500'}>
+                        /{cell.daughterUr}/
+                      </span>{' '}
+                      <span className="text-indigo-700">({cell.daughterWritten})</span>
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </div>
     </div>

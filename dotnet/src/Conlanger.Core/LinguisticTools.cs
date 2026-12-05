@@ -602,3 +602,454 @@ public static class PhraseComposer
         return new PhraseCompositionResult(sentenceRes, igt, treeText, slotSummary);
     }
 }
+
+public sealed record ParadigmMatrixEntry(
+    string FeatureCombo,
+    string UnderlyingForm,
+    string SurfaceForm,
+    string Orthography,
+    string Origin
+);
+
+public static class ParadigmExporter
+{
+    public static IReadOnlyList<ParadigmMatrixEntry> BuildLexemeParadigm(
+        LanguageProject project,
+        LexemeEntry lex,
+        PipelineRegistry? registry = null)
+    {
+        var reg = registry ?? PipelineRegistry.CreateDefaultWithPlugins();
+        var engine = new LangEngine(reg);
+        var morph = engine.ResolveMorphology(project);
+        var orth = engine.ResolveOrthography(project);
+        var pluginRules = engine.ResolvePluginRules(project);
+
+        var rows = new List<ParadigmMatrixEntry>();
+        var seenCombos = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        var activePosAffixes = project.Affixes
+            .Where(a => a.Enabled &&
+                (string.Equals(a.Pos, lex.Pos, StringComparison.OrdinalIgnoreCase) ||
+                 (string.Equals(lex.Pos, "V", StringComparison.OrdinalIgnoreCase) && string.Equals(a.Pos, "Cop", StringComparison.OrdinalIgnoreCase))) &&
+                !string.IsNullOrWhiteSpace(a.FeatureName) &&
+                !string.IsNullOrWhiteSpace(a.FeatureValue))
+            .ToList();
+
+        var featureAxes = activePosAffixes
+            .GroupBy(a => a.FeatureName.Trim(), StringComparer.OrdinalIgnoreCase)
+            .Select(g => (Name: g.Key, Values: g.Select(x => x.FeatureValue.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).Take(4).ToList()))
+            .Take(3)
+            .ToList();
+
+        var featureSets = new List<List<Feat>> { new() };
+        foreach (var axis in featureAxes)
+        {
+            var expanded = new List<List<Feat>>();
+            foreach (var existingSet in featureSets)
+            {
+                expanded.Add(existingSet);
+                foreach (var val in axis.Values)
+                {
+                    if (expanded.Count >= 24) break;
+                    expanded.Add(new List<Feat>(existingSet) { new Feat(axis.Name, val) });
+                }
+                if (expanded.Count >= 24) break;
+            }
+            featureSets = expanded;
+        }
+
+        var baseFeats = !string.IsNullOrWhiteSpace(lex.LexClass)
+            ? new List<Feat> { new("Class", lex.LexClass.Trim()) }
+            : new List<Feat>();
+
+        void AddRow(string label, IReadOnlyList<Feat> extraFeats)
+        {
+            if (!seenCombos.Add(label)) return;
+            var feats = new List<Feat>(baseFeats);
+            feats.AddRange(extraFeats);
+
+            (IReadOnlyList<(string Id, string Gloss, IReadOnlyList<string> Phones)> Morphemes, bool IsIrregular, string? Spelling) detailed =
+                morph is MorphologyEngine me
+                    ? me.InflectSingleMorphemes(lex.Lemma, lex.Pos, feats, project)
+                    : (new[] { ("STEM", lex.Lemma, (IReadOnlyList<string>)MorphologyEngine.SplitPhones(lex.UR)) }, false, lex.Spelling);
+
+            var urPhones = detailed.Morphemes.SelectMany(m => m.Phones).ToList();
+            if (morph is not MorphologyEngine)
+            {
+                var tree = new SyntaxTree(new SyntaxNode(lex.Pos, lex.Lemma, feats));
+                urPhones = morph.RealizeWords(tree, project).SelectMany(x => x).ToList();
+            }
+
+            var derived = PhonologyEngine.Derive(urPhones, project, pluginRules);
+            var ctx = new RealizedWordContext(derived.SurfacePhones, lex.Lemma, lex.Pos, feats, detailed.Spelling ?? lex.Spelling, detailed.IsIrregular);
+            var written = orth.RenderWords(new[] { ctx }, project).Text;
+            rows.Add(new ParadigmMatrixEntry(
+                label,
+                string.Join(" ", urPhones),
+                string.Join(" ", derived.SurfacePhones),
+                written,
+                detailed.IsIrregular ? "Irregular" : "Regular"));
+        }
+
+        foreach (var fs in featureSets.Take(24))
+        {
+            var label = fs.Count == 0 ? "Base / Citation" : string.Join(", ", fs.Select(f => $"{f.Name}={f.Value}"));
+            AddRow(label, fs);
+        }
+
+        if (lex.Irregulars is not null)
+        {
+            foreach (var kv in lex.Irregulars)
+            {
+                var eq = kv.Key.IndexOf('=');
+                if (eq > 0)
+                {
+                    var fn = kv.Key[..eq].Trim();
+                    var fv = kv.Key[(eq + 1)..].Trim();
+                    AddRow($"{fn}={fv}", new[] { new Feat(fn, fv) });
+                }
+            }
+        }
+
+        return rows;
+    }
+
+    private static string EscMd(string val) =>
+        string.IsNullOrEmpty(val) ? "" : val.Replace("|", "\\|").Replace("\r", " ").Replace("\n", " ");
+
+    private static string EscCsv(string val) =>
+        $"\"{(val ?? "").Replace("\"", "\"\"")}\"";
+
+    public static string ExportSingleLexemeMarkdown(LanguageProject project, LexemeEntry lex, PipelineRegistry? registry = null)
+    {
+        var rows = BuildLexemeParadigm(project, lex, registry);
+        var sb = new StringBuilder();
+        sb.AppendLine($"# {project.Name} — Inflectional Paradigm: `{lex.Lemma}` ({lex.Pos})");
+        if (!string.IsNullOrWhiteSpace(lex.Gloss))
+            sb.AppendLine($"- **Gloss:** {lex.Gloss}");
+        if (!string.IsNullOrWhiteSpace(lex.LexClass))
+            sb.AppendLine($"- **Class:** {lex.LexClass}");
+        sb.AppendLine();
+        sb.AppendLine("| Features | Underlying (UR) | Surface (SR) | Orthography | Origin |");
+        sb.AppendLine("|---|---|---|---|---|");
+        foreach (var r in rows)
+            sb.AppendLine($"| {EscMd(r.FeatureCombo)} | `/{EscMd(r.UnderlyingForm)}/` | `[{EscMd(r.SurfaceForm)}]` | **{EscMd(r.Orthography)}** | {r.Origin} |");
+        return sb.ToString();
+    }
+
+    public static string ExportAllParadigmsMarkdown(LanguageProject project, PipelineRegistry? registry = null)
+    {
+        var reg = registry ?? PipelineRegistry.CreateDefaultWithPlugins();
+        var sb = new StringBuilder();
+        sb.AppendLine($"# {project.Name} — Complete Inflectional Paradigms ({project.Lexemes.Count} Lexemes)");
+        sb.AppendLine();
+        foreach (var lex in project.Lexemes.OrderBy(l => l.Pos).ThenBy(l => l.Lemma, StringComparer.OrdinalIgnoreCase))
+        {
+            var rows = BuildLexemeParadigm(project, lex, reg);
+            sb.AppendLine($"## `{lex.Lemma}` ({lex.Pos}){(string.IsNullOrWhiteSpace(lex.Gloss) ? "" : $" — \"{lex.Gloss}\"")}");
+            sb.AppendLine();
+            sb.AppendLine("| Features | Underlying (UR) | Surface (SR) | Orthography | Origin |");
+            sb.AppendLine("|---|---|---|---|---|");
+            foreach (var r in rows)
+                sb.AppendLine($"| {EscMd(r.FeatureCombo)} | `/{EscMd(r.UnderlyingForm)}/` | `[{EscMd(r.SurfaceForm)}]` | **{EscMd(r.Orthography)}** | {r.Origin} |");
+            sb.AppendLine();
+        }
+        return sb.ToString();
+    }
+
+    public static string ExportParadigmsCsv(LanguageProject project, IEnumerable<LexemeEntry> lexemes, PipelineRegistry? registry = null)
+    {
+        var reg = registry ?? PipelineRegistry.CreateDefaultWithPlugins();
+        var sb = new StringBuilder();
+        sb.AppendLine("Lemma,POS,Gloss,Features,UnderlyingUR,SurfaceSR,Orthography,Origin");
+        foreach (var lex in lexemes)
+        {
+            foreach (var r in BuildLexemeParadigm(project, lex, reg))
+            {
+                sb.AppendLine(string.Join(",",
+                    EscCsv(lex.Lemma),
+                    EscCsv(lex.Pos),
+                    EscCsv(lex.Gloss ?? ""),
+                    EscCsv(r.FeatureCombo),
+                    EscCsv(r.UnderlyingForm),
+                    EscCsv(r.SurfaceForm),
+                    EscCsv(r.Orthography),
+                    EscCsv(r.Origin)));
+            }
+        }
+        return sb.ToString();
+    }
+}
+
+public sealed record NumeralEntryResult(
+    int Value,
+    bool IsOrdinal,
+    string GlossBreakdown,
+    string UnderlyingForm,
+    string SurfaceForm,
+    string Written
+);
+
+public sealed record NumeralSeedResult(
+    IReadOnlyList<LexemeEntry> AddedLexemes,
+    int SkippedExistingCount
+);
+
+public static class NumeralTools
+{
+    private static readonly Dictionary<int, string> EnglishNumeralNames = new()
+    {
+        [0] = "zero", [1] = "one", [2] = "two", [3] = "three", [4] = "four",
+        [5] = "five", [6] = "six", [7] = "seven", [8] = "eight", [9] = "nine",
+        [10] = "ten", [11] = "eleven", [12] = "twelve", [13] = "thirteen",
+        [14] = "fourteen", [15] = "fifteen", [16] = "sixteen", [17] = "seventeen",
+        [18] = "eighteen", [19] = "nineteen", [20] = "twenty",
+        [25] = "twenty-five", [64] = "sixty-four", [100] = "hundred",
+        [125] = "base5-cubed", [144] = "gross", [400] = "four-hundred", [1000] = "thousand"
+    };
+
+    private static List<string> DeterministicPhonotacticRoot(LanguageProject project, int numeralValue)
+    {
+        var cons = project.Phonemes.Where(p => p.Type == "C" && p.AllowOnset).Select(p => p.Symbol).ToList();
+        if (cons.Count == 0) cons = project.Phonemes.Where(p => p.Type == "C").Select(p => p.Symbol).ToList();
+        var vows = project.Phonemes.Where(p => p.Type == "V").Select(p => p.Symbol).ToList();
+        var codas = project.Phonemes.Where(p => p.Type == "C" && p.AllowCoda).Select(p => p.Symbol).ToList();
+
+        if (cons.Count == 0) cons = ["p", "t", "k", "m", "n", "s", "l"];
+        if (vows.Count == 0) vows = ["a", "e", "i", "o", "u"];
+
+        int h = Math.Abs((numeralValue * 73856093) ^ 19349663);
+        string c1 = cons[h % cons.Count];
+        string v1 = vows[(h / cons.Count) % vows.Count];
+        if (numeralValue >= 10 && codas.Count > 0)
+        {
+            string c2 = codas[(h / (cons.Count * vows.Count)) % codas.Count];
+            return [c1, v1, c2];
+        }
+        if (numeralValue >= 5)
+        {
+            string c2 = cons[(h + 3) % cons.Count];
+            string v2 = vows[(h + 2) % vows.Count];
+            return [c1, v1, c2, v2];
+        }
+        return [c1, v1];
+    }
+
+    private static (List<string> Phones, string Gloss) ResolveRootForValue(LanguageProject project, int value)
+    {
+        var tag = $"num:{value}";
+        var byTag = project.Lexemes.FirstOrDefault(l =>
+            l.SemanticTags?.Any(t => string.Equals(t.Trim(), tag, StringComparison.OrdinalIgnoreCase)) == true);
+        if (byTag is not null)
+            return (MorphologyEngine.SplitPhones(byTag.UR), byTag.Lemma);
+
+        EnglishNumeralNames.TryGetValue(value, out var engName);
+        var byLemma = project.Lexemes.FirstOrDefault(l =>
+            string.Equals(l.Pos, "NUM", StringComparison.OrdinalIgnoreCase) &&
+            (string.Equals(l.Lemma, value.ToString(), StringComparison.OrdinalIgnoreCase) ||
+             (engName is not null && string.Equals(l.Lemma, engName, StringComparison.OrdinalIgnoreCase)) ||
+             (!string.IsNullOrWhiteSpace(l.Gloss) && engName is not null &&
+              l.Gloss.Contains(engName, StringComparison.OrdinalIgnoreCase))));
+        if (byLemma is not null)
+            return (MorphologyEngine.SplitPhones(byLemma.UR), byLemma.Lemma);
+
+        var gen = DeterministicPhonotacticRoot(project, value);
+        return (gen, engName ?? value.ToString());
+    }
+
+    public static NumeralEntryResult GenerateNumeral(
+        LanguageProject project,
+        int value,
+        bool ordinal = false,
+        PipelineRegistry? registry = null)
+    {
+        var reg = registry ?? PipelineRegistry.CreateDefaultWithPlugins();
+        var engine = new LangEngine(reg);
+        var orth = engine.ResolveOrthography(project);
+        var pluginRules = engine.ResolvePluginRules(project);
+        var cfg = project.NumeralConfig ?? new NumeralConfig();
+        int numBase = cfg.Base is 5 or 8 or 10 or 12 or 20 ? cfg.Base : 10;
+
+        int clamped = Math.Clamp(value, 0, 9999);
+        var wordGroups = new List<(List<string> Phones, string Gloss)>();
+
+        if (clamped < numBase)
+        {
+            var r = ResolveRootForValue(project, clamped);
+            wordGroups.Add((r.Phones, r.Gloss));
+        }
+        else
+        {
+            var powers = new List<int>();
+            int p = numBase;
+            while (p <= clamped && p <= 9999)
+            {
+                powers.Add(p);
+                if (p > 9999 / numBase) break;
+                p *= numBase;
+            }
+            powers.Reverse(); // highest power first
+
+            int rem = clamped;
+            var components = new List<(List<string> Phones, string Gloss)>();
+            foreach (var pw in powers)
+            {
+                int mult = rem / pw;
+                rem %= pw;
+                if (mult <= 0) continue;
+
+                var placeRoot = ResolveRootForValue(project, pw);
+                if (mult == 1)
+                {
+                    components.Add((placeRoot.Phones, placeRoot.Gloss));
+                }
+                else
+                {
+                    var multRoot = ResolveRootForValue(project, mult);
+                    var phones = new List<string>(multRoot.Phones);
+                    if (!string.IsNullOrWhiteSpace(cfg.MultiplierLinker))
+                        phones.AddRange(MorphologyEngine.SplitPhones(cfg.MultiplierLinker.Replace("-", "")));
+                    phones.AddRange(placeRoot.Phones);
+                    components.Add((phones, $"{multRoot.Gloss}×{placeRoot.Gloss}"));
+                }
+            }
+
+            if (rem > 0)
+            {
+                var unitRoot = ResolveRootForValue(project, rem);
+                components.Add((unitRoot.Phones, unitRoot.Gloss));
+            }
+
+            if (cfg.Order == NumeralOrder.SmallToBig)
+                components.Reverse();
+
+            var addLinkerPhones = string.IsNullOrWhiteSpace(cfg.AdditiveLinker)
+                ? new List<string>()
+                : MorphologyEngine.SplitPhones(cfg.AdditiveLinker.Replace("-", ""));
+
+            for (int i = 0; i < components.Count; i++)
+            {
+                if (i > 0 && addLinkerPhones.Count > 0)
+                    wordGroups.Add((new List<string>(addLinkerPhones), "AND"));
+                wordGroups.Add(components[i]);
+            }
+        }
+
+        if (ordinal && wordGroups.Count > 0)
+        {
+            if (!string.IsNullOrWhiteSpace(cfg.OrdinalPrefix))
+            {
+                var pre = MorphologyEngine.SplitPhones(cfg.OrdinalPrefix.Replace("-", ""));
+                var target = wordGroups[0];
+                var merged = pre.Concat(target.Phones).ToList();
+                wordGroups[0] = (merged, $"ORD-{target.Gloss}");
+            }
+            if (!string.IsNullOrWhiteSpace(cfg.OrdinalSuffix))
+            {
+                var suf = MorphologyEngine.SplitPhones(cfg.OrdinalSuffix.Replace("-", ""));
+                var target = wordGroups[^1];
+                var merged = target.Phones.Concat(suf).ToList();
+                wordGroups[^1] = (merged, $"{target.Gloss}-ORD");
+            }
+        }
+        else if (!ordinal && clamped > 0 && !string.IsNullOrWhiteSpace(cfg.Classifier))
+        {
+            var clf = MorphologyEngine.SplitPhones(cfg.Classifier.Replace("-", ""));
+            if (clf.Count > 0)
+                wordGroups.Add((clf, "CLF"));
+        }
+
+        var urForm = string.Join("  ", wordGroups.Select(w => string.Join(" ", w.Phones)));
+        var surfaceWords = new List<string>();
+        var contexts = new List<RealizedWordContext>();
+        foreach (var wg in wordGroups)
+        {
+            var derived = PhonologyEngine.Derive(wg.Phones, project, pluginRules);
+            surfaceWords.Add(string.Join("", derived.SurfacePhones));
+            contexts.Add(new RealizedWordContext(derived.SurfacePhones, wg.Gloss, "NUM", Array.Empty<Feat>(), null, false));
+        }
+
+        var written = orth.RenderWords(contexts, project).Text;
+        var glossBreakdown = string.Join(" + ", wordGroups.Select(w => w.Gloss));
+        return new NumeralEntryResult(
+            clamped,
+            ordinal,
+            glossBreakdown,
+            urForm,
+            string.Join(" ", surfaceWords),
+            written);
+    }
+
+    public static IReadOnlyList<NumeralEntryResult> GenerateNumeralTable(
+        LanguageProject project,
+        IReadOnlyList<int>? sampleValues = null,
+        bool ordinal = false,
+        PipelineRegistry? registry = null)
+    {
+        var reg = registry ?? PipelineRegistry.CreateDefaultWithPlugins();
+        var cfg = project.NumeralConfig ?? new NumeralConfig();
+        int b = cfg.Base is 5 or 8 or 10 or 12 or 20 ? cfg.Base : 10;
+        var values = sampleValues ?? [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, b, b + 1, b * 2 + 3, b * b, b * b + b + 2];
+        return values.Distinct().OrderBy(v => v).Select(v => GenerateNumeral(project, v, ordinal, reg)).ToList();
+    }
+
+    public static NumeralSeedResult SeedNumeralLexemes(
+        LanguageProject project,
+        int seed = 101,
+        bool overwriteExisting = false,
+        PipelineRegistry? registry = null)
+    {
+        var reg = registry ?? PipelineRegistry.CreateDefaultWithPlugins();
+        var orth = reg.ResolveOrthography(project.Pipeline?.OrthographyRendererId);
+        var pluginRules = reg.ResolvePhonoRules(project.Pipeline?.EnabledPhonoPluginRules);
+        var cfg = project.NumeralConfig ?? new NumeralConfig();
+        int b = cfg.Base is 5 or 8 or 10 or 12 or 20 ? cfg.Base : 10;
+
+        var valuesToSeed = Enumerable.Range(0, b)
+            .Concat([b, b * b, b is 10 ? 1000 : b * b * b])
+            .Distinct()
+            .ToList();
+
+        var added = new List<LexemeEntry>();
+        int skipped = 0;
+
+        foreach (var val in valuesToSeed)
+        {
+            var tag = $"num:{val}";
+            EnglishNumeralNames.TryGetValue(val, out var lemmaName);
+            lemmaName ??= $"num_{val}";
+
+            var existing = project.Lexemes.FirstOrDefault(l =>
+                l.SemanticTags?.Any(t => string.Equals(t, tag, StringComparison.OrdinalIgnoreCase)) == true ||
+                string.Equals(l.Lemma, lemmaName, StringComparison.OrdinalIgnoreCase));
+
+            if (existing is not null && !overwriteExisting)
+            {
+                skipped++;
+                continue;
+            }
+
+            var phones = DeterministicPhonotacticRoot(project, val + (seed % 17));
+            var derived = PhonologyEngine.Derive(phones, project, pluginRules);
+            var spelling = orth.Render(new[] { derived.SurfacePhones }, project).Text.ToLowerInvariant();
+
+            if (existing is not null && overwriteExisting)
+                project.Lexemes.Remove(existing);
+
+            var entry = new LexemeEntry
+            {
+                Lemma = lemmaName,
+                Pos = "NUM",
+                UR = string.Join(" ", phones),
+                Gloss = EnglishNumeralNames.TryGetValue(val, out var g) ? $"{g} ({val})" : val.ToString(),
+                Etymology = $"Base-{b} numeral root ({val})",
+                Spelling = string.IsNullOrWhiteSpace(spelling) ? null : spelling,
+                SemanticTags = [tag]
+            };
+            project.Lexemes.Add(entry);
+            added.Add(entry);
+        }
+
+        return new NumeralSeedResult(added, skipped);
+    }
+}

@@ -79,7 +79,7 @@ export interface Syllable {
   coda: string[];
 }
 
-export type AffixType = 'Prefix' | 'Suffix' | 'Infix' | 'Circumfix' | 'Template';
+export type AffixType = 'Prefix' | 'Suffix' | 'Infix' | 'Circumfix' | 'Template' | 'Ablaut';
 
 export interface Lexeme {
   lemma: string;
@@ -385,6 +385,72 @@ export interface DiagnosticIssue {
   message: string;
 }
 
+export type NumeralOrder = 'BigToSmall' | 'SmallToBig';
+
+export interface NumeralConfig {
+  base: number;
+  order: NumeralOrder;
+  additiveLinker: string;
+  multiplierLinker: string;
+  ordinalPrefix: string;
+  ordinalSuffix: string;
+  classifier: string;
+}
+
+export interface NumeralEntryResult {
+  value: number;
+  isOrdinal: boolean;
+  glossBreakdown: string;
+  underlyingForm: string;
+  surfaceForm: string;
+  written: string;
+}
+
+export interface HistoricalBranchSpec {
+  id: string;
+  name: string;
+  presetId: string;
+  useCustomProjectRules?: boolean;
+}
+
+export interface ComparativeCognateCell {
+  branchName: string;
+  daughterUr: string;
+  daughterWritten: string;
+  changed: boolean;
+}
+
+export interface ComparativeCognateRow {
+  lemma: string;
+  pos: string;
+  protoUr: string;
+  branches: ComparativeCognateCell[];
+}
+
+export interface ComparativeBranchSummary {
+  branchName: string;
+  ruleSource: string;
+  shiftedCount: number;
+  totalLexemes: number;
+  divergencePercent: number;
+  emergentPhones: string[];
+  lostPhones: string[];
+}
+
+export interface ComparativeTreeResult {
+  treeAscii: string;
+  summaries: ComparativeBranchSummary[];
+  cognates: ComparativeCognateRow[];
+}
+
+export interface ParadigmMatrixEntry {
+  featureCombo: string;
+  ur: string;
+  sr: string;
+  orthography: string;
+  origin: 'Irregular' | 'Regular';
+}
+
 export interface LanguageProjectState {
   SchemaVersion: number;
   Name: string;
@@ -403,6 +469,7 @@ export interface LanguageProjectState {
   WordOrder: WordOrder;
   ClauseTemplate: ClauseTemplate;
   SyntaxConfig?: SyntaxConfig;
+  NumeralConfig?: NumeralConfig;
   OrthographyRules: OrthRuleState[];
   OrthographyExceptions: OrthExceptionState[];
   Capitalization: CapitalizationMode;

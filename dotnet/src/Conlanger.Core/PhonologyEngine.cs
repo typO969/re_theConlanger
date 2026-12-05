@@ -1100,4 +1100,193 @@ public static class DiachronicEngine
 
         return daughter;
     }
+
+    public static ComparativeTreeResult SimulateBranchSplit(
+        LanguageProject protoProject,
+        IReadOnlyList<HistoricalBranchSpec> branches,
+        IEnumerable<DiachronicRuleSpec>? customProjectRules = null)
+    {
+        var presets = GetPresets().ToDictionary(p => p.Id, StringComparer.OrdinalIgnoreCase);
+        var orth = new OrthographyEngine();
+        var effectiveBranches = branches.Count > 0
+            ? branches
+            : new[]
+            {
+                new HistoricalBranchSpec("b1", "Northern Branch", "grimms-law", false),
+                new HistoricalBranchSpec("b2", "Southern Branch", "romance-lenition", false)
+            };
+
+        var originalPhones = new HashSet<string>(protoProject.Phonemes.Select(p => StripSuprasegmentals(p.Symbol)));
+        var protoWords = protoProject.Lexemes
+            .Select(l => (
+                Lex: l,
+                ProtoUr: !string.IsNullOrWhiteSpace(l.ProtoUR) ? l.ProtoUR! : l.UR,
+                ProtoPhones: MorphologyEngine.SplitPhones(!string.IsNullOrWhiteSpace(l.ProtoUR) ? l.ProtoUR! : l.UR)))
+            .ToList();
+
+        var resolvedBranchRules = new List<(HistoricalBranchSpec Spec, string RuleLabel, IReadOnlyList<DiachronicRuleSpec> Rules)>();
+        foreach (var br in effectiveBranches)
+        {
+            if (br.UseCustomProjectRules)
+            {
+                var list = (customProjectRules ?? protoProject.DiachronicRules).Where(r => r.Enabled).ToList();
+                resolvedBranchRules.Add((br, $"Custom Laws ({list.Count})", list));
+            }
+            else if (presets.TryGetValue(br.PresetId, out var preset))
+            {
+                resolvedBranchRules.Add((br, preset.Name, preset.Rules));
+            }
+            else
+            {
+                resolvedBranchRules.Add((br, "(No sound changes)", Array.Empty<DiachronicRuleSpec>()));
+            }
+        }
+
+        var cognates = new List<ComparativeCognateRow>(protoWords.Count);
+        foreach (var item in protoWords)
+        {
+            var cells = new List<ComparativeCognateCell>(resolvedBranchRules.Count);
+            foreach (var (spec, _, rList) in resolvedBranchRules)
+            {
+                IReadOnlyList<string> cur = item.ProtoPhones;
+                foreach (var r in rList.Where(x => x.Enabled))
+                    cur = PhonologyEngine.ApplyRule(cur, r, protoProject);
+                var urStr = string.Join(" ", cur);
+                var ctx = new RealizedWordContext(cur, item.Lex.Lemma, item.Lex.Pos, Array.Empty<Feat>(), null, false);
+                var written = orth.RenderWords(new[] { ctx }, protoProject).Text;
+                bool changed = urStr != string.Join(" ", item.ProtoPhones);
+                cells.Add(new ComparativeCognateCell(spec.Name, urStr, written, changed));
+            }
+            cognates.Add(new ComparativeCognateRow(item.Lex.Lemma, item.Lex.Pos, string.Join(" ", item.ProtoPhones), cells));
+        }
+
+        var summaries = new List<ComparativeBranchSummary>(resolvedBranchRules.Count);
+        for (int bIdx = 0; bIdx < resolvedBranchRules.Count; bIdx++)
+        {
+            var (spec, label, _) = resolvedBranchRules[bIdx];
+            int total = cognates.Count;
+            int shifted = cognates.Count(c => c.Branches[bIdx].Changed);
+            double divPct = total == 0 ? 0.0 : Math.Round(100.0 * shifted / total, 1);
+
+            var branchPhoneSet = new HashSet<string>();
+            var protoPhoneSet = new HashSet<string>();
+            foreach (var row in cognates)
+            {
+                foreach (var ph in MorphologyEngine.SplitPhones(row.ProtoUr))
+                    protoPhoneSet.Add(StripSuprasegmentals(ph));
+                foreach (var ph in MorphologyEngine.SplitPhones(row.Branches[bIdx].DaughterUr))
+                    branchPhoneSet.Add(StripSuprasegmentals(ph));
+            }
+
+            var emergent = branchPhoneSet.Where(p => !originalPhones.Contains(p)).OrderBy(x => x).ToList();
+            var lost = protoPhoneSet.Where(p => !branchPhoneSet.Contains(p)).OrderBy(x => x).ToList();
+            summaries.Add(new ComparativeBranchSummary(spec.Name, label, shifted, total, divPct, emergent, lost));
+        }
+
+        var treeSb = new StringBuilder();
+        var protoLabel = $"*{protoProject.Name} (Proto, {protoProject.Lexemes.Count} lexemes)";
+        treeSb.AppendLine(protoLabel);
+        for (int i = 0; i < summaries.Count; i++)
+        {
+            var s = summaries[i];
+            var branchGlyph = i == summaries.Count - 1 ? "└── " : "├── ";
+            var emergStr = s.EmergentPhones.Count > 0 ? $" | +[{string.Join(",", s.EmergentPhones)}]" : "";
+            var lostStr = s.LostPhones.Count > 0 ? $" | -[{string.Join(",", s.LostPhones)}]" : "";
+            treeSb.AppendLine($"{branchGlyph}{s.BranchName} [{s.RuleSource}] : {s.ShiftedCount}/{s.TotalLexemes} shifted ({s.DivergencePercent:0.0}% divergence){emergStr}{lostStr}");
+        }
+
+        return new ComparativeTreeResult(treeSb.ToString().TrimEnd(), summaries, cognates);
+    }
+
+    public static string FormatComparativeMarkdown(LanguageProject protoProject, ComparativeTreeResult result)
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine($"# {protoProject.Name} — Comparative Historical Tree & Sister Languages");
+        sb.AppendLine();
+        sb.AppendLine("```text");
+        sb.AppendLine(result.TreeAscii);
+        sb.AppendLine("```");
+        sb.AppendLine();
+
+        sb.Append("| Lemma | POS | Proto UR |");
+        foreach (var s in result.Summaries) sb.Append($" {s.BranchName} (UR / Written) |");
+        sb.AppendLine();
+        sb.Append("|---|---|---|");
+        foreach (var _ in result.Summaries) sb.Append("---|");
+        sb.AppendLine();
+
+        foreach (var row in result.Cognates)
+        {
+            sb.Append($"| {row.Lemma} | {row.Pos} | `*{row.ProtoUr}` |");
+            foreach (var cell in row.Branches)
+            {
+                var mark = cell.Changed ? " *" : "";
+                sb.Append($" `/{cell.DaughterUr}/` ({cell.DaughterWritten}){mark} |");
+            }
+            sb.AppendLine();
+        }
+        return sb.ToString();
+    }
+
+    public static string FormatComparativeCsv(ComparativeTreeResult result)
+    {
+        static string EscCsv(string v) => $"\"{(v ?? "").Replace("\"", "\"\"")}\"";
+        var sb = new StringBuilder();
+        var headers = new List<string> { "Lemma", "POS", "ProtoUR" };
+        foreach (var s in result.Summaries)
+        {
+            headers.Add($"{s.BranchName}_UR");
+            headers.Add($"{s.BranchName}_Written");
+        }
+        sb.AppendLine(string.Join(",", headers.Select(EscCsv)));
+
+        foreach (var row in result.Cognates)
+        {
+            var cols = new List<string> { row.Lemma, row.Pos, row.ProtoUr };
+            foreach (var cell in row.Branches)
+            {
+                cols.Add(cell.DaughterUr);
+                cols.Add(cell.DaughterWritten);
+            }
+            sb.AppendLine(string.Join(",", cols.Select(EscCsv)));
+        }
+        return sb.ToString();
+    }
 }
+
+public sealed record HistoricalBranchSpec(
+    string Id,
+    string Name,
+    string PresetId,
+    bool UseCustomProjectRules = false
+);
+
+public sealed record ComparativeCognateCell(
+    string BranchName,
+    string DaughterUr,
+    string DaughterWritten,
+    bool Changed
+);
+
+public sealed record ComparativeCognateRow(
+    string Lemma,
+    string Pos,
+    string ProtoUr,
+    IReadOnlyList<ComparativeCognateCell> Branches
+);
+
+public sealed record ComparativeBranchSummary(
+    string BranchName,
+    string RuleSource,
+    int ShiftedCount,
+    int TotalLexemes,
+    double DivergencePercent,
+    IReadOnlyList<string> EmergentPhones,
+    IReadOnlyList<string> LostPhones
+);
+
+public sealed record ComparativeTreeResult(
+    string TreeAscii,
+    IReadOnlyList<ComparativeBranchSummary> Summaries,
+    IReadOnlyList<ComparativeCognateRow> Cognates
+);

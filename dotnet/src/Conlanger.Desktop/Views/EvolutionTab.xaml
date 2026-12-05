@@ -108,6 +108,50 @@
                         </DataGrid>
                     </Grid>
                 </TabItem>
+                <TabItem Header="Comparative Tree" Foreground="White">
+                    <Grid Margin="8">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <WrapPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,6">
+                            <Button Content="+ Sister Branch (max 3)" Command="{Binding AddComparativeBranchCommand}" Margin="0,0,6,0" Padding="8,3"/>
+                            <Button Content="Simulate Tree" Command="{Binding SimulateComparativeTreeCommand}" Background="#2D7D9A" Foreground="White" Margin="0,0,10,0" Padding="8,3"/>
+                            <Button Content="Export .md" Click="ExportComparativeMd_Click" Margin="0,0,6,0" Padding="8,3"/>
+                            <Button Content="Export .csv" Click="ExportComparativeCsv_Click" Padding="8,3"/>
+                        </WrapPanel>
+                        <ItemsControl Grid.Row="1" ItemsSource="{Binding ComparativeBranches}" Margin="0,0,0,6">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" Margin="0,2">
+                                        <TextBox Width="110" Text="{Binding Name, UpdateSourceTrigger=LostFocus}" Margin="0,0,6,0" ToolTip="Branch Name"/>
+                                        <ComboBox Width="180"
+                                                  ItemsSource="{Binding DataContext.DiachronicPresets, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                  SelectedValuePath="Id" DisplayMemberPath="Name"
+                                                  SelectedValue="{Binding PresetId}" Margin="0,0,6,0"/>
+                                        <CheckBox Content="Use Custom Laws" IsChecked="{Binding UseCustomProjectRules}" Foreground="White" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                        <Button Content="×" Padding="5,1" Foreground="#FF6B6B"
+                                                Command="{Binding DataContext.RemoveComparativeBranchCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBox Grid.Row="2" Height="78" IsReadOnly="True" Text="{Binding ComparativeTreeText, Mode=OneWay}" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" Background="#252526" Foreground="#4EC9B0" FontFamily="Consolas" Padding="6" Margin="0,0,0,6"/>
+                        <DataGrid Grid.Row="3" ItemsSource="{Binding ComparativeCognateRows}" AutoGenerateColumns="False" IsReadOnly="True" Background="#1E1E1E" Foreground="White" RowBackground="#252526" AlternatingRowBackground="#2D2D30">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Lemma" Binding="{Binding Lemma}" Width="74"/>
+                                <DataGridTextColumn Header="POS" Binding="{Binding Pos}" Width="40"/>
+                                <DataGridTextColumn Header="Proto UR" Binding="{Binding ProtoUr}" Width="88"/>
+                                <DataGridTextColumn Header="Branch 1" Binding="{Binding Branch1Summary}" Width="*"/>
+                                <DataGridTextColumn Header="Branch 2" Binding="{Binding Branch2Summary}" Width="*"/>
+                                <DataGridTextColumn Header="Branch 3" Binding="{Binding Branch3Summary}" Width="*"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
+                </TabItem>
             </TabControl>
         </Grid>
 

@@ -516,13 +516,119 @@ public sealed class LanguageEngineTests
         var md = SketchExporter.ExportMarkdown(project);
         Assert.Contains("# Arabic", md);
         Assert.Contains("## 2. Phonology", md);
-        Assert.Contains("## 6. Lexicon", md);
+        Assert.Contains("## 4. Numeral & Counting System", md);
+        Assert.Contains("Lexicon (", md);
 
         var html = SketchExporter.ExportPrintableHtml(project);
         Assert.StartsWith("<!DOCTYPE html>", html);
         Assert.Contains("<svg", html);
+        Assert.Contains("Numeral &amp; Counting System", html);
         Assert.Contains("Etymology / Notes", html);
     }
+
+    [Fact]
+    public void AblautMorphology_SupportsExplicitAndFeatureAlternations()
+    {
+        var project = ProjectFactory.CreateStarterProject();
+        var engine = new LangEngine();
+        project.Phonemes.Add(ProjectFactory.CreatePhoneme("y", "V"));
+        project.Lexemes.Add(new LexemeEntry { Lemma = "sing", Pos = "V", UR = "s i ŋ" });
+        project.Lexemes.Add(new LexemeEntry { Lemma = "foot", Pos = "N", UR = "ˈf u t" });
+        project.Affixes.Add(new AffixEntry
+        {
+            Name = "Past Ablaut",
+            Pos = "V",
+            FeatureName = "Tense",
+            FeatureValue = "Past",
+            Affix = "i -> a",
+            AffixType = AffixType.Ablaut,
+            Enabled = true
+        });
+        project.Affixes.Add(new AffixEntry
+        {
+            Name = "Umlaut Pl",
+            Pos = "N",
+            FeatureName = "Number",
+            FeatureValue = "Pl",
+            Affix = "V -> [-back]",
+            AffixType = AffixType.Ablaut,
+            Enabled = true
+        });
+
+        var morph = engine.ResolveMorphology(project);
+        var sang = morph.RealizeForPreview("sing", "V", [new Feat("Tense", "Past")], project);
+        Assert.Equal("s a ŋ", sang);
+
+        var feet = morph.RealizeForPreview("foot", "N", [new Feat("Number", "Pl")], project);
+        Assert.Equal("ˈf y t", feet);
+    }
+
+    [Fact]
+    public void NumeralTools_GeneratesBase10Base20OrdinalsAndSeedsLexicon()
+    {
+        var project = ProjectFactory.CreateStarterProject();
+        project.NumeralConfig = new NumeralConfig
+        {
+            Base = 20,
+            Order = NumeralOrder.SmallToBig,
+            AdditiveLinker = "e t",
+            OrdinalSuffix = "-t o",
+            Classifier = "k o"
+        };
+
+        var seedRes = NumeralTools.SeedNumeralLexemes(project, seed: 101);
+        Assert.True(seedRes.AddedLexemes.Count >= 20);
+        Assert.Contains(project.Lexemes, l => l.Pos == "NUM" && l.SemanticTags?.Contains("num:20") == true);
+
+        var card27 = NumeralTools.GenerateNumeral(project, 27, ordinal: false);
+        Assert.Equal(27, card27.Value);
+        Assert.Contains("+", card27.GlossBreakdown);
+        Assert.Contains("CLF", card27.GlossBreakdown);
+
+        var ord27 = NumeralTools.GenerateNumeral(project, 27, ordinal: true);
+        Assert.True(ord27.IsOrdinal);
+        Assert.Contains("-ORD", ord27.GlossBreakdown);
+    }
+
+    [Fact]
+    public void ComparativeBranchSplit_SimulatesDivergingSisterLanguagesAndFormatsExports()
+    {
+        var proto = ProjectFactory.CreateStarterProject();
+        var branches = new[]
+        {
+            new HistoricalBranchSpec("b1", "Germanic Branch", "grimms-law"),
+            new HistoricalBranchSpec("b2", "Romance Branch", "romance-lenition")
+        };
+
+        var tree = DiachronicEngine.SimulateBranchSplit(proto, branches);
+        Assert.Equal(2, tree.Summaries.Count);
+        Assert.Equal(proto.Lexemes.Count, tree.Cognates.Count);
+        Assert.Contains("Germanic Branch", tree.TreeAscii);
+        Assert.Contains("Romance Branch", tree.TreeAscii);
+
+        var md = DiachronicEngine.FormatComparativeMarkdown(proto, tree);
+        var csv = DiachronicEngine.FormatComparativeCsv(tree);
+        Assert.Contains("Proto UR", md);
+        Assert.Contains("Germanic Branch_UR", csv);
+    }
+
+    [Fact]
+    public void ParadigmExporter_BuildsAndExportsSingleAllAndCsv()
+    {
+        var spanish = ProjectFactory.CreatePresetProject("spanish");
+        var verb = spanish.Lexemes.First(l => l.Pos == "V");
+        var rows = ParadigmExporter.BuildLexemeParadigm(spanish, verb);
+        Assert.True(rows.Count > 1);
+
+        var singleMd = ParadigmExporter.ExportSingleLexemeMarkdown(spanish, verb);
+        var allMd = ParadigmExporter.ExportAllParadigmsMarkdown(spanish);
+        var csv = ParadigmExporter.ExportParadigmsCsv(spanish, spanish.Lexemes);
+
+        Assert.Contains(verb.Lemma, singleMd);
+        Assert.Contains("Complete Inflectional Paradigms", allMd);
+        Assert.StartsWith("Lemma,POS,Gloss,Features,UnderlyingUR,SurfaceSR,Orthography,Origin", csv);
+    }
 }
+
 
 

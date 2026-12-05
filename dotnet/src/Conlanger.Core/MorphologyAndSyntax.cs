@@ -1254,6 +1254,14 @@ public class MorphologyEngine : IMorphologyRealizer
                     }
                     morphemes[targetIdx] = ($"TEMPLATE_{rule.Name}", $"{stem.Gloss}.{rule.Name}", templated);
                 }
+                else if (kind == AffixType.Ablaut)
+                {
+                    int targetIdx = morphemes.FindIndex(m => m.Id is "STEM" or "STEM_IRREG" || m.Id.StartsWith("ABLAUT_", StringComparison.Ordinal));
+                    if (targetIdx < 0) targetIdx = 0;
+                    var stem = morphemes[targetIdx];
+                    var altered = ApplyAblautToStem(stem.Phones, rule.Affix, project);
+                    morphemes[targetIdx] = ($"ABLAUT_{rule.Name}", $"{stem.Gloss}.{rule.Name}", altered);
+                }
                 else if (kind == AffixType.Prefix)
                 {
                     var affixPhones = SplitPhones(rule.Affix.Replace("-", "", StringComparison.Ordinal));
@@ -1269,6 +1277,163 @@ public class MorphologyEngine : IMorphologyRealizer
             }
         }
         return (morphemes, isIrregular, lex?.Spelling);
+    }
+
+    private static IReadOnlyList<string> ApplyAblautToStem(IReadOnlyList<string> stemPhones, string pattern, LanguageProject project)
+    {
+        if (stemPhones.Count == 0 || string.IsNullOrWhiteSpace(pattern)) return stemPhones;
+        var result = stemPhones.ToList();
+        bool applyAll = pattern.Contains("/all", StringComparison.OrdinalIgnoreCase);
+        var cleanPattern = Regex.Replace(pattern, @"/all\b", "", RegexOptions.IgnoreCase).Trim();
+        var pairs = cleanPattern.Split([';', ','], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        foreach (var rawPair in pairs)
+        {
+            string lhs = "";
+            string rhs = "";
+            var arrowMatch = Regex.Match(rawPair, @"^(.*?)(?:->|=>|>|:)(.*)$");
+            if (arrowMatch.Success)
+            {
+                lhs = arrowMatch.Groups[1].Value.Trim();
+                rhs = arrowMatch.Groups[2].Value.Trim();
+            }
+            else
+            {
+                lhs = "V";
+                rhs = rawPair.Trim();
+            }
+            if (string.IsNullOrEmpty(rhs)) continue;
+
+            bool changedAny = false;
+            // Prefer stressed vowel first unless /all
+            var scanIndices = Enumerable.Range(0, result.Count)
+                .OrderByDescending(i => PhonologyEngine.HasStressMark(result[i]))
+                .ToList();
+
+            foreach (int i in scanIndices)
+            {
+                var ph = result[i];
+                bool matches = lhs is "V" or "*"
+                    ? PhonologyEngine.IsVowel(ph, project)
+                    : lhs.StartsWith('[') && lhs.EndsWith(']')
+                        ? PhonologyEngine.MatchesCondition(ph, lhs, project)
+                        : string.Equals(PhonologyEngine.StripSuprasegmentals(ph), PhonologyEngine.StripSuprasegmentals(lhs), StringComparison.Ordinal);
+
+                if (!matches) continue;
+
+                string nextPhone = rhs.StartsWith('[') && rhs.EndsWith(']')
+                    ? TransformPhoneByFeatureExpr(ph, rhs, project)
+                    : ReapplyProsody(ph, rhs);
+
+                if (!string.Equals(nextPhone, ph, StringComparison.Ordinal))
+                {
+                    result[i] = nextPhone;
+                    changedAny = true;
+                    if (!applyAll) break;
+                }
+            }
+            if (changedAny && !applyAll) break;
+        }
+        return result;
+    }
+
+    private static string ReapplyProsody(string original, string replacement)
+    {
+        var stress = PhonologyEngine.HasStressMark(original) && !PhonologyEngine.HasStressMark(replacement) ? "ˈ" : "";
+        var tone = PhonologyEngine.ExtractToneRaw(original);
+        var baseRep = PhonologyEngine.StripSuprasegmentals(replacement);
+        return string.IsNullOrEmpty(tone) || !string.IsNullOrEmpty(PhonologyEngine.ExtractToneRaw(replacement))
+            ? $"{stress}{replacement}"
+            : $"{stress}{baseRep}{tone}";
+    }
+
+    private static string TransformPhoneByFeatureExpr(string phone, string featureExpr, LanguageProject project)
+    {
+        var body = featureExpr.Trim().TrimStart('[').TrimEnd(']').Trim();
+        if (string.IsNullOrEmpty(body)) return phone;
+
+        var srcPh = PhonologyEngine.ResolvePhoneme(phone, project);
+        var f = srcPh.Features;
+        string targetBack = f.Backness.ToLowerInvariant();
+        string targetHeight = f.Height.ToLowerInvariant();
+        string targetRound = f.Roundness.ToLowerInvariant();
+        string targetVoicing = f.Voicing.ToLowerInvariant();
+
+        foreach (var rawToken in body.Split([',', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var tok = rawToken.ToLowerInvariant();
+            if (tok is "[-back]" or "-back" or "[+front]" or "+front") targetBack = "front";
+            else if (tok is "[+back]" or "+back" or "[-front]" or "-front") targetBack = "back";
+            else if (tok is "[+high]" or "+high") targetHeight = "high";
+            else if (tok is "[-high]" or "-high") targetHeight = targetHeight == "high" ? "mid" : targetHeight;
+            else if (tok is "[+low]" or "+low") targetHeight = "low";
+            else if (tok is "[-low]" or "-low") targetHeight = targetHeight == "low" ? "mid" : targetHeight;
+            else if (tok is "[+round]" or "+round" or "+rounded") targetRound = "rounded";
+            else if (tok is "[-round]" or "-round" or "-rounded") targetRound = "unrounded";
+            else if (tok is "[+voice]" or "+voice" or "+voiced") targetVoicing = "voiced";
+            else if (tok is "[-voice]" or "-voice" or "-voiced") targetVoicing = "voiceless";
+        }
+
+        var cleanBase = PhonologyEngine.StripSuprasegmentals(phone);
+        if (srcPh.Type == "V" || PhonologyEngine.IsVowel(phone, project))
+        {
+            // Germanic / Finnic umlaut fast-path when fronting vowels cleanly
+            if (targetBack == "front" && f.Backness.ToLowerInvariant() != "front")
+            {
+                string? umlaut = cleanBase switch
+                {
+                    "a" or "ɑ" or "ɑː" => cleanBase.EndsWith('ː') ? "ɛː" : "ɛ",
+                    "o" or "oː" => cleanBase.EndsWith('ː') ? "øː" : "ø",
+                    "ɔ" or "ɔː" => "œ",
+                    "u" or "uː" => cleanBase.EndsWith('ː') ? "yː" : "y",
+                    "ʊ" => "ʏ",
+                    _ => null
+                };
+                if (umlaut is not null)
+                    return ReapplyProsody(phone, umlaut);
+            }
+
+            var invMatch = project.Phonemes.FirstOrDefault(p =>
+                p.Type == "V" &&
+                (string.IsNullOrEmpty(targetHeight) || string.Equals(p.Features.Height, targetHeight, StringComparison.OrdinalIgnoreCase)) &&
+                (string.IsNullOrEmpty(targetBack) || string.Equals(p.Features.Backness, targetBack, StringComparison.OrdinalIgnoreCase)) &&
+                (string.IsNullOrEmpty(targetRound) || string.Equals(p.Features.Roundness, targetRound, StringComparison.OrdinalIgnoreCase)));
+            if (invMatch is not null)
+                return ReapplyProsody(phone, invMatch.Symbol);
+
+            foreach (var kv in ProjectFactory.EnumerateKnownFeatures())
+            {
+                if (string.Equals(kv.Value.Manner, "vowel", StringComparison.OrdinalIgnoreCase) &&
+                    (string.IsNullOrEmpty(targetHeight) || string.Equals(kv.Value.Height, targetHeight, StringComparison.OrdinalIgnoreCase)) &&
+                    (string.IsNullOrEmpty(targetBack) || string.Equals(kv.Value.Backness, targetBack, StringComparison.OrdinalIgnoreCase)) &&
+                    (string.IsNullOrEmpty(targetRound) || string.Equals(kv.Value.Roundness, targetRound, StringComparison.OrdinalIgnoreCase)))
+                {
+                    return ReapplyProsody(phone, kv.Key);
+                }
+            }
+        }
+        else if (!string.IsNullOrEmpty(targetVoicing))
+        {
+            var invCons = project.Phonemes.FirstOrDefault(p =>
+                p.Type == "C" &&
+                string.Equals(p.Features.Place, f.Place, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(p.Features.Manner, f.Manner, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(p.Features.Voicing, targetVoicing, StringComparison.OrdinalIgnoreCase));
+            if (invCons is not null) return ReapplyProsody(phone, invCons.Symbol);
+
+            foreach (var kv in ProjectFactory.EnumerateKnownFeatures())
+            {
+                if (!string.Equals(kv.Value.Manner, "vowel", StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(kv.Value.Place, f.Place, StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(kv.Value.Manner, f.Manner, StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(kv.Value.Voicing, targetVoicing, StringComparison.OrdinalIgnoreCase))
+                {
+                    return ReapplyProsody(phone, kv.Key);
+                }
+            }
+        }
+
+        return phone;
     }
 
     public virtual (List<string> Phones, bool IsIrregular, string? Spelling) InflectSingleDetailed(

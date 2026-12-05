@@ -76,14 +76,14 @@
         </GroupBox>
 
         <!-- Affixes Editor -->
-        <GroupBox Grid.Row="0" Grid.Column="1" Header="Inflectional, Conditioned &amp; Non-Linear Morphology (Prefix/Suffix/Infix/Circumfix/Template)" Margin="0,0,0,10">
+        <GroupBox Grid.Row="0" Grid.Column="1" Header="Inflectional, Conditioned &amp; Non-Linear Morphology (Prefix/Suffix/Infix/Circumfix/Template/Ablaut)" Margin="0,0,0,10">
             <DockPanel>
                 <WrapPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
                     <TextBox Text="{Binding NewAffixName, UpdateSourceTrigger=PropertyChanged}" Width="76" ToolTip="Rule Name" Margin="0,0,4,4" />
                     <TextBox Text="{Binding NewAffixPos, UpdateSourceTrigger=PropertyChanged}" Width="38" ToolTip="POS" Margin="0,0,4,4" />
                     <TextBox Text="{Binding NewAffixFeatName, UpdateSourceTrigger=PropertyChanged}" Width="64" ToolTip="Feature Name (e.g. Number, Class, Template)" Margin="0,0,4,4" />
                     <TextBox Text="{Binding NewAffixFeatVal, UpdateSourceTrigger=PropertyChanged}" Width="50" ToolTip="Feature Value" Margin="0,0,4,4" />
-                    <TextBox Text="{Binding NewAffixForm, UpdateSourceTrigger=PropertyChanged}" Width="72" ToolTip="Form / Template (e.g. -i, um, ge+...+t, C1 a C2 a C3 a)" Margin="0,0,4,4" />
+                    <TextBox Text="{Binding NewAffixForm, UpdateSourceTrigger=PropertyChanged}" Width="72" ToolTip="Form / Template / Ablaut (e.g. -i, um, ge+...+t, C1 a C2 a, a -> o, V -> [-back])" Margin="0,0,4,4" />
                     <TextBox Text="{Binding NewAffixCondition, UpdateSourceTrigger=PropertyChanged}" Width="82" ToolTip="Condition (e.g. [+sibilant], [-voice], [class=Fem])" Margin="0,0,4,4" />
                     <ComboBox ItemsSource="{Binding AffixTypes}" SelectedItem="{Binding NewAffixType}" Width="84" ToolTip="Morphology Kind" Margin="0,0,6,4" />
                     <Button Content="+ Affix" Command="{Binding AddAffixCommand}" Margin="0,0,0,4" />
@@ -149,7 +149,7 @@
                 </WrapPanel>
             </GroupBox>
 
-            <GroupBox Header="Live Morphology Realizer Preview">
+            <GroupBox Header="Live Morphology Realizer Preview" Margin="0,0,0,8">
                 <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock Text="Lemma:" VerticalAlignment="Center" Margin="0,0,4,0" />
                     <TextBox Text="{Binding MorphPreviewLemma, UpdateSourceTrigger=PropertyChanged}" Width="110" Margin="0,0,10,0" />
@@ -164,6 +164,54 @@
                     <TextBlock Text="UR Realized:" VerticalAlignment="Center" Foreground="#475569" Margin="4,0,6,0" />
                     <TextBlock Text="{Binding MorphPreviewOutput}" VerticalAlignment="Center" FontWeight="SemiBold" FontFamily="Consolas" FontSize="14" Foreground="#0F172A" />
                 </WrapPanel>
+            </GroupBox>
+
+            <GroupBox Header="Numeral &amp; Counting System Generator">
+                <StackPanel>
+                    <WrapPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,6">
+                        <TextBlock Text="Base:" VerticalAlignment="Center" Margin="0,0,4,4" />
+                        <ComboBox ItemsSource="{Binding NumeralBaseOptions}" SelectedItem="{Binding SelectedNumeralBase}" Width="60" Margin="0,0,8,4" />
+                        <TextBlock Text="Order:" VerticalAlignment="Center" Margin="0,0,4,4" />
+                        <ComboBox ItemsSource="{Binding NumeralOrders}" SelectedItem="{Binding SelectedNumeralOrder}" Width="105" Margin="0,0,8,4" />
+                        <TextBlock Text="Add Link:" VerticalAlignment="Center" Margin="0,0,4,4" />
+                        <TextBox Text="{Binding NumeralAdditiveLinker, UpdateSourceTrigger=PropertyChanged}" Width="54" ToolTip="Additive linker (e.g. e t / na)" Margin="0,0,8,4" />
+                        <TextBlock Text="Mult Link:" VerticalAlignment="Center" Margin="0,0,4,4" />
+                        <TextBox Text="{Binding NumeralMultiplierLinker, UpdateSourceTrigger=PropertyChanged}" Width="54" ToolTip="Multiplier linker" Margin="0,0,8,4" />
+                        <TextBlock Text="Ord Pre:" VerticalAlignment="Center" Margin="0,0,4,4" />
+                        <TextBox Text="{Binding NumeralOrdinalPrefix, UpdateSourceTrigger=PropertyChanged}" Width="52" Margin="0,0,8,4" />
+                        <TextBlock Text="Ord Suf:" VerticalAlignment="Center" Margin="0,0,4,4" />
+                        <TextBox Text="{Binding NumeralOrdinalSuffix, UpdateSourceTrigger=PropertyChanged}" Width="52" Margin="0,0,8,4" />
+                        <TextBlock Text="Classifier:" VerticalAlignment="Center" Margin="0,0,4,4" />
+                        <TextBox Text="{Binding NumeralClassifier, UpdateSourceTrigger=PropertyChanged}" Width="52" Margin="0,0,8,4" />
+                        <Button Content="Seed Numerals to Lexicon" Command="{Binding SeedNumeralsCommand}" Background="#EEF2FF" Foreground="#3730A3" BorderBrush="#C7D2FE" Margin="0,0,8,4" />
+                        <TextBlock Text="{Binding NumeralSeedStatus}" VerticalAlignment="Center" Foreground="#059669" FontSize="11.5" Margin="0,0,0,4" />
+                    </WrapPanel>
+                    <WrapPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,6">
+                        <TextBlock Text="Test Int (0-9999):" VerticalAlignment="Center" Margin="0,0,4,0" />
+                        <TextBox Text="{Binding TestNumeralValue, UpdateSourceTrigger=PropertyChanged}" Width="64" Margin="0,0,8,0" FontFamily="Consolas" />
+                        <CheckBox Content="Ordinal" IsChecked="{Binding TestNumeralOrdinal}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                        <Button Content="Pronounce" Command="{Binding PronounceNumeralCommand}" Margin="0,0,10,0" />
+                        <TextBlock Text="{Binding NumeralTestOutput}" VerticalAlignment="Center" FontWeight="SemiBold" FontFamily="Consolas" Foreground="#1E293B" />
+                    </WrapPanel>
+                    <DataGrid ItemsSource="{Binding NumeralTableRows}" AutoGenerateColumns="False" IsReadOnly="True" MaxHeight="118" FontSize="11.5">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Value" Binding="{Binding Value}" Width="52" />
+                            <DataGridTextColumn Header="Breakdown" Binding="{Binding GlossBreakdown}" Width="1.2*" />
+                            <DataGridTextColumn Header="UR" Binding="{Binding UnderlyingForm}" Width="1*" />
+                            <DataGridTextColumn Header="SR" Binding="{Binding SurfaceForm}" Width="1*" />
+                            <DataGridTextColumn Header="Written" Binding="{Binding Written}" Width="1*" />
+                            <DataGridTemplateColumn Width="54">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Button Content="Play" Padding="4,1"
+                                                Command="{Binding DataContext.PronounceNumeralRowCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </StackPanel>
             </GroupBox>
         </StackPanel>
     </Grid>

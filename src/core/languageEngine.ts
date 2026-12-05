@@ -23,6 +23,8 @@ import {
   Lexeme,
   LexemeState,
   MorphemeToken,
+  NumeralConfig,
+  NumeralEntryResult,
   OrthographyException,
   OrthographyResult,
   OrthographyRule,
@@ -40,6 +42,11 @@ import {
   Syllable,
   SyntaxConfig,
   WordOrder,
+  HistoricalBranchSpec,
+  ComparativeTreeResult,
+  ComparativeBranchSummary,
+  ComparativeCognateRow,
+  ComparativeCognateCell,
 } from './types';
 import { RNG } from './rng';
 import { createDefaultWritingSystem, createLanguageWritingSystem } from './writingSystem';
@@ -1849,6 +1856,18 @@ export class Morphology {
           gloss: `${stem.gloss}.${rule.name}`,
           underlyingPhones: templated,
         };
+      } else if (kind === 'Ablaut') {
+        const stemIdx = morphemes.findIndex(
+          (m) => m.id === 'STEM' || m.id === 'STEM_IRREG' || m.id.startsWith('ABLAUT_')
+        );
+        const targetIdx = stemIdx >= 0 ? stemIdx : 0;
+        const stem = morphemes[targetIdx];
+        const altered = Morphology.applyAblautToStem(stem.underlyingPhones, rule.affix, this.phonemes);
+        morphemes[targetIdx] = {
+          id: `ABLAUT_${rule.name}`,
+          gloss: `${stem.gloss}.${rule.name}`,
+          underlyingPhones: altered,
+        };
       } else if (kind === 'Prefix') {
         const affixPhones = Morphology.splitPhones(rule.affix.replace(/-/g, ''));
         morphemes.unshift({
@@ -1872,6 +1891,165 @@ export class Morphology {
       isIrregular,
       spelling: lex.spelling,
     };
+  }
+
+  private static reapplyProsody(original: string, replacement: string): string {
+    const stress = hasStressMark(original) && !hasStressMark(replacement) ? 'ˈ' : '';
+    const tone = extractToneRaw(original);
+    const baseRep = stripSuprasegmentals(replacement);
+    return !tone || extractToneRaw(replacement)
+      ? `${stress}${replacement}`
+      : `${stress}${baseRep}${tone}`;
+  }
+
+  private static transformPhoneByFeatureExpr(
+    phone: string,
+    featureExpr: string,
+    inventory: readonly Phoneme[]
+  ): string {
+    const body = featureExpr.trim().replace(/^\[|\]$/g, '').trim();
+    if (!body) return phone;
+
+    const src = getEffectiveFeatures(phone, inventory);
+    const f = src?.features ?? emptyFeatures();
+    let targetBack = f.backness.toLowerCase();
+    let targetHeight = f.height.toLowerCase();
+    let targetRound = f.roundness.toLowerCase();
+    let targetVoicing = f.voicing.toLowerCase();
+
+    for (const rawTok of body.split(/[,\s]+/).filter(Boolean)) {
+      const tok = rawTok.toLowerCase();
+      if (tok === '[-back]' || tok === '-back' || tok === '[+front]' || tok === '+front') targetBack = 'front';
+      else if (tok === '[+back]' || tok === '+back' || tok === '[-front]' || tok === '-front') targetBack = 'back';
+      else if (tok === '[+high]' || tok === '+high') targetHeight = 'high';
+      else if (tok === '[-high]' || tok === '-high') targetHeight = targetHeight === 'high' ? 'mid' : targetHeight;
+      else if (tok === '[+low]' || tok === '+low') targetHeight = 'low';
+      else if (tok === '[-low]' || tok === '-low') targetHeight = targetHeight === 'low' ? 'mid' : targetHeight;
+      else if (tok === '[+round]' || tok === '+round' || tok === '+rounded') targetRound = 'rounded';
+      else if (tok === '[-round]' || tok === '-round' || tok === '-rounded') targetRound = 'unrounded';
+      else if (tok === '[+voice]' || tok === '+voice' || tok === '+voiced') targetVoicing = 'voiced';
+      else if (tok === '[-voice]' || tok === '-voice' || tok === '-voiced') targetVoicing = 'voiceless';
+    }
+
+    const cleanBase = stripSuprasegmentals(phone);
+    if (src?.phoneme?.type === 'V' || isVowelSymbol(phone, inventory)) {
+      if (targetBack === 'front' && f.backness.toLowerCase() !== 'front') {
+        const umlautMap: Record<string, string> = {
+          a: 'ɛ',
+          ɑ: 'æ',
+          'ɑː': 'ɛː',
+          o: 'ø',
+          'oː': 'øː',
+          'ɔ': 'œ',
+          'ɔː': 'œː',
+          u: 'y',
+          'uː': 'yː',
+          ʊ: 'ʏ',
+        };
+        if (umlautMap[cleanBase]) {
+          return Morphology.reapplyProsody(phone, umlautMap[cleanBase]);
+        }
+      }
+
+      const invMatch = inventory.find(
+        (p) =>
+          p.type === 'V' &&
+          (!targetHeight || p.features.height.toLowerCase() === targetHeight) &&
+          (!targetBack || p.features.backness.toLowerCase() === targetBack) &&
+          (!targetRound || p.features.roundness.toLowerCase() === targetRound)
+      );
+      if (invMatch) return Morphology.reapplyProsody(phone, invMatch.symbol);
+
+      for (const [sym, def] of Object.entries(DEFAULT_IPA_FEATURES)) {
+        if (
+          def.manner === 'vowel' &&
+          (!targetHeight || (def.height ?? '').toLowerCase() === targetHeight) &&
+          (!targetBack || (def.backness ?? '').toLowerCase() === targetBack) &&
+          (!targetRound || (def.roundness ?? '').toLowerCase() === targetRound)
+        ) {
+          return Morphology.reapplyProsody(phone, sym);
+        }
+      }
+    } else if (targetVoicing) {
+      const invCons = inventory.find(
+        (p) =>
+          p.type === 'C' &&
+          p.features.place.toLowerCase() === f.place.toLowerCase() &&
+          p.features.manner.toLowerCase() === f.manner.toLowerCase() &&
+          p.features.voicing.toLowerCase() === targetVoicing
+      );
+      if (invCons) return Morphology.reapplyProsody(phone, invCons.symbol);
+
+      for (const [sym, def] of Object.entries(DEFAULT_IPA_FEATURES)) {
+        if (
+          def.manner !== 'vowel' &&
+          (def.place ?? '').toLowerCase() === f.place.toLowerCase() &&
+          (def.manner ?? '').toLowerCase() === f.manner.toLowerCase() &&
+          (def.voicing ?? '').toLowerCase() === targetVoicing
+        ) {
+          return Morphology.reapplyProsody(phone, sym);
+        }
+      }
+    }
+
+    return phone;
+  }
+
+  public static applyAblautToStem(
+    stemPhones: readonly string[],
+    pattern: string,
+    inventory: readonly Phoneme[]
+  ): string[] {
+    if (stemPhones.length === 0 || !pattern.trim()) return [...stemPhones];
+    const result = [...stemPhones];
+    const applyAll = /\/all\b/i.test(pattern);
+    const cleanPattern = pattern.replace(/\/all\b/gi, '').trim();
+    const pairs = cleanPattern
+      .split(/[;,]/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    for (const rawPair of pairs) {
+      let lhs = 'V';
+      let rhs = rawPair;
+      const m = rawPair.match(/^(.*?)(?:->|=>|>|:)(.*)$/);
+      if (m) {
+        lhs = m[1].trim();
+        rhs = m[2].trim();
+      }
+      if (!rhs) continue;
+
+      const scanIndices = result
+        .map((_, idx) => idx)
+        .sort((a, b) => Number(hasStressMark(result[b])) - Number(hasStressMark(result[a])));
+
+      let changedAny = false;
+      for (const i of scanIndices) {
+        const ph = result[i];
+        const matches =
+          lhs === 'V' || lhs === '*'
+            ? isVowelSymbol(ph, inventory)
+            : lhs.startsWith('[') && lhs.endsWith(']')
+              ? matchesCondition(ph, lhs, inventory)
+              : stripSuprasegmentals(ph) === stripSuprasegmentals(lhs);
+
+        if (!matches) continue;
+
+        const nextPhone =
+          rhs.startsWith('[') && rhs.endsWith(']')
+            ? Morphology.transformPhoneByFeatureExpr(ph, rhs, inventory)
+            : Morphology.reapplyProsody(ph, rhs);
+
+        if (nextPhone !== ph) {
+          result[i] = nextPhone;
+          changedAny = true;
+          if (!applyAll) break;
+        }
+      }
+      if (changedAny && !applyAll) break;
+    }
+
+    return result;
   }
 
   public inflectNode(node: SyntaxNode): MorphemeToken[] {
@@ -5272,9 +5450,23 @@ export function normalizeLoadedProjectState(raw: Partial<LanguageProjectState>):
       ? { ...defaults.WritingSystem, ...raw.WritingSystem }
       : defaults.WritingSystem,
     SyntaxConfig: normalizeSyntaxConfig(raw.SyntaxConfig),
+    NumeralConfig: normalizeNumeralConfig(raw.NumeralConfig),
     Pipeline: raw.Pipeline
       ? { ...defaults.Pipeline, ...raw.Pipeline }
       : defaults.Pipeline,
+  };
+}
+
+export function normalizeNumeralConfig(raw?: Partial<NumeralConfig>): NumeralConfig {
+  const base = raw?.base === 5 || raw?.base === 8 || raw?.base === 10 || raw?.base === 12 || raw?.base === 20 ? raw.base : 10;
+  return {
+    base,
+    order: raw?.order === 'SmallToBig' ? 'SmallToBig' : 'BigToSmall',
+    additiveLinker: raw?.additiveLinker ?? '',
+    multiplierLinker: raw?.multiplierLinker ?? '',
+    ordinalPrefix: raw?.ordinalPrefix ?? '',
+    ordinalSuffix: raw?.ordinalSuffix ?? '-th',
+    classifier: raw?.classifier ?? '',
   };
 }
 
@@ -5894,4 +6086,439 @@ export function composePhrase(
     treeText: formatSyntaxTree(tree.root, 0, false),
     resolvedSlotsSummary: `Subj=${subjLemma} (${subjNumber}), Verb=${verbLemma} (${tense}/${mood}/${voice}), Obj=${objLemma ?? '(none)'}`,
   };
+}
+
+const ENGLISH_NUMERAL_NAMES: Record<number, string> = {
+  0: 'zero',
+  1: 'one',
+  2: 'two',
+  3: 'three',
+  4: 'four',
+  5: 'five',
+  6: 'six',
+  7: 'seven',
+  8: 'eight',
+  9: 'nine',
+  10: 'ten',
+  11: 'eleven',
+  12: 'twelve',
+  13: 'thirteen',
+  14: 'fourteen',
+  15: 'fifteen',
+  16: 'sixteen',
+  17: 'seventeen',
+  18: 'eighteen',
+  19: 'nineteen',
+  20: 'twenty',
+  25: 'twenty-five',
+  64: 'sixty-four',
+  100: 'hundred',
+  125: 'base5-cubed',
+  144: 'gross',
+  400: 'four-hundred',
+  1000: 'thousand',
+};
+
+function deterministicNumeralRoot(state: LanguageProjectState, numeralValue: number): string[] {
+  let cons = state.Phonemes.filter((p) => p.type === 'C' && p.allowOnset).map((p) => p.symbol);
+  if (cons.length === 0) cons = state.Phonemes.filter((p) => p.type === 'C').map((p) => p.symbol);
+  let vows = state.Phonemes.filter((p) => p.type === 'V').map((p) => p.symbol);
+  const codas = state.Phonemes.filter((p) => p.type === 'C' && p.allowCoda).map((p) => p.symbol);
+
+  if (cons.length === 0) cons = ['p', 't', 'k', 'm', 'n', 's', 'l'];
+  if (vows.length === 0) vows = ['a', 'e', 'i', 'o', 'u'];
+
+  const h = Math.abs((Math.imul(numeralValue, 73856093) ^ 19349663) | 0);
+  const c1 = cons[h % cons.length];
+  const v1 = vows[Math.floor(h / cons.length) % vows.length];
+  if (numeralValue >= 10 && codas.length > 0) {
+    const c2 = codas[Math.floor(h / (cons.length * vows.length)) % codas.length];
+    return [c1, v1, c2];
+  }
+  if (numeralValue >= 5) {
+    const c2 = cons[(h + 3) % cons.length];
+    const v2 = vows[(h + 2) % vows.length];
+    return [c1, v1, c2, v2];
+  }
+  return [c1, v1];
+}
+
+function resolveNumeralRootForValue(
+  state: LanguageProjectState,
+  value: number
+): { phones: string[]; gloss: string } {
+  const tag = `num:${value}`;
+  const byTag = state.Lexemes.find((l) =>
+    l.SemanticTags?.some((t) => t.trim().toLowerCase() === tag)
+  );
+  if (byTag) {
+    return { phones: Morphology.splitPhones(byTag.UR), gloss: byTag.Lemma };
+  }
+
+  const engName = ENGLISH_NUMERAL_NAMES[value];
+  const byLemma = state.Lexemes.find(
+    (l) =>
+      l.Pos.toUpperCase() === 'NUM' &&
+      (l.Lemma.toLowerCase() === String(value) ||
+        (engName !== undefined && l.Lemma.toLowerCase() === engName) ||
+        (engName !== undefined && (l.Gloss ?? '').toLowerCase().includes(engName)))
+  );
+  if (byLemma) {
+    return { phones: Morphology.splitPhones(byLemma.UR), gloss: byLemma.Lemma };
+  }
+
+  return {
+    phones: deterministicNumeralRoot(state, value),
+    gloss: engName ?? String(value),
+  };
+}
+
+export function generateNumeral(
+  state: LanguageProjectState,
+  value: number,
+  ordinal = false
+): NumeralEntryResult {
+  const engine = buildEngineFromState(state);
+  const cfg = normalizeNumeralConfig(state.NumeralConfig);
+  const numBase = cfg.base;
+  const clamped = Math.max(0, Math.min(9999, Math.trunc(Number.isFinite(value) ? value : 0)));
+  const wordGroups: Array<{ phones: string[]; gloss: string }> = [];
+
+  if (clamped < numBase) {
+    wordGroups.push(resolveNumeralRootForValue(state, clamped));
+  } else {
+    const powers: number[] = [];
+    let p = numBase;
+    while (p <= clamped && p <= 9999) {
+      powers.push(p);
+      if (p > Math.floor(9999 / numBase)) break;
+      p *= numBase;
+    }
+    powers.reverse();
+
+    let rem = clamped;
+    const components: Array<{ phones: string[]; gloss: string }> = [];
+    for (const pw of powers) {
+      const mult = Math.floor(rem / pw);
+      rem %= pw;
+      if (mult <= 0) continue;
+
+      const placeRoot = resolveNumeralRootForValue(state, pw);
+      if (mult === 1) {
+        components.push(placeRoot);
+      } else {
+        const multRoot = resolveNumeralRootForValue(state, mult);
+        const phones = [...multRoot.phones];
+        if (cfg.multiplierLinker.trim()) {
+          phones.push(...Morphology.splitPhones(cfg.multiplierLinker.replace(/-/g, '').trim()));
+        }
+        phones.push(...placeRoot.phones);
+        components.push({ phones, gloss: `${multRoot.gloss}×${placeRoot.gloss}` });
+      }
+    }
+
+    if (rem > 0) {
+      components.push(resolveNumeralRootForValue(state, rem));
+    }
+
+    if (cfg.order === 'SmallToBig') {
+      components.reverse();
+    }
+
+    const addLinkerPhones = cfg.additiveLinker.trim()
+      ? Morphology.splitPhones(cfg.additiveLinker.replace(/-/g, '').trim())
+      : [];
+
+    for (let i = 0; i < components.length; i++) {
+      if (i > 0 && addLinkerPhones.length > 0) {
+        wordGroups.push({ phones: [...addLinkerPhones], gloss: 'AND' });
+      }
+      wordGroups.push(components[i]);
+    }
+  }
+
+  if (ordinal && wordGroups.length > 0) {
+    if (cfg.ordinalPrefix.trim()) {
+      const pre = Morphology.splitPhones(cfg.ordinalPrefix.replace(/-/g, '').trim());
+      wordGroups[0] = {
+        phones: [...pre, ...wordGroups[0].phones],
+        gloss: `ORD-${wordGroups[0].gloss}`,
+      };
+    }
+    if (cfg.ordinalSuffix.trim()) {
+      const suf = Morphology.splitPhones(cfg.ordinalSuffix.replace(/-/g, '').trim());
+      const lastIdx = wordGroups.length - 1;
+      wordGroups[lastIdx] = {
+        phones: [...wordGroups[lastIdx].phones, ...suf],
+        gloss: `${wordGroups[lastIdx].gloss}-ORD`,
+      };
+    }
+  } else if (!ordinal && clamped > 0 && cfg.classifier.trim()) {
+    const clf = Morphology.splitPhones(cfg.classifier.replace(/-/g, '').trim());
+    if (clf.length > 0) {
+      wordGroups.push({ phones: clf, gloss: 'CLF' });
+    }
+  }
+
+  const urForm = wordGroups.map((w) => w.phones.join(' ')).join('  ');
+  const surfaceWords: string[] = [];
+  const contexts: RealizedWordContext[] = [];
+  for (const wg of wordGroups) {
+    const derived = engine.phonology.derive([
+      { morpheme: { id: 'NUM', gloss: wg.gloss, underlyingPhones: wg.phones }, underlyingPhones: wg.phones },
+    ]);
+    surfaceWords.push(derived.surfacePhones.join(''));
+    contexts.push({
+      surface: derived.finalSurface,
+      lemma: wg.gloss,
+      pos: 'NUM',
+      features: new FeatBundle([]),
+      isIrregular: false,
+    });
+  }
+
+  const written = engine.orthography.renderWordsWithTokens(contexts).text;
+  const glossBreakdown = wordGroups.map((w) => w.gloss).join(' + ');
+  return {
+    value: clamped,
+    isOrdinal: ordinal,
+    glossBreakdown,
+    underlyingForm: urForm,
+    surfaceForm: surfaceWords.join(' '),
+    written,
+  };
+}
+
+export function generateNumeralTable(
+  state: LanguageProjectState,
+  sampleValues?: readonly number[],
+  ordinal = false
+): NumeralEntryResult[] {
+  const cfg = normalizeNumeralConfig(state.NumeralConfig);
+  const b = cfg.base;
+  const values = sampleValues ?? [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    b,
+    b + 1,
+    b * 2 + 3,
+    b * b,
+    b * b + b + 2,
+  ];
+  const uniqueSorted = Array.from(new Set(values)).sort((x, y) => x - y);
+  return uniqueSorted.map((v) => generateNumeral(state, v, ordinal));
+}
+
+export function seedNumeralLexemes(
+  state: LanguageProjectState,
+  seed = 101,
+  overwriteExisting = false
+): { lexemes: LexemeState[]; addedCount: number; skippedCount: number } {
+  const engine = buildEngineFromState(state);
+  const cfg = normalizeNumeralConfig(state.NumeralConfig);
+  const b = cfg.base;
+  const valuesToSeed = Array.from(
+    new Set([
+      ...Array.from({ length: b }, (_, i) => i),
+      b,
+      b * b,
+      b === 10 ? 1000 : b * b * b,
+    ])
+  );
+
+  const nextLexemes = [...state.Lexemes];
+  let addedCount = 0;
+  let skippedCount = 0;
+
+  for (const val of valuesToSeed) {
+    const tag = `num:${val}`;
+    const lemmaName = ENGLISH_NUMERAL_NAMES[val] ?? `num_${val}`;
+    const existingIdx = nextLexemes.findIndex(
+      (l) =>
+        l.SemanticTags?.some((t) => t.trim().toLowerCase() === tag) ||
+        l.Lemma.toLowerCase() === lemmaName.toLowerCase()
+    );
+
+    if (existingIdx >= 0 && !overwriteExisting) {
+      skippedCount++;
+      continue;
+    }
+
+    const phones = deterministicNumeralRoot(state, val + (seed % 17));
+    const derived = engine.phonology.derive([
+      { morpheme: { id: 'NUM', gloss: lemmaName, underlyingPhones: phones }, underlyingPhones: phones },
+    ]);
+    const spelling = engine.orthography.render(derived.finalSurface).toLowerCase();
+
+    const entry: LexemeState = {
+      Lemma: lemmaName,
+      Pos: 'NUM',
+      UR: phones.join(' '),
+      Gloss: ENGLISH_NUMERAL_NAMES[val] ? `${ENGLISH_NUMERAL_NAMES[val]} (${val})` : String(val),
+      Etymology: `Base-${b} numeral root (${val})`,
+      ...(spelling ? { Spelling: spelling } : {}),
+      SemanticTags: [tag],
+    };
+
+    if (existingIdx >= 0) {
+      nextLexemes[existingIdx] = entry;
+    } else {
+      nextLexemes.push(entry);
+    }
+    addedCount++;
+  }
+
+  return { lexemes: nextLexemes, addedCount, skippedCount };
+}
+
+export function simulateBranchSplit(
+  protoState: LanguageProjectState,
+  branches: readonly HistoricalBranchSpec[]
+): ComparativeTreeResult {
+  const engine = buildEngineFromState(protoState);
+  const effectiveBranches: HistoricalBranchSpec[] =
+    branches.length > 0
+      ? [...branches]
+      : [
+          { id: 'b1', name: 'Northern Branch', presetId: 'grimms-law', useCustomProjectRules: false },
+          { id: 'b2', name: 'Southern Branch', presetId: 'romance-lenition', useCustomProjectRules: false },
+        ];
+
+  const originalPhones = new Set(protoState.Phonemes.map((p) => stripSuprasegmentals(p.symbol)));
+  const protoWords = protoState.Lexemes.map((lex) => {
+    const pUr = lex.ProtoUR?.trim() ? lex.ProtoUR : lex.UR;
+    return {
+      lex,
+      protoPhones: Morphology.splitPhones(pUr),
+    };
+  });
+
+  const resolvedBranchRules = effectiveBranches.map((spec) => {
+    if (spec.useCustomProjectRules) {
+      const rules = (protoState.DiachronicRules ?? []).filter((r) => r.Enabled);
+      return { spec, ruleSource: `Custom Laws (${rules.length})`, rules };
+    }
+    const preset = DIACHRONIC_PRESETS.find((p) => p.id.toLowerCase() === spec.presetId.toLowerCase());
+    if (preset) {
+      return { spec, ruleSource: preset.name, rules: preset.rules };
+    }
+    return { spec, ruleSource: '(No sound changes)', rules: [] as DiachronicRule[] };
+  });
+
+  const cognates: ComparativeCognateRow[] = protoWords.map(({ lex, protoPhones }) => {
+    const protoUrStr = protoPhones.join(' ');
+    const cells: ComparativeCognateCell[] = resolvedBranchRules.map(({ spec, rules }) => {
+      const traced = traceProtoForm(protoUrStr, rules, protoState);
+      const daughterUr = traced.daughterPhones.join(' ');
+      const daughterWritten = engine.orthography.renderWordsWithTokens([
+        {
+          surface: traced.daughterPhones.join(''),
+          lemma: lex.Lemma,
+          pos: lex.Pos,
+          isIrregular: false,
+        },
+      ]).text;
+      return {
+        branchName: spec.name,
+        daughterUr,
+        daughterWritten,
+        changed: daughterUr !== protoUrStr,
+      };
+    });
+
+    return {
+      lemma: lex.Lemma,
+      pos: lex.Pos,
+      protoUr: protoUrStr,
+      branches: cells,
+    };
+  });
+
+  const summaries: ComparativeBranchSummary[] = resolvedBranchRules.map(({ spec, ruleSource }, bIdx) => {
+    const totalLexemes = cognates.length;
+    const shiftedCount = cognates.filter((c) => c.branches[bIdx].changed).length;
+    const divergencePercent = totalLexemes === 0 ? 0 : Math.round((1000 * shiftedCount) / totalLexemes) / 10;
+
+    const branchPhoneSet = new Set<string>();
+    const protoPhoneSet = new Set<string>();
+    for (const row of cognates) {
+      for (const ph of Morphology.splitPhones(row.protoUr)) protoPhoneSet.add(stripSuprasegmentals(ph));
+      for (const ph of Morphology.splitPhones(row.branches[bIdx].daughterUr)) {
+        branchPhoneSet.add(stripSuprasegmentals(ph));
+      }
+    }
+
+    const emergentPhones = Array.from(branchPhoneSet).filter((p) => !originalPhones.has(p)).sort();
+    const lostPhones = Array.from(protoPhoneSet).filter((p) => !branchPhoneSet.has(p)).sort();
+
+    return {
+      branchName: spec.name,
+      ruleSource,
+      shiftedCount,
+      totalLexemes,
+      divergencePercent,
+      emergentPhones,
+      lostPhones,
+    };
+  });
+
+  const treeLines = [`*${protoState.Name} (Proto, ${protoState.Lexemes.length} lexemes)`];
+  summaries.forEach((s, i) => {
+    const glyph = i === summaries.length - 1 ? '└── ' : '├── ';
+    const emergStr = s.emergentPhones.length > 0 ? ` | +[${s.emergentPhones.join(',')}]` : '';
+    const lostStr = s.lostPhones.length > 0 ? ` | -[${s.lostPhones.join(',')}]` : '';
+    treeLines.push(
+      `${glyph}${s.branchName} [${s.ruleSource}] : ${s.shiftedCount}/${s.totalLexemes} shifted (${s.divergencePercent.toFixed(1)}% divergence)${emergStr}${lostStr}`
+    );
+  });
+
+  return {
+    treeAscii: treeLines.join('\n'),
+    summaries,
+    cognates,
+  };
+}
+
+export function formatComparativeMarkdown(protoState: LanguageProjectState, result: ComparativeTreeResult): string {
+  const lines: string[] = [];
+  lines.push(`# ${protoState.Name} — Comparative Historical Tree & Sister Languages`);
+  lines.push('');
+  lines.push('```text');
+  lines.push(result.treeAscii);
+  lines.push('```');
+  lines.push('');
+  lines.push(`| Lemma | POS | Proto UR | ${result.summaries.map((s) => `${s.branchName} (UR / Written)`).join(' | ')} |`);
+  lines.push(`|---|---|---|${result.summaries.map(() => '---').join('|')}|`);
+  for (const row of result.cognates) {
+    const branchCols = row.branches
+      .map((cell) => `\`/${cell.daughterUr}/\` (${cell.daughterWritten})${cell.changed ? ' *' : ''}`)
+      .join(' | ');
+    lines.push(`| ${row.lemma} | ${row.pos} | \`*${row.protoUr}\` | ${branchCols} |`);
+  }
+  return lines.join('\n');
+}
+
+export function formatComparativeCsv(result: ComparativeTreeResult): string {
+  const escCsv = (v: string) => `"${(v ?? '').replace(/"/g, '""')}"`;
+  const headers = ['Lemma', 'POS', 'ProtoUR'];
+  for (const s of result.summaries) {
+    headers.push(`${s.branchName}_UR`, `${s.branchName}_Written`);
+  }
+  const lines = [headers.map(escCsv).join(',')];
+  for (const row of result.cognates) {
+    const cols = [row.lemma, row.pos, row.protoUr];
+    for (const cell of row.branches) {
+      cols.push(cell.daughterUr, cell.daughterWritten);
+    }
+    lines.push(cols.map(escCsv).join(','));
+  }
+  return lines.join('\n');
 }

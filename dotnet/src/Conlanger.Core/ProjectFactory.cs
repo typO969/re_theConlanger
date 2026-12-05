@@ -1593,6 +1593,8 @@ public static class ProjectFactory
         project.SyntaxConfig ??= new SyntaxConfig();
         project.SyntaxConfig.CustomRules ??= new();
         project.DiachronicRules ??= new();
+        project.NumeralConfig ??= new NumeralConfig();
+        project.NumeralConfig.Base = project.NumeralConfig.Base is 5 or 8 or 10 or 12 or 20 ? project.NumeralConfig.Base : 10;
         project.SyntaxConfig.MaxClauseDepth = Math.Clamp(project.SyntaxConfig.MaxClauseDepth, 0, 3);
         project.SchemaVersion = 2;
     }

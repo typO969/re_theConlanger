@@ -1,9 +1,12 @@
-import { FeatBundle, LanguageProjectState } from './types';
+import { FeatBundle, LanguageProjectState, LexemeState, ParadigmMatrixEntry } from './types';
 import {
   buildEngineFromState,
   formatInterlinearGloss,
+  generateNumeralTable,
   Morphology,
+  normalizeNumeralConfig,
   normalizeSyntaxConfig,
+  SyntaxNode,
 } from './languageEngine';
 import { RNG } from './rng';
 import { exportShapedSvg, runShapingGraph, tokenizeRawInput } from './writingSystem';
@@ -22,9 +25,175 @@ function escHtml(val: string | undefined): string {
     .replace(/"/g, '&quot;');
 }
 
+function escCsv(val: string | undefined): string {
+  return `"${(val ?? '').replace(/"/g, '""')}"`;
+}
+
+export function buildLexemeParadigm(
+  state: LanguageProjectState,
+  lex: LexemeState
+): ParadigmMatrixEntry[] {
+  const engine = buildEngineFromState(state);
+  const rows: ParadigmMatrixEntry[] = [];
+  const seenCombos = new Set<string>();
+  const baseFeats: Array<{ name: string; value: string }> = lex.LexClass?.trim()
+    ? [{ name: 'Class', value: lex.LexClass.trim() }]
+    : [];
+
+  const activePosAffixes = state.Affixes.filter(
+    (a) =>
+      a.Enabled &&
+      a.Pos.toLowerCase() === lex.Pos.toLowerCase() &&
+      a.FeatureName.trim() &&
+      a.FeatureValue.trim()
+  );
+
+  const axesMap = new Map<string, string[]>();
+  for (const afx of activePosAffixes) {
+    const name = afx.FeatureName.trim();
+    const val = afx.FeatureValue.trim();
+    const existing = axesMap.get(name) ?? [];
+    if (!existing.some((v) => v.toLowerCase() === val.toLowerCase()) && existing.length < 4) {
+      existing.push(val);
+      axesMap.set(name, existing);
+    }
+  }
+  const axes = Array.from(axesMap.entries()).slice(0, 3);
+  let featureSets: Array<Array<{ name: string; value: string }>> = [[]];
+  for (const [axisName, values] of axes) {
+    const expanded: Array<Array<{ name: string; value: string }>> = [];
+    for (const existingSet of featureSets) {
+      expanded.push(existingSet);
+      for (const val of values) {
+        if (expanded.length >= 24) break;
+        expanded.push([...existingSet, { name: axisName, value: val }]);
+      }
+      if (expanded.length >= 24) break;
+    }
+    featureSets = expanded;
+  }
+
+  const pushRow = (label: string, extraFeats: Array<{ name: string; value: string }>) => {
+    const key = label.toLowerCase();
+    if (seenCombos.has(key)) return;
+    seenCombos.add(key);
+    const bundle = new FeatBundle([...baseFeats, ...extraFeats]);
+    const detailed = engine.morphology.inflectNodeDetailed(
+      new SyntaxNode(lex.Pos, lex.Lemma, bundle)
+    );
+    const urForm = detailed.tokens.flatMap((t) => t.underlyingPhones).join(' ');
+    const derivedForm = engine.phonology.derive(detailed.tokens);
+    const srForm = derivedForm.surfacePhones.join(' ');
+    const isIrregular = detailed.isIrregular;
+    const orthRes = engine.orthography.renderWordsWithTokens([
+      {
+        surface: derivedForm.finalSurface,
+        lemma: lex.Lemma,
+        pos: lex.Pos,
+        features: bundle,
+        spelling: detailed.spelling,
+        isIrregular,
+      },
+    ]);
+    rows.push({
+      featureCombo: label,
+      ur: urForm,
+      sr: srForm || urForm,
+      orthography: orthRes.text,
+      origin: isIrregular ? 'Irregular' : 'Regular',
+    });
+  };
+
+  for (const fs of featureSets.slice(0, 24)) {
+    const label =
+      fs.length === 0 ? 'Base / Citation' : fs.map((f) => `${f.name}=${f.value}`).join(', ');
+    pushRow(label, fs);
+  }
+  if (lex.Irregulars) {
+    for (const k of Object.keys(lex.Irregulars)) {
+      const eq = k.indexOf('=');
+      if (eq > 0) {
+        const fn = k.slice(0, eq).trim();
+        const fv = k.slice(eq + 1).trim();
+        pushRow(`${fn}=${fv}`, [{ name: fn, value: fv }]);
+      }
+    }
+  }
+
+  return rows;
+}
+
+export function exportSingleLexemeParadigmMarkdown(
+  state: LanguageProjectState,
+  lex: LexemeState
+): string {
+  const rows = buildLexemeParadigm(state, lex);
+  const lines: string[] = [];
+  lines.push(`# ${state.Name} — Inflectional Paradigm: \`${lex.Lemma}\` (${lex.Pos})`);
+  if (lex.Gloss) lines.push(`- **Gloss:** ${lex.Gloss}`);
+  if (lex.LexClass) lines.push(`- **Class:** ${lex.LexClass}`);
+  lines.push('');
+  lines.push('| Features | Underlying (UR) | Surface (SR) | Orthography | Origin |');
+  lines.push('|---|---|---|---|---|');
+  for (const r of rows) {
+    lines.push(
+      `| ${escMd(r.featureCombo)} | \`/${escMd(r.ur)}/\` | \`[${escMd(r.sr)}]\` | **${escMd(r.orthography)}** | ${r.origin} |`
+    );
+  }
+  return lines.join('\n');
+}
+
+export function exportAllParadigmsMarkdown(state: LanguageProjectState): string {
+  const lines: string[] = [];
+  lines.push(`# ${state.Name} — Complete Inflectional Paradigms (${state.Lexemes.length} Lexemes)`);
+  lines.push('');
+  const sorted = [...state.Lexemes].sort(
+    (a, b) => a.Pos.localeCompare(b.Pos) || a.Lemma.localeCompare(b.Lemma)
+  );
+  for (const lex of sorted) {
+    const rows = buildLexemeParadigm(state, lex);
+    lines.push(`## \`${lex.Lemma}\` (${lex.Pos})${lex.Gloss ? ` — "${lex.Gloss}"` : ''}`);
+    lines.push('');
+    lines.push('| Features | Underlying (UR) | Surface (SR) | Orthography | Origin |');
+    lines.push('|---|---|---|---|---|');
+    for (const r of rows) {
+      lines.push(
+        `| ${escMd(r.featureCombo)} | \`/${escMd(r.ur)}/\` | \`[${escMd(r.sr)}]\` | **${escMd(r.orthography)}** | ${r.origin} |`
+      );
+    }
+    lines.push('');
+  }
+  return lines.join('\n');
+}
+
+export function exportParadigmsCsv(
+  state: LanguageProjectState,
+  lexemes: readonly LexemeState[] = state.Lexemes
+): string {
+  const lines: string[] = ['Lemma,POS,Gloss,Features,UnderlyingUR,SurfaceSR,Orthography,Origin'];
+  for (const lex of lexemes) {
+    for (const r of buildLexemeParadigm(state, lex)) {
+      lines.push(
+        [
+          escCsv(lex.Lemma),
+          escCsv(lex.Pos),
+          escCsv(lex.Gloss ?? ''),
+          escCsv(r.featureCombo),
+          escCsv(r.ur),
+          escCsv(r.sr),
+          escCsv(r.orthography),
+          escCsv(r.origin),
+        ].join(',')
+      );
+    }
+  }
+  return lines.join('\n');
+}
+
 export function exportGrammarSketchMarkdown(state: LanguageProjectState): string {
   const engine = buildEngineFromState(state);
   const cfg = normalizeSyntaxConfig(state.SyntaxConfig);
+  const numCfg = normalizeNumeralConfig(state.NumeralConfig);
   const lines: string[] = [];
 
   lines.push(`# ${state.Name} — Unified Grammar & Dictionary Sketch`);
@@ -86,7 +255,41 @@ export function exportGrammarSketchMarkdown(state: LanguageProjectState): string
     lines.push('');
   }
 
-  lines.push('## 4. Orthography');
+  const inflectedSamples = state.Lexemes
+    .map((lex) => ({ lex, rows: buildLexemeParadigm(state, lex) }))
+    .filter((item) => item.rows.length > 1)
+    .slice(0, 4);
+  if (inflectedSamples.length > 0) {
+    lines.push('### Sample Inflectional Paradigms');
+    lines.push('');
+    for (const { lex, rows } of inflectedSamples) {
+      lines.push(`**\`${lex.Lemma}\` (${lex.Pos})${lex.Gloss ? ` — "${lex.Gloss}"` : ''}**`);
+      lines.push('');
+      lines.push('| Features | UR | SR | Orthography | Origin |');
+      lines.push('|---|---|---|---|---|');
+      for (const r of rows.slice(0, 8)) {
+        lines.push(`| ${escMd(r.featureCombo)} | \`/${escMd(r.ur)}/\` | \`[${escMd(r.sr)}]\` | **${escMd(r.orthography)}** | ${r.origin} |`);
+      }
+      lines.push('');
+    }
+  }
+
+  lines.push('## 4. Numeral & Counting System');
+  lines.push('');
+  lines.push(`- **Base & Order:** Base-${numCfg.base} (${numCfg.order})`);
+  lines.push(
+    `- **Linkers / Ordinals / Classifier:** Additive \`${numCfg.additiveLinker || '(none)'}\`, Multiplier \`${numCfg.multiplierLinker || '(none)'}\`, Ordinal \`${numCfg.ordinalPrefix || ''}_${numCfg.ordinalSuffix || ''}\`, Classifier \`${numCfg.classifier || '(none)'}\``
+  );
+  lines.push('');
+  const numeralRows = generateNumeralTable(state, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, numCfg.base, numCfg.base + 1, numCfg.base * numCfg.base]);
+  lines.push('| Value | Breakdown | Surface (SR) | Written |');
+  lines.push('|---|---|---|---|');
+  for (const n of numeralRows) {
+    lines.push(`| ${n.value} | ${escMd(n.glossBreakdown)} | \`[${escMd(n.surfaceForm)}]\` | **${escMd(n.written)}** |`);
+  }
+  lines.push('');
+
+  lines.push('## 5. Orthography');
   lines.push('');
   lines.push(`- **Capitalization Mode:** ${state.Capitalization}`);
   const activeOrth = state.OrthographyRules.filter((r) => r.Enabled);
@@ -100,7 +303,7 @@ export function exportGrammarSketchMarkdown(state: LanguageProjectState): string
   }
   lines.push('');
 
-  lines.push('## 5. Interlinear Sample Sentences');
+  lines.push('## 6. Interlinear Sample Sentences');
   lines.push('');
   for (let i = 1; i <= 3; i++) {
     const gen = engine.generateSentence(new RNG(i * 17), {
@@ -115,7 +318,7 @@ export function exportGrammarSketchMarkdown(state: LanguageProjectState): string
     lines.push('');
   }
 
-  lines.push(`## 6. Lexicon (${state.Lexemes.length} Entries)`);
+  lines.push(`## 7. Lexicon (${state.Lexemes.length} Entries)`);
   lines.push('');
   lines.push('| Lemma | POS | Gloss | UR | Surface | Written | Etymology / Notes |');
   lines.push('|---|---|---|---|---|---|---|');
@@ -144,6 +347,7 @@ export function exportGrammarSketchMarkdown(state: LanguageProjectState): string
 export function exportGrammarSketchHtml(state: LanguageProjectState): string {
   const engine = buildEngineFromState(state);
   const cfg = normalizeSyntaxConfig(state.SyntaxConfig);
+  const numCfg = normalizeNumeralConfig(state.NumeralConfig);
 
   const sample = engine.generateSentence(new RNG(7), { clauseType: state.ClauseTemplate, approxWords: 5 });
   const tokens = tokenizeRawInput(sample.written, Object.keys(state.WritingSystem.glyphs));
@@ -167,6 +371,29 @@ export function exportGrammarSketchHtml(state: LanguageProjectState): string {
       const kind = Morphology.getEffectiveAffixType({ affixType: a.AffixType, isPrefix: a.IsPrefix });
       return `<tr><td>${escHtml(a.Name)}</td><td>${escHtml(a.Pos)}</td><td>${kind}</td><td>${escHtml(a.FeatureName)}=${escHtml(a.FeatureValue)}</td><td><code>${escHtml(a.Affix)}</code></td><td><code>${escHtml(a.Condition)}</code></td></tr>`;
     })
+    .join('');
+
+  const inflectedSamplesHtml = state.Lexemes
+    .map((lex) => ({ lex, rows: buildLexemeParadigm(state, lex) }))
+    .filter((item) => item.rows.length > 1)
+    .slice(0, 4)
+    .map(({ lex, rows }) => {
+      const trs = rows
+        .slice(0, 8)
+        .map(
+          (r) =>
+            `<tr><td>${escHtml(r.featureCombo)}</td><td><code>/${escHtml(r.ur)}/</code></td><td><code>[${escHtml(r.sr)}]</code></td><td><strong>${escHtml(r.orthography)}</strong></td><td>${r.origin}</td></tr>`
+        )
+        .join('');
+      return `<h3><code>${escHtml(lex.Lemma)}</code> (${escHtml(lex.Pos)})</h3><table><thead><tr><th>Features</th><th>UR</th><th>SR</th><th>Orthography</th><th>Origin</th></tr></thead><tbody>${trs}</tbody></table>`;
+    })
+    .join('');
+
+  const numeralRowsHtml = generateNumeralTable(state, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, numCfg.base, numCfg.base + 1, numCfg.base * numCfg.base])
+    .map(
+      (n) =>
+        `<tr><td>${n.value}</td><td>${escHtml(n.glossBreakdown)}</td><td><code>[${escHtml(n.surfaceForm)}]</code></td><td><strong>${escHtml(n.written)}</strong></td></tr>`
+    )
     .join('');
 
   const exampleBlocks = [1, 2, 3]
@@ -205,6 +432,7 @@ export function exportGrammarSketchHtml(state: LanguageProjectState): string {
 body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:960px;margin:32px auto;padding:0 20px;color:#0f172a;line-height:1.5}
 h1{font-size:28px;border-bottom:2px solid #0f172a;padding-bottom:8px;margin-bottom:6px}
 h2{font-size:18px;margin-top:28px;border-bottom:1px solid #cbd5e1;padding-bottom:4px;color:#1e293b}
+h3{font-size:15px;margin-top:16px;color:#334155}
 table{width:100%;border-collapse:collapse;margin:10px 0 18px;font-size:13px}
 th,td{border:1px solid #cbd5e1;padding:6px 8px;text-align:left;vertical-align:top}
 th{background:#f1f5f9;font-weight:600}
@@ -233,15 +461,19 @@ code{padding:1px 4px;font-size:12px} pre{padding:10px;overflow-x:auto;font-size:
 <p><strong>Syllable Templates:</strong> ${state.SyllableTemplates.map((t) => `${escHtml(t.pattern)} (w=${t.weight})`).join(', ') || 'CV'}</p>
 ${activeRules.length > 0 ? `<table><thead><tr><th>Rule</th><th>Process</th><th>Context</th><th>Condition</th></tr></thead><tbody>${phonoRows}</tbody></table>` : ''}
 
-<h2>3. Morphology &amp; Affixes</h2>
+<h2>3. Morphology, Affixes &amp; Sample Paradigms</h2>
 ${activeAffixes.length > 0 ? `<table><thead><tr><th>Name</th><th>POS</th><th>Kind</th><th>Feature</th><th>Pattern</th><th>Condition</th></tr></thead><tbody>${affixRows}</tbody></table>` : '<p><em>No active inflectional affixes.</em></p>'}
+${inflectedSamplesHtml}
 
-<h2>4. Writing System &amp; Interlinear Examples</h2>
+<h2>4. Numeral &amp; Counting System (Base-${numCfg.base}, ${numCfg.order})</h2>
+<table><thead><tr><th>Value</th><th>Breakdown</th><th>Surface (SR)</th><th>Written</th></tr></thead><tbody>${numeralRowsHtml}</tbody></table>
+
+<h2>5. Writing System &amp; Interlinear Examples</h2>
 <p><strong>Sample Output:</strong> ${escHtml(sample.written)}</p>
 <div class="svgbox">${svg}</div>
 ${exampleBlocks}
 
-<h2>5. Lexicon (${state.Lexemes.length} Entries)</h2>
+<h2>6. Lexicon (${state.Lexemes.length} Entries)</h2>
 <table><thead><tr><th>Lemma</th><th>POS</th><th>Gloss</th><th>UR</th><th>Surface</th><th>Written</th><th>Etymology / Notes</th></tr></thead><tbody>${lexRows}</tbody></table>
 </body>
 </html>`;
