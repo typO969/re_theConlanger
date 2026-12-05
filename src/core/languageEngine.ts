@@ -5383,6 +5383,154 @@ export function createIndonesianPresetProjectState(): LanguageProjectState {
   };
 }
 
+export function createSumerianPresetProjectState(): LanguageProjectState {
+  const consonants = ['p', 't', 'k', 'b', 'd', 'g', 's', 'z', 'ʃ', 'x', 'm', 'n', 'ŋ', 'l', 'r'];
+  const vowels = ['a', 'e', 'i', 'u'];
+  const phonemes: Phoneme[] = [
+    ...consonants.map((c) => createPhoneme(c, 'C')),
+    ...vowels.map((v) => createPhoneme(v, 'V')),
+  ];
+  return {
+    SchemaVersion: 2,
+    Name: 'Ancient Sumerian (Eme-ĝir)',
+    Phonemes: phonemes,
+    Consonants: consonants,
+    Vowels: vowels,
+    SyllableTemplates: [
+      { pattern: 'CV', weight: 4 },
+      { pattern: 'CVC', weight: 3 },
+      { pattern: 'VC', weight: 2 },
+      { pattern: 'V', weight: 1 },
+    ],
+    Phonotactics: {
+      allowedOnsets: ['p', 't', 'k', 'b', 'd', 'g', 's', 'z', 'ʃ', 'x', 'm', 'n', 'ŋ', 'l', 'r'],
+      allowedCodas: ['p', 't', 'k', 'b', 'd', 'g', 's', 'z', 'ʃ', 'x', 'm', 'n', 'ŋ', 'l', 'r'],
+      maxOnsetCluster: 1,
+      maxCodaCluster: 1,
+      forbiddenPatterns: [],
+    },
+    GeneratorOptions: { hyphenateSyllables: false, allowDuplicates: true },
+    StressPattern: 'Initial',
+    PhonologyRules: [
+      { Name: 'Labial nasal assimilation /n/ -> /m/ before /p/', Target: 'n', Replacement: 'm', PrevPhone: null, NextPhone: 'p', Condition: '', Enabled: true },
+      { Name: 'Labial nasal assimilation /n/ -> /m/ before /b/', Target: 'n', Replacement: 'm', PrevPhone: null, NextPhone: 'b', Condition: '', Enabled: true },
+      { Name: 'Velar nasal assimilation /n/ -> /ŋ/ before /k/', Target: 'n', Replacement: 'ŋ', PrevPhone: null, NextPhone: 'k', Condition: '', Enabled: true },
+      { Name: 'Dental nasal assimilation /m/ -> /n/ before /t/', Target: 'm', Replacement: 'n', PrevPhone: null, NextPhone: 't', Condition: '', Enabled: true },
+    ],
+    DiachronicRules: [],
+    Lexemes: [
+      { Lemma: 'bi', Pos: 'DET', UR: 'b i', Gloss: 'this / that (dem)', Spelling: 'bi', SemanticTags: ['det:def'] },
+      { Lemma: 'dili', Pos: 'DET', UR: 'd i l i', Gloss: 'a / single', Spelling: 'dili', SemanticTags: ['det:indef'] },
+      { Lemma: 'lugal', Pos: 'N', UR: 'l u g a l', Gloss: 'king', Etymology: 'lu₂ (person) + gal (great)', Spelling: 'lugal', SemanticTags: ['animate', 'human'] },
+      { Lemma: 'lu', Pos: 'N', UR: 'l u', Gloss: 'person / human', Spelling: 'lu', SemanticTags: ['animate', 'human'] },
+      { Lemma: 'diŋir', Pos: 'N', UR: 'd i ŋ i r', Gloss: 'deity / god', Spelling: 'diĝir', SemanticTags: ['animate', 'human'] },
+      { Lemma: 'ur', Pos: 'N', UR: 'u r', Gloss: 'dog / hound', Spelling: 'ur', SemanticTags: ['animate', 'animal'] },
+      { Lemma: 'anše', Pos: 'N', UR: 'a n ʃ e', Gloss: 'donkey / equid', Spelling: 'anše', SemanticTags: ['animate', 'animal'] },
+      { Lemma: 'e', Pos: 'N', UR: 'e', Gloss: 'house / temple', Spelling: 'e', SemanticTags: ['place', 'concrete'] },
+      { Lemma: 'ki', Pos: 'N', UR: 'k i', Gloss: 'earth / place', Spelling: 'ki', SemanticTags: ['place', 'concrete'] },
+      { Lemma: 'kur', Pos: 'N', UR: 'k u r', Gloss: 'mountain / foreign land', Spelling: 'kur', SemanticTags: ['place', 'concrete'] },
+      { Lemma: 'a', Pos: 'N', UR: 'a', Gloss: 'water', Spelling: 'a', SemanticTags: ['liquid', 'mass'] },
+      { Lemma: 'dub', Pos: 'N', UR: 'd u b', Gloss: 'clay tablet', Spelling: 'dub', SemanticTags: ['concrete'] },
+      { Lemma: 'gin', Pos: 'V', UR: 'g i n', Gloss: 'go (hamṭu/marû)', Etymology: 'Suppletive hamṭu gin / marû du', Spelling: 'gin', Irregulars: { 'Tense=Pres': 'd u', 'Tense=Fut': 'd u' } },
+      { Lemma: 'gar', Pos: 'V', UR: 'ŋ a r', Gloss: 'place / establish', Spelling: 'ĝar' },
+      { Lemma: 'bar', Pos: 'V', UR: 'b a r', Gloss: 'see / look upon', Spelling: 'bar' },
+      { Lemma: 'gu', Pos: 'V', UR: 'g u', Gloss: 'eat / consume', Spelling: 'gu' },
+      { Lemma: 'naŋ', Pos: 'V', UR: 'n a ŋ', Gloss: 'drink', Spelling: 'naĝ' },
+      { Lemma: 'šum', Pos: 'V', UR: 'ʃ u m', Gloss: 'give', Spelling: 'šum' },
+      { Lemma: 'sar', Pos: 'V', UR: 's a r', Gloss: 'write / inscribe', Spelling: 'sar' },
+      { Lemma: 'gal', Pos: 'ADJ', UR: 'g a l', Gloss: 'great / large', Spelling: 'gal' },
+      { Lemma: 'tur', Pos: 'ADJ', UR: 't u r', Gloss: 'small / young', Spelling: 'tur' },
+      { Lemma: 'kug', Pos: 'ADJ', UR: 'k u g', Gloss: 'pure / holy', Spelling: 'kug' },
+      { Lemma: 'zid', Pos: 'ADJ', UR: 'z i d', Gloss: 'faithful / true', Spelling: 'zid' },
+      { Lemma: 'ta', Pos: 'PREP', UR: 't a', Gloss: 'from (ablative)', Spelling: 'ta' },
+      { Lemma: 'da', Pos: 'PREP', UR: 'd a', Gloss: 'with (comitative)', Spelling: 'da' },
+      { Lemma: 'šè', Pos: 'PREP', UR: 'ʃ e', Gloss: 'toward (terminative)', Spelling: 'šè' },
+      { Lemma: 'ù', Pos: 'CONJ', UR: 'u', Gloss: 'and', Spelling: 'ù' },
+      { Lemma: 'tukumbi', Pos: 'COMP', UR: 't u k u m b i', Gloss: 'that / if', Spelling: 'tukumbi' },
+      { Lemma: 'ŋe', Pos: 'PRON', UR: 'ŋ e', Gloss: 'I (1sg)', Spelling: 'ĝe', SemanticTags: ['pron:1sg', 'animate', 'human'] },
+      { Lemma: 'ze', Pos: 'PRON', UR: 'z e', Gloss: 'you (2sg)', Spelling: 'ze', SemanticTags: ['pron:2sg', 'animate', 'human'] },
+      { Lemma: 'ene', Pos: 'PRON', UR: 'e n e', Gloss: 'he / she (3sg.anim)', Spelling: 'ene', SemanticTags: ['pron:3sg', 'animate', 'human'] },
+      { Lemma: 'enene', Pos: 'PRON', UR: 'e n e n e', Gloss: 'they (3pl.anim)', Spelling: 'enene', SemanticTags: ['pron:3pl', 'animate', 'human'] },
+      // Authentic Sumerian Sexagesimal (Base-60, Decimal/Quinary sub-base) Numerals
+      { Lemma: 'nu', Pos: 'NUM', UR: 'n u', Gloss: 'zero / none (0)', Etymology: 'Sumerian negative/zero particle', Spelling: 'nu', SemanticTags: ['num:0'] },
+      { Lemma: 'diš', Pos: 'NUM', UR: 'd i ʃ', Gloss: 'one (1)', Etymology: 'Sumerian vertical wedge diš', Spelling: 'diš', SemanticTags: ['num:1'] },
+      { Lemma: 'min', Pos: 'NUM', UR: 'm i n', Gloss: 'two (2)', Spelling: 'min', SemanticTags: ['num:2'] },
+      { Lemma: 'eš', Pos: 'NUM', UR: 'e ʃ', Gloss: 'three (3)', Spelling: 'eš', SemanticTags: ['num:3'] },
+      { Lemma: 'limmu', Pos: 'NUM', UR: 'l i m m u', Gloss: 'four (4)', Spelling: 'limmu', SemanticTags: ['num:4'] },
+      { Lemma: 'ia', Pos: 'NUM', UR: 'i a', Gloss: 'five (5)', Spelling: 'ia', SemanticTags: ['num:5'] },
+      { Lemma: 'aš', Pos: 'NUM', UR: 'a ʃ', Gloss: 'six (6)', Etymology: 'Quinary compound ia + aš (5+1)', Spelling: 'aš', SemanticTags: ['num:6'] },
+      { Lemma: 'imin', Pos: 'NUM', UR: 'i m i n', Gloss: 'seven (7)', Etymology: 'Quinary compound ia + min (5+2)', Spelling: 'imin', SemanticTags: ['num:7'] },
+      { Lemma: 'ussu', Pos: 'NUM', UR: 'u s s u', Gloss: 'eight (8)', Etymology: 'Quinary compound ia + eš (5+3)', Spelling: 'ussu', SemanticTags: ['num:8'] },
+      { Lemma: 'ilimmu', Pos: 'NUM', UR: 'i l i m m u', Gloss: 'nine (9)', Etymology: 'Quinary compound ia + limmu (5+4)', Spelling: 'ilimmu', SemanticTags: ['num:9'] },
+      { Lemma: 'u', Pos: 'NUM', UR: 'u', Gloss: 'ten (10)', Etymology: 'Sumerian Winkelhaken u', Spelling: 'u', SemanticTags: ['num:10'] },
+      { Lemma: 'niš', Pos: 'NUM', UR: 'n i ʃ', Gloss: 'twenty (20)', Spelling: 'niš', SemanticTags: ['num:20'] },
+      { Lemma: 'ušu', Pos: 'NUM', UR: 'u ʃ u', Gloss: 'thirty (30)', Etymology: 'eš × u (3×10)', Spelling: 'ušu', SemanticTags: ['num:30'] },
+      { Lemma: 'nimin', Pos: 'NUM', UR: 'n i m i n', Gloss: 'forty (40)', Etymology: 'niš × min (20×2)', Spelling: 'nimin', SemanticTags: ['num:40'] },
+      { Lemma: 'ninnu', Pos: 'NUM', UR: 'n i n n u', Gloss: 'fifty (50)', Etymology: 'nimin + u (40+10)', Spelling: 'ninnu', SemanticTags: ['num:50'] },
+      { Lemma: 'geš', Pos: 'NUM', UR: 'g e ʃ', Gloss: 'sixty (60)', Etymology: 'Base-60 unit geš₂', Spelling: 'geš', SemanticTags: ['num:60'] },
+      { Lemma: 'gešu', Pos: 'NUM', UR: 'g e ʃ u', Gloss: 'six hundred (600)', Etymology: 'geš × u (60×10)', Spelling: 'gešu', SemanticTags: ['num:600'] },
+      { Lemma: 'šar', Pos: 'NUM', UR: 'ʃ a r', Gloss: '3600 (60²)', Etymology: 'Sexagesimal square šar₂', Spelling: 'šar', SemanticTags: ['num:3600'] },
+    ],
+    Affixes: [
+      { Name: 'Plural -ene', Pos: 'N', FeatureName: 'Number', FeatureValue: 'Pl', Affix: '-e n e', IsPrefix: false, Enabled: true },
+      { Name: 'Ergative -e', Pos: 'N', FeatureName: 'Case', FeatureValue: 'Erg', Affix: '-e', IsPrefix: false, Enabled: true },
+      { Name: 'Genitive -ak', Pos: 'N', FeatureName: 'Case', FeatureValue: 'Gen', Affix: '-a k', IsPrefix: false, Enabled: true },
+      { Name: 'Dative -ra', Pos: 'N', FeatureName: 'Case', FeatureValue: 'Dat', Affix: '-r a', IsPrefix: false, Enabled: true },
+      { Name: 'Ablative -ta', Pos: 'N', FeatureName: 'Case', FeatureValue: 'Abl', Affix: '-t a', IsPrefix: false, Enabled: true },
+      { Name: 'Terminative -šè', Pos: 'N', FeatureName: 'Case', FeatureValue: 'Term', Affix: '-ʃ e', IsPrefix: false, Enabled: true },
+      { Name: 'Ventive/Past mu-', Pos: 'V', FeatureName: 'Tense', FeatureValue: 'Past', Affix: 'm u -', IsPrefix: true, Enabled: true },
+      { Name: 'Marû/Pres -e', Pos: 'V', FeatureName: 'Tense', FeatureValue: 'Pres', Affix: '-e', IsPrefix: false, Enabled: true },
+      { Name: '3sg Agent n-', Pos: 'V', FeatureName: 'Agreement', FeatureValue: '3sg', Affix: 'n -', IsPrefix: true, Enabled: true },
+      { Name: 'Cohortative/Imp ga-', Pos: 'V', FeatureName: 'Mood', FeatureValue: 'Imp', Affix: 'g a -', IsPrefix: true, Enabled: true },
+      { Name: 'Interrogative -a', Pos: 'V', FeatureName: 'Mood', FeatureValue: 'YNQuestion', Affix: '-a', IsPrefix: false, Enabled: true },
+    ],
+    WordOrder: 'SOV',
+    ClauseTemplate: 'Transitive',
+    SyntaxConfig: {
+      ...DEFAULT_SYNTAX_CONFIG,
+      alignment: 'ErgAbs',
+      adjectiveOrder: 'AfterNoun',
+      determinerOrder: 'AfterNoun',
+      adpositionType: 'Postposition',
+      questionStrategy: 'Particle',
+      proDrop: true,
+      polypersonalAgreement: true,
+      allowPassive: true,
+      allowEmbeddedClauses: true,
+    },
+    NumeralConfig: {
+      base: 60,
+      subBase: 10,
+      order: 'BigToSmall',
+      additiveLinker: '',
+      multiplierLinker: '',
+      ordinalPrefix: '',
+      ordinalSuffix: '-k a m',
+      classifier: '',
+    },
+    OrthographyRules: [
+      { Phone: 'ʃ', Grapheme: 'š', Enabled: true },
+      { Phone: 'ŋ', Grapheme: 'ĝ', Enabled: true },
+      { Phone: 'x', Grapheme: 'ḫ', Enabled: true },
+    ],
+    OrthographyExceptions: [
+      { Input: 'bi', Output: 'bi' },
+      { Input: 'ki', Output: 'ki' },
+      { Input: 'a', Output: 'a' },
+      { Input: 'e', Output: 'e' },
+      { Input: 'u', Output: 'u' },
+    ],
+    Capitalization: 'None',
+    WritingSystem: createLanguageWritingSystem('sumerian'),
+    Pipeline: {
+      syntaxGeneratorId: 'phrase-structure-syntax',
+      morphologyRealizerId: 'standard-morphology',
+      orthographyRendererId: 'standard-orthography',
+      enabledPhonoPluginRules: [],
+    },
+  };
+}
+
 export interface LanguagePresetInfo {
   id: string;
   name: string;
@@ -5401,6 +5549,7 @@ export const TOP_10_LANGUAGE_PRESETS: readonly LanguagePresetInfo[] = [
   { id: 'swahili', name: 'Swahili (Kiswahili)', description: 'Niger-Congo / Noun Class System, SVO', create: createSwahiliPresetProjectState },
   { id: 'russian', name: 'Russian (Русский)', description: 'Slavic / Fusional, SVO, 6 cases & 3 genders', create: createRussianPresetProjectState },
   { id: 'indonesian', name: 'Indonesian (Bahasa Indonesia)', description: 'Austronesian / Agglutinative-Isolating, SVO', create: createIndonesianPresetProjectState },
+  { id: 'sumerian', name: 'Ancient Sumerian (Eme-ĝir)', description: 'Isolate / Agglutinative Erg-Abs, SOV, Base-60 & Cuneiform', create: createSumerianPresetProjectState },
 ];
 
 export function normalizeLoadedProjectState(raw: Partial<LanguageProjectState>): LanguageProjectState {
@@ -5458,9 +5607,13 @@ export function normalizeLoadedProjectState(raw: Partial<LanguageProjectState>):
 }
 
 export function normalizeNumeralConfig(raw?: Partial<NumeralConfig>): NumeralConfig {
-  const base = raw?.base === 5 || raw?.base === 8 || raw?.base === 10 || raw?.base === 12 || raw?.base === 20 ? raw.base : 10;
+  const rawBase = typeof raw?.base === 'number' && Number.isFinite(raw.base) ? Math.trunc(raw.base) : 10;
+  const base = Math.max(2, Math.min(100, rawBase));
+  const rawSub = typeof raw?.subBase === 'number' && Number.isFinite(raw.subBase) ? Math.trunc(raw.subBase) : 0;
+  const subBase = rawSub >= 2 && rawSub < base ? rawSub : 0;
   return {
     base,
+    subBase,
     order: raw?.order === 'SmallToBig' ? 'SmallToBig' : 'BigToSmall',
     additiveLinker: raw?.additiveLinker ?? '',
     multiplierLinker: raw?.multiplierLinker ?? '',
@@ -6111,12 +6264,18 @@ const ENGLISH_NUMERAL_NAMES: Record<number, string> = {
   19: 'nineteen',
   20: 'twenty',
   25: 'twenty-five',
+  30: 'thirty',
+  40: 'forty',
+  50: 'fifty',
+  60: 'sixty',
   64: 'sixty-four',
   100: 'hundred',
   125: 'base5-cubed',
   144: 'gross',
   400: 'four-hundred',
+  600: 'six-hundred',
   1000: 'thousand',
+  3600: 'thirty-six-hundred',
 };
 
 function deterministicNumeralRoot(state: LanguageProjectState, numeralValue: number): string[] {
@@ -6143,34 +6302,125 @@ function deterministicNumeralRoot(state: LanguageProjectState, numeralValue: num
   return [c1, v1];
 }
 
-function resolveNumeralRootForValue(
-  state: LanguageProjectState,
-  value: number
-): { phones: string[]; gloss: string } {
+function findExplicitNumeralLexeme(state: LanguageProjectState, value: number): LexemeState | undefined {
   const tag = `num:${value}`;
   const byTag = state.Lexemes.find((l) =>
     l.SemanticTags?.some((t) => t.trim().toLowerCase() === tag)
   );
-  if (byTag) {
-    return { phones: Morphology.splitPhones(byTag.UR), gloss: byTag.Lemma };
-  }
+  if (byTag) return byTag;
 
   const engName = ENGLISH_NUMERAL_NAMES[value];
-  const byLemma = state.Lexemes.find(
+  return state.Lexemes.find(
     (l) =>
       l.Pos.toUpperCase() === 'NUM' &&
       (l.Lemma.toLowerCase() === String(value) ||
         (engName !== undefined && l.Lemma.toLowerCase() === engName) ||
         (engName !== undefined && (l.Gloss ?? '').toLowerCase().includes(engName)))
   );
-  if (byLemma) {
-    return { phones: Morphology.splitPhones(byLemma.UR), gloss: byLemma.Lemma };
+}
+
+function resolveNumeralRootForValue(
+  state: LanguageProjectState,
+  value: number
+): { phones: string[]; gloss: string } {
+  const explicit = findExplicitNumeralLexeme(state, value);
+  if (explicit) {
+    return { phones: Morphology.splitPhones(explicit.UR), gloss: explicit.Lemma };
   }
 
+  const engName = ENGLISH_NUMERAL_NAMES[value];
   return {
     phones: deterministicNumeralRoot(state, value),
     gloss: engName ?? String(value),
   };
+}
+
+function decomposeNumeralComponents(
+  state: LanguageProjectState,
+  value: number,
+  numBase: number,
+  subBase: number,
+  cfg: NumeralConfig
+): Array<{ phones: string[]; gloss: string }> {
+  if (value <= 0) {
+    return [resolveNumeralRootForValue(state, 0)];
+  }
+  if (value > 0 && findExplicitNumeralLexeme(state, value)) {
+    return [resolveNumeralRootForValue(state, value)];
+  }
+  if (value < numBase) {
+    if (subBase >= 2 && subBase < numBase && value >= subBase) {
+      return decomposeNumeralComponents(state, value, subBase, 0, cfg);
+    }
+    return [resolveNumeralRootForValue(state, value)];
+  }
+
+  const powers: number[] = [];
+  let p = numBase;
+  while (p <= value && p <= 9999) {
+    powers.push(p);
+    if (p > Math.floor(9999 / numBase)) break;
+    p *= numBase;
+  }
+  powers.reverse();
+
+  let rem = value;
+  const components: Array<{ phones: string[]; gloss: string }> = [];
+  for (const pw of powers) {
+    const mult = Math.floor(rem / pw);
+    if (mult <= 0) continue;
+    const exactMultiple = mult * pw;
+    if (mult > 1 && findExplicitNumeralLexeme(state, exactMultiple)) {
+      rem %= pw;
+      components.push(resolveNumeralRootForValue(state, exactMultiple));
+      continue;
+    }
+    rem %= pw;
+
+    const placeRoot = resolveNumeralRootForValue(state, pw);
+    if (mult === 1) {
+      components.push(placeRoot);
+    } else {
+      let multPart: { phones: string[]; gloss: string };
+      if (subBase >= 2 && subBase < numBase && mult >= subBase && !findExplicitNumeralLexeme(state, mult)) {
+        const subParts = decomposeNumeralComponents(state, mult, subBase, 0, cfg);
+        const addPhones = cfg.additiveLinker.trim()
+          ? Morphology.splitPhones(cfg.additiveLinker.replace(/-/g, '').trim())
+          : [];
+        const mergedPhones: string[] = [];
+        subParts.forEach((sp, idx) => {
+          if (idx > 0 && addPhones.length > 0) mergedPhones.push(...addPhones);
+          mergedPhones.push(...sp.phones);
+        });
+        multPart = {
+          phones: mergedPhones,
+          gloss: subParts.length > 1 ? `(${subParts.map((sp) => sp.gloss).join('+')})` : subParts[0].gloss,
+        };
+      } else {
+        multPart = resolveNumeralRootForValue(state, mult);
+      }
+
+      const phones = [...multPart.phones];
+      if (cfg.multiplierLinker.trim()) {
+        phones.push(...Morphology.splitPhones(cfg.multiplierLinker.replace(/-/g, '').trim()));
+      }
+      phones.push(...placeRoot.phones);
+      components.push({ phones, gloss: `${multPart.gloss}×${placeRoot.gloss}` });
+    }
+  }
+
+  if (rem > 0) {
+    if (subBase >= 2 && subBase < numBase && rem >= subBase && !findExplicitNumeralLexeme(state, rem)) {
+      components.push(...decomposeNumeralComponents(state, rem, subBase, 0, cfg));
+    } else {
+      components.push(resolveNumeralRootForValue(state, rem));
+    }
+  }
+
+  if (cfg.order === 'SmallToBig') {
+    components.reverse();
+  }
+  return components;
 }
 
 export function generateNumeral(
@@ -6181,60 +6431,20 @@ export function generateNumeral(
   const engine = buildEngineFromState(state);
   const cfg = normalizeNumeralConfig(state.NumeralConfig);
   const numBase = cfg.base;
+  const subBase = cfg.subBase ?? 0;
   const clamped = Math.max(0, Math.min(9999, Math.trunc(Number.isFinite(value) ? value : 0)));
   const wordGroups: Array<{ phones: string[]; gloss: string }> = [];
 
-  if (clamped < numBase) {
-    wordGroups.push(resolveNumeralRootForValue(state, clamped));
-  } else {
-    const powers: number[] = [];
-    let p = numBase;
-    while (p <= clamped && p <= 9999) {
-      powers.push(p);
-      if (p > Math.floor(9999 / numBase)) break;
-      p *= numBase;
+  const components = decomposeNumeralComponents(state, clamped, numBase, subBase, cfg);
+  const addLinkerPhones = cfg.additiveLinker.trim()
+    ? Morphology.splitPhones(cfg.additiveLinker.replace(/-/g, '').trim())
+    : [];
+
+  for (let i = 0; i < components.length; i++) {
+    if (i > 0 && addLinkerPhones.length > 0) {
+      wordGroups.push({ phones: [...addLinkerPhones], gloss: 'AND' });
     }
-    powers.reverse();
-
-    let rem = clamped;
-    const components: Array<{ phones: string[]; gloss: string }> = [];
-    for (const pw of powers) {
-      const mult = Math.floor(rem / pw);
-      rem %= pw;
-      if (mult <= 0) continue;
-
-      const placeRoot = resolveNumeralRootForValue(state, pw);
-      if (mult === 1) {
-        components.push(placeRoot);
-      } else {
-        const multRoot = resolveNumeralRootForValue(state, mult);
-        const phones = [...multRoot.phones];
-        if (cfg.multiplierLinker.trim()) {
-          phones.push(...Morphology.splitPhones(cfg.multiplierLinker.replace(/-/g, '').trim()));
-        }
-        phones.push(...placeRoot.phones);
-        components.push({ phones, gloss: `${multRoot.gloss}×${placeRoot.gloss}` });
-      }
-    }
-
-    if (rem > 0) {
-      components.push(resolveNumeralRootForValue(state, rem));
-    }
-
-    if (cfg.order === 'SmallToBig') {
-      components.reverse();
-    }
-
-    const addLinkerPhones = cfg.additiveLinker.trim()
-      ? Morphology.splitPhones(cfg.additiveLinker.replace(/-/g, '').trim())
-      : [];
-
-    for (let i = 0; i < components.length; i++) {
-      if (i > 0 && addLinkerPhones.length > 0) {
-        wordGroups.push({ phones: [...addLinkerPhones], gloss: 'AND' });
-      }
-      wordGroups.push(components[i]);
-    }
+    wordGroups.push(components[i]);
   }
 
   if (ordinal && wordGroups.length > 0) {
@@ -6296,7 +6506,8 @@ export function generateNumeralTable(
 ): NumeralEntryResult[] {
   const cfg = normalizeNumeralConfig(state.NumeralConfig);
   const b = cfg.base;
-  const values = sampleValues ?? [
+  const sub = cfg.subBase ?? 0;
+  const defaultValues = [
     0,
     1,
     2,
@@ -6307,12 +6518,14 @@ export function generateNumeralTable(
     7,
     8,
     9,
+    ...(sub >= 2 && sub < b ? [sub, sub + 1, sub * 2 + 3] : []),
     b,
     b + 1,
     b * 2 + 3,
-    b * b,
-    b * b + b + 2,
-  ];
+    ...(b * b <= 9999 ? [b * b] : []),
+    ...(b * b + b + 2 <= 9999 ? [b * b + b + 2] : []),
+  ].filter((v) => v >= 0 && v <= 9999);
+  const values = sampleValues ?? defaultValues;
   const uniqueSorted = Array.from(new Set(values)).sort((x, y) => x - y);
   return uniqueSorted.map((v) => generateNumeral(state, v, ordinal));
 }
@@ -6325,14 +6538,19 @@ export function seedNumeralLexemes(
   const engine = buildEngineFromState(state);
   const cfg = normalizeNumeralConfig(state.NumeralConfig);
   const b = cfg.base;
+  const sub = cfg.subBase ?? 0;
+  const baseDigits =
+    sub >= 2 && sub < b
+      ? Array.from({ length: sub }, (_, i) => i).concat([sub, ...(b * sub <= 9999 ? [b * sub] : [])])
+      : Array.from({ length: b }, (_, i) => i);
   const valuesToSeed = Array.from(
     new Set([
-      ...Array.from({ length: b }, (_, i) => i),
+      ...baseDigits,
       b,
       b * b,
       b === 10 ? 1000 : b * b * b,
     ])
-  );
+  ).sort((x, y) => x - y);
 
   const nextLexemes = [...state.Lexemes];
   let addedCount = 0;

@@ -170,7 +170,9 @@
                 <StackPanel>
                     <WrapPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,6">
                         <TextBlock Text="Base:" VerticalAlignment="Center" Margin="0,0,4,4" />
-                        <ComboBox ItemsSource="{Binding NumeralBaseOptions}" SelectedItem="{Binding SelectedNumeralBase}" Width="60" Margin="0,0,8,4" />
+                        <ComboBox ItemsSource="{Binding NumeralBaseOptions}" SelectedItem="{Binding SelectedNumeralBase}" Text="{Binding NumeralBaseText, UpdateSourceTrigger=PropertyChanged}" IsEditable="True" Width="62" ToolTip="Type any base (2-100, e.g. 10, 20, 60)" Margin="0,0,8,4" />
+                        <TextBlock Text="Sub:" VerticalAlignment="Center" Margin="0,0,4,4" />
+                        <ComboBox ItemsSource="{Binding NumeralSubBaseOptions}" SelectedItem="{Binding SelectedNumeralSubBase}" Text="{Binding NumeralSubBaseText, UpdateSourceTrigger=PropertyChanged}" IsEditable="True" Width="54" ToolTip="Optional sub-base (0 = off, e.g. 10 for Base-60 Sumerian)" Margin="0,0,8,4" />
                         <TextBlock Text="Order:" VerticalAlignment="Center" Margin="0,0,4,4" />
                         <ComboBox ItemsSource="{Binding NumeralOrders}" SelectedItem="{Binding SelectedNumeralOrder}" Width="105" Margin="0,0,8,4" />
                         <TextBlock Text="Add Link:" VerticalAlignment="Center" Margin="0,0,4,4" />

@@ -804,8 +804,10 @@ public static class NumeralTools
         [10] = "ten", [11] = "eleven", [12] = "twelve", [13] = "thirteen",
         [14] = "fourteen", [15] = "fifteen", [16] = "sixteen", [17] = "seventeen",
         [18] = "eighteen", [19] = "nineteen", [20] = "twenty",
-        [25] = "twenty-five", [64] = "sixty-four", [100] = "hundred",
-        [125] = "base5-cubed", [144] = "gross", [400] = "four-hundred", [1000] = "thousand"
+        [25] = "twenty-five", [30] = "thirty", [40] = "forty", [50] = "fifty",
+        [60] = "sixty", [64] = "sixty-four", [100] = "hundred",
+        [125] = "base5-cubed", [144] = "gross", [400] = "four-hundred",
+        [600] = "six-hundred", [1000] = "thousand", [3600] = "thirty-six-hundred"
     };
 
     private static List<string> DeterministicPhonotacticRoot(LanguageProject project, int numeralValue)
@@ -835,26 +837,130 @@ public static class NumeralTools
         return [c1, v1];
     }
 
-    private static (List<string> Phones, string Gloss) ResolveRootForValue(LanguageProject project, int value)
+    private static LexemeEntry? FindExplicitNumeralLexeme(LanguageProject project, int value)
     {
         var tag = $"num:{value}";
         var byTag = project.Lexemes.FirstOrDefault(l =>
             l.SemanticTags?.Any(t => string.Equals(t.Trim(), tag, StringComparison.OrdinalIgnoreCase)) == true);
         if (byTag is not null)
-            return (MorphologyEngine.SplitPhones(byTag.UR), byTag.Lemma);
+            return byTag;
 
         EnglishNumeralNames.TryGetValue(value, out var engName);
-        var byLemma = project.Lexemes.FirstOrDefault(l =>
+        return project.Lexemes.FirstOrDefault(l =>
             string.Equals(l.Pos, "NUM", StringComparison.OrdinalIgnoreCase) &&
             (string.Equals(l.Lemma, value.ToString(), StringComparison.OrdinalIgnoreCase) ||
              (engName is not null && string.Equals(l.Lemma, engName, StringComparison.OrdinalIgnoreCase)) ||
              (!string.IsNullOrWhiteSpace(l.Gloss) && engName is not null &&
               l.Gloss.Contains(engName, StringComparison.OrdinalIgnoreCase))));
-        if (byLemma is not null)
-            return (MorphologyEngine.SplitPhones(byLemma.UR), byLemma.Lemma);
+    }
 
+    private static (List<string> Phones, string Gloss) ResolveRootForValue(LanguageProject project, int value)
+    {
+        var explicitLex = FindExplicitNumeralLexeme(project, value);
+        if (explicitLex is not null)
+            return (MorphologyEngine.SplitPhones(explicitLex.UR), explicitLex.Lemma);
+
+        EnglishNumeralNames.TryGetValue(value, out var engName);
         var gen = DeterministicPhonotacticRoot(project, value);
         return (gen, engName ?? value.ToString());
+    }
+
+    private static List<(List<string> Phones, string Gloss)> DecomposeComponents(
+        LanguageProject project,
+        int value,
+        int numBase,
+        int subBase,
+        NumeralConfig cfg)
+    {
+        if (value <= 0)
+            return [ResolveRootForValue(project, 0)];
+
+        if (FindExplicitNumeralLexeme(project, value) is not null)
+            return [ResolveRootForValue(project, value)];
+
+        if (value < numBase)
+        {
+            if (subBase >= 2 && subBase < numBase && value >= subBase)
+                return DecomposeComponents(project, value, subBase, 0, cfg);
+            return [ResolveRootForValue(project, value)];
+        }
+
+        var powers = new List<int>();
+        int p = numBase;
+        while (p <= value && p <= 9999)
+        {
+            powers.Add(p);
+            if (p > 9999 / numBase) break;
+            p *= numBase;
+        }
+        powers.Reverse();
+
+        int rem = value;
+        var components = new List<(List<string> Phones, string Gloss)>();
+        foreach (var pw in powers)
+        {
+            int mult = rem / pw;
+            if (mult <= 0) continue;
+
+            int exactMultiple = mult * pw;
+            if (mult > 1 && FindExplicitNumeralLexeme(project, exactMultiple) is not null)
+            {
+                rem %= pw;
+                components.Add(ResolveRootForValue(project, exactMultiple));
+                continue;
+            }
+            rem %= pw;
+
+            var placeRoot = ResolveRootForValue(project, pw);
+            if (mult == 1)
+            {
+                components.Add((placeRoot.Phones, placeRoot.Gloss));
+            }
+            else
+            {
+                (List<string> Phones, string Gloss) multPart;
+                if (subBase >= 2 && subBase < numBase && mult >= subBase && FindExplicitNumeralLexeme(project, mult) is null)
+                {
+                    var subParts = DecomposeComponents(project, mult, subBase, 0, cfg);
+                    var subAddPhones = string.IsNullOrWhiteSpace(cfg.AdditiveLinker)
+                        ? new List<string>()
+                        : MorphologyEngine.SplitPhones(cfg.AdditiveLinker.Replace("-", ""));
+                    var mergedPhones = new List<string>();
+                    for (int s = 0; s < subParts.Count; s++)
+                    {
+                        if (s > 0 && subAddPhones.Count > 0) mergedPhones.AddRange(subAddPhones);
+                        mergedPhones.AddRange(subParts[s].Phones);
+                    }
+                    string subGloss = subParts.Count > 1
+                        ? $"({string.Join("+", subParts.Select(sp => sp.Gloss))})"
+                        : subParts[0].Gloss;
+                    multPart = (mergedPhones, subGloss);
+                }
+                else
+                {
+                    multPart = ResolveRootForValue(project, mult);
+                }
+
+                var phones = new List<string>(multPart.Phones);
+                if (!string.IsNullOrWhiteSpace(cfg.MultiplierLinker))
+                    phones.AddRange(MorphologyEngine.SplitPhones(cfg.MultiplierLinker.Replace("-", "")));
+                phones.AddRange(placeRoot.Phones);
+                components.Add((phones, $"{multPart.Gloss}×{placeRoot.Gloss}"));
+            }
+        }
+
+        if (rem > 0)
+        {
+            if (subBase >= 2 && subBase < numBase && rem >= subBase && FindExplicitNumeralLexeme(project, rem) is null)
+                components.AddRange(DecomposeComponents(project, rem, subBase, 0, cfg));
+            else
+                components.Add(ResolveRootForValue(project, rem));
+        }
+
+        if (cfg.Order == NumeralOrder.SmallToBig)
+            components.Reverse();
+
+        return components;
     }
 
     public static NumeralEntryResult GenerateNumeral(
@@ -868,71 +974,22 @@ public static class NumeralTools
         var orth = engine.ResolveOrthography(project);
         var pluginRules = engine.ResolvePluginRules(project);
         var cfg = project.NumeralConfig ?? new NumeralConfig();
-        int numBase = cfg.Base is 5 or 8 or 10 or 12 or 20 ? cfg.Base : 10;
+        int numBase = Math.Clamp(cfg.Base, 2, 100);
+        int subBase = cfg.SubBase >= 2 && cfg.SubBase < numBase ? cfg.SubBase : 0;
 
         int clamped = Math.Clamp(value, 0, 9999);
         var wordGroups = new List<(List<string> Phones, string Gloss)>();
 
-        if (clamped < numBase)
+        var components = DecomposeComponents(project, clamped, numBase, subBase, cfg);
+        var addLinkerPhones = string.IsNullOrWhiteSpace(cfg.AdditiveLinker)
+            ? new List<string>()
+            : MorphologyEngine.SplitPhones(cfg.AdditiveLinker.Replace("-", ""));
+
+        for (int i = 0; i < components.Count; i++)
         {
-            var r = ResolveRootForValue(project, clamped);
-            wordGroups.Add((r.Phones, r.Gloss));
-        }
-        else
-        {
-            var powers = new List<int>();
-            int p = numBase;
-            while (p <= clamped && p <= 9999)
-            {
-                powers.Add(p);
-                if (p > 9999 / numBase) break;
-                p *= numBase;
-            }
-            powers.Reverse(); // highest power first
-
-            int rem = clamped;
-            var components = new List<(List<string> Phones, string Gloss)>();
-            foreach (var pw in powers)
-            {
-                int mult = rem / pw;
-                rem %= pw;
-                if (mult <= 0) continue;
-
-                var placeRoot = ResolveRootForValue(project, pw);
-                if (mult == 1)
-                {
-                    components.Add((placeRoot.Phones, placeRoot.Gloss));
-                }
-                else
-                {
-                    var multRoot = ResolveRootForValue(project, mult);
-                    var phones = new List<string>(multRoot.Phones);
-                    if (!string.IsNullOrWhiteSpace(cfg.MultiplierLinker))
-                        phones.AddRange(MorphologyEngine.SplitPhones(cfg.MultiplierLinker.Replace("-", "")));
-                    phones.AddRange(placeRoot.Phones);
-                    components.Add((phones, $"{multRoot.Gloss}×{placeRoot.Gloss}"));
-                }
-            }
-
-            if (rem > 0)
-            {
-                var unitRoot = ResolveRootForValue(project, rem);
-                components.Add((unitRoot.Phones, unitRoot.Gloss));
-            }
-
-            if (cfg.Order == NumeralOrder.SmallToBig)
-                components.Reverse();
-
-            var addLinkerPhones = string.IsNullOrWhiteSpace(cfg.AdditiveLinker)
-                ? new List<string>()
-                : MorphologyEngine.SplitPhones(cfg.AdditiveLinker.Replace("-", ""));
-
-            for (int i = 0; i < components.Count; i++)
-            {
-                if (i > 0 && addLinkerPhones.Count > 0)
-                    wordGroups.Add((new List<string>(addLinkerPhones), "AND"));
-                wordGroups.Add(components[i]);
-            }
+            if (i > 0 && addLinkerPhones.Count > 0)
+                wordGroups.Add((new List<string>(addLinkerPhones), "AND"));
+            wordGroups.Add(components[i]);
         }
 
         if (ordinal && wordGroups.Count > 0)
@@ -988,8 +1045,20 @@ public static class NumeralTools
     {
         var reg = registry ?? PipelineRegistry.CreateDefaultWithPlugins();
         var cfg = project.NumeralConfig ?? new NumeralConfig();
-        int b = cfg.Base is 5 or 8 or 10 or 12 or 20 ? cfg.Base : 10;
-        var values = sampleValues ?? [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, b, b + 1, b * 2 + 3, b * b, b * b + b + 2];
+        int b = Math.Clamp(cfg.Base, 2, 100);
+        int sub = cfg.SubBase >= 2 && cfg.SubBase < b ? cfg.SubBase : 0;
+        var defaultValues = new List<int> { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 };
+        if (sub >= 2 && sub < b)
+        {
+            defaultValues.Add(sub);
+            defaultValues.Add(sub + 1);
+            defaultValues.Add(sub * 2 + 3);
+        }
+        defaultValues.AddRange([b, b + 1, b * 2 + 3]);
+        if (b * b <= 9999) defaultValues.Add(b * b);
+        if (b * b + b + 2 <= 9999) defaultValues.Add(b * b + b + 2);
+
+        var values = sampleValues ?? defaultValues.Where(v => v is >= 0 and <= 9999).ToList();
         return values.Distinct().OrderBy(v => v).Select(v => GenerateNumeral(project, v, ordinal, reg)).ToList();
     }
 
@@ -1003,11 +1072,17 @@ public static class NumeralTools
         var orth = reg.ResolveOrthography(project.Pipeline?.OrthographyRendererId);
         var pluginRules = reg.ResolvePhonoRules(project.Pipeline?.EnabledPhonoPluginRules);
         var cfg = project.NumeralConfig ?? new NumeralConfig();
-        int b = cfg.Base is 5 or 8 or 10 or 12 or 20 ? cfg.Base : 10;
+        int b = Math.Clamp(cfg.Base, 2, 100);
+        int sub = cfg.SubBase >= 2 && cfg.SubBase < b ? cfg.SubBase : 0;
 
-        var valuesToSeed = Enumerable.Range(0, b)
+        var baseDigits = sub >= 2 && sub < b
+            ? Enumerable.Range(0, sub).Concat(b * sub <= 9999 ? [sub, b * sub] : [sub])
+            : Enumerable.Range(0, b);
+
+        var valuesToSeed = baseDigits
             .Concat([b, b * b, b is 10 ? 1000 : b * b * b])
             .Distinct()
+            .OrderBy(v => v)
             .ToList();
 
         var added = new List<LexemeEntry>();

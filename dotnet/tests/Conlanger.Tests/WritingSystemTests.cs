@@ -80,5 +80,20 @@ public sealed class WritingSystemTests
         Assert.Equal(6, words.Count);
         Assert.All(words, w => Assert.Contains("-", w));
     }
+
+    [Fact]
+    public void SumerianPreset_LoadsClayTabletCuneiformAndTokenizesLogograms()
+    {
+        var sumerian = ProjectFactory.CreatePresetProject("sumerian");
+        Assert.Equal(FlowDirection.LTR, sumerian.WritingSystem.FlowDirection);
+        Assert.Contains("lugal", sumerian.WritingSystem.Glyphs.Keys);
+
+        var tokens = WritingSystemEngine.TokenizeRawInput("lugal gal diĝir dub sar", sumerian.WritingSystem.Glyphs.Keys);
+        Assert.Equal(5, tokens.Count);
+        var shaped = WritingSystemEngine.RunShapingGraph(tokens, sumerian.WritingSystem);
+        var svg = WritingSystemEngine.ExportShapedSvg(shaped, sumerian.WritingSystem);
+        Assert.StartsWith("<svg", svg);
+        Assert.Contains("</svg>", svg);
+    }
 }
 

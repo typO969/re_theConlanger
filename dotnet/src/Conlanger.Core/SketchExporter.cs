@@ -110,12 +110,16 @@ public static class SketchExporter
         var numCfg = project.NumeralConfig ?? new NumeralConfig();
         sb.AppendLine("## 4. Numeral & Counting System");
         sb.AppendLine();
-        sb.AppendLine($"- **Base & Order:** Base-{numCfg.Base} ({numCfg.Order})");
+        string subLabel = numCfg.SubBase >= 2 && numCfg.SubBase < numCfg.Base ? $" (sub-base {numCfg.SubBase})" : "";
+        sb.AppendLine($"- **Base & Order:** Base-{numCfg.Base}{subLabel} ({numCfg.Order})");
         sb.AppendLine($"- **Linkers / Ordinals / Classifier:** Additive `{numCfg.AdditiveLinker}`, Multiplier `{numCfg.MultiplierLinker}`, Ordinal `{numCfg.OrdinalPrefix}_{numCfg.OrdinalSuffix}`, Classifier `{numCfg.Classifier}`");
         sb.AppendLine();
+        var numSampleValues = new[] { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, numCfg.Base, numCfg.Base + 1, numCfg.Base * numCfg.Base }
+            .Where(v => v <= 9999)
+            .ToArray();
         var numSamples = NumeralTools.GenerateNumeralTable(
             project,
-            [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, numCfg.Base, numCfg.Base + 1, numCfg.Base * numCfg.Base],
+            numSampleValues,
             ordinal: false,
             registry: reg);
         sb.AppendLine("| Value | Breakdown | Surface (SR) | Written |");
@@ -271,10 +275,14 @@ public static class SketchExporter
             sb.AppendLine("</tbody></table>");
         }
 
-        sb.AppendLine($"<h2>4. Numeral &amp; Counting System (Base-{numCfg.Base}, {numCfg.Order})</h2>");
+        string htmlSubLabel = numCfg.SubBase >= 2 && numCfg.SubBase < numCfg.Base ? $", sub-base {numCfg.SubBase}" : "";
+        sb.AppendLine($"<h2>4. Numeral &amp; Counting System (Base-{numCfg.Base}{htmlSubLabel}, {numCfg.Order})</h2>");
+        var htmlNumSampleValues = new[] { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, numCfg.Base, numCfg.Base + 1, numCfg.Base * numCfg.Base }
+            .Where(v => v <= 9999)
+            .ToArray();
         var htmlNumSamples = NumeralTools.GenerateNumeralTable(
             project,
-            [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, numCfg.Base, numCfg.Base + 1, numCfg.Base * numCfg.Base],
+            htmlNumSampleValues,
             ordinal: false,
             registry: reg);
         sb.AppendLine("<table><thead><tr><th>Value</th><th>Breakdown</th><th>Surface (SR)</th><th>Written</th></tr></thead><tbody>");

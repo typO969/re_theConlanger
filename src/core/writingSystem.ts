@@ -588,6 +588,98 @@ function createIndonesianWritingSystem(): WritingSystemConfig {
   };
 }
 
+function createSumerianWritingSystem(): WritingSystemConfig {
+  // Vector Clay-Tablet Cuneiform: triangular stylus heads + horizontal/vertical/oblique wedge tails
+  const w = (id: string, label: string, svgPath: string, advanceWidth = 78) =>
+    g(id, label, svgPath, {
+      enteringAnchor: { x: 12, y: 50 },
+      exitingAnchor: { x: 88, y: 50 },
+      advanceWidth,
+      advanceHeight: 82,
+    });
+
+  const glyphs: Record<string, GlyphDefinition> = {
+    // Key Sumerian logograms & common CV/VC/CVC syllabograms (matched first by greedy longest-match)
+    lugal: w('lugal', 'LUGAL (king)', 'M 14 26 L 24 32 L 14 38 L 14 26 M 22 32 L 76 32 M 14 54 L 24 60 L 14 66 L 14 54 M 22 60 L 76 60 M 36 16 L 42 28 L 48 16 L 36 16 M 42 24 L 42 82 M 58 16 L 64 28 L 70 16 L 58 16 M 64 24 L 64 82 M 72 40 L 86 50 L 72 60 L 76 50 L 72 40', 86),
+    diŋir: w('diŋir', 'DINGIR/AN (god)', 'M 50 14 L 50 86 M 14 50 L 86 50 M 24 24 L 76 76 M 76 24 L 24 76 M 45 14 L 50 24 L 55 14 L 45 14 M 14 45 L 24 50 L 14 55 L 14 45', 84),
+    diĝir: w('diĝir', 'DINGIR/AN (god)', 'M 50 14 L 50 86 M 14 50 L 86 50 M 24 24 L 76 76 M 76 24 L 24 76 M 45 14 L 50 24 L 55 14 L 45 14 M 14 45 L 24 50 L 14 55 L 14 45', 84),
+    dingir: w('dingir', 'DINGIR/AN (god)', 'M 50 14 L 50 86 M 14 50 L 86 50 M 24 24 L 76 76 M 76 24 L 24 76 M 45 14 L 50 24 L 55 14 L 45 14 M 14 45 L 24 50 L 14 55 L 14 45', 84),
+    gal: w('gal', 'GAL (great)', 'M 14 30 L 26 36 L 14 42 L 14 30 M 22 36 L 82 36 M 14 60 L 26 66 L 14 72 L 14 60 M 22 66 L 82 66 M 48 16 L 54 30 L 60 16 L 48 16 M 54 26 L 54 84', 82),
+    kur: w('kur', 'KUR (land/mountain)', 'M 18 28 L 42 42 L 18 56 L 26 42 L 18 28 M 44 22 L 68 36 L 44 50 L 52 36 L 44 22 M 44 52 L 68 66 L 44 80 L 52 66 L 44 52', 78),
+    dub: w('dub', 'DUB (tablet)', 'M 16 24 L 28 30 L 16 36 L 16 24 M 24 30 L 78 30 M 16 64 L 28 70 L 16 76 L 16 64 M 24 70 L 78 70 M 24 18 L 30 30 L 36 18 L 24 18 M 30 26 L 30 80 M 62 18 L 68 30 L 74 18 L 62 18 M 68 26 L 68 80 M 44 40 L 62 50 L 44 60 L 48 50 L 44 40', 82),
+    geš: w('geš', 'GEŠ (60)', 'M 42 14 L 50 32 L 58 14 L 42 14 M 50 26 L 50 86', 68),
+    šar: w('šar', 'ŠAR (3600)', 'M 50 16 L 78 50 L 50 84 L 22 50 L 50 16 M 38 42 L 62 50 L 38 58 L 44 50 L 38 42', 80),
+    lu: w('lu', 'LU₂ (person)', 'M 16 28 L 26 34 L 16 40 L 16 28 M 24 34 L 78 34 M 16 56 L 26 62 L 16 68 L 16 56 M 24 62 L 78 62 M 50 18 L 56 30 L 62 18 L 50 18 M 56 26 L 56 82', 80),
+    ki: w('ki', 'KI (earth)', 'M 22 30 L 44 44 L 22 58 L 30 44 L 22 30 M 18 68 L 28 74 L 18 80 L 18 68 M 26 74 L 78 74 M 58 20 L 64 34 L 70 20 L 58 20 M 64 30 L 64 82', 78),
+    mu: w('mu', 'MU (name/year)', 'M 16 44 L 28 50 L 16 56 L 16 44 M 24 50 L 82 50 M 46 22 L 52 34 L 58 22 L 46 22 M 52 30 L 52 78 M 64 26 L 78 36 L 64 46', 78),
+    ba: w('ba', 'BA', 'M 16 32 L 28 38 L 16 44 L 16 32 M 24 38 L 78 38 M 16 58 L 28 64 L 16 70 L 16 58 M 24 64 L 78 64 M 62 20 L 68 32 L 74 20 L 62 20 M 68 28 L 68 80', 78),
+    na: w('na', 'NA', 'M 16 44 L 28 50 L 16 56 L 16 44 M 24 50 L 76 50 M 32 20 L 38 32 L 44 20 L 32 20 M 38 28 L 38 78 M 62 28 L 78 40 L 62 52 L 66 40 L 62 28', 78),
+    ni: w('ni', 'NI', 'M 16 34 L 28 40 L 16 46 L 16 34 M 24 40 L 74 40 M 24 60 L 44 70 L 24 80 M 56 20 L 62 32 L 68 20 L 56 20 M 62 28 L 62 80', 76),
+    ra: w('ra', 'RA', 'M 16 28 L 26 34 L 16 40 L 16 28 M 24 34 L 78 34 M 16 58 L 26 64 L 16 70 L 16 58 M 24 64 L 78 64 M 34 18 L 40 30 L 46 18 L 34 18 M 40 26 L 40 80 M 58 18 L 64 30 L 70 18 L 58 18 M 64 26 L 64 80', 80),
+    ta: w('ta', 'TA', 'M 20 26 L 26 38 L 32 26 L 20 26 M 26 34 L 26 80 M 16 52 L 28 58 L 16 64 L 16 52 M 24 58 L 78 58 M 54 22 L 74 36 L 54 50 L 60 36 L 54 22', 78),
+    da: w('da', 'DA', 'M 16 30 L 26 36 L 16 42 L 16 30 M 24 36 L 62 36 M 16 60 L 26 66 L 16 72 L 16 60 M 24 66 L 62 66 M 62 18 L 68 32 L 74 18 L 62 18 M 68 28 L 68 82', 78),
+    ka: w('ka', 'KA', 'M 16 26 L 26 32 L 16 38 L 16 26 M 24 32 L 76 32 M 16 46 L 26 52 L 16 58 L 16 46 M 24 52 L 76 52 M 16 66 L 26 72 L 16 78 L 16 66 M 24 72 L 76 72 M 64 18 L 70 30 L 76 18 L 64 18 M 70 26 L 70 82', 80),
+    ga: w('ga', 'GA', 'M 16 34 L 26 40 L 16 46 L 16 34 M 24 40 L 76 40 M 28 20 L 34 32 L 40 20 L 28 20 M 34 28 L 34 78 M 56 20 L 62 32 L 68 20 L 56 20 M 62 28 L 62 78 M 40 62 L 62 72 L 40 82', 78),
+    šè: w('šè', 'ŠE₃ (term)', 'M 16 38 L 28 44 L 16 50 L 16 38 M 24 44 L 74 44 M 44 20 L 68 34 L 44 48 L 52 34 L 44 20 M 44 54 L 68 68 L 44 82 L 52 68 L 44 54', 78),
+    še: w('še', 'ŠE', 'M 16 38 L 28 44 L 16 50 L 16 38 M 24 44 L 74 44 M 44 20 L 68 34 L 44 48 L 52 34 L 44 20 M 44 54 L 68 68 L 44 82 L 52 68 L 44 54', 78),
+    en: w('en', 'EN (lord)', 'M 16 30 L 26 36 L 16 42 L 16 30 M 24 36 L 78 36 M 28 48 L 50 60 L 28 72 L 34 60 L 28 48 M 62 18 L 68 32 L 74 18 L 62 18 M 68 28 L 68 82', 80),
+    ur: w('ur', 'UR (dog/hero)', 'M 16 36 L 26 42 L 16 48 L 16 36 M 24 42 L 76 42 M 16 58 L 26 64 L 16 70 L 16 58 M 24 64 L 76 64 M 34 20 L 40 32 L 46 20 L 34 20 M 40 28 L 40 78 M 64 52 L 80 62 L 64 72', 78),
+    sar: w('sar', 'SAR (write)', 'M 20 26 L 40 38 L 20 50 L 26 38 L 20 26 M 20 54 L 40 66 L 20 78 L 26 66 L 20 54 M 50 18 L 56 30 L 62 18 L 50 18 M 56 26 L 56 82 M 66 44 L 82 52 L 66 60', 80),
+    gin: w('gin', 'DU/GIN (go)', 'M 16 44 L 28 50 L 16 56 L 16 44 M 24 50 L 64 50 M 54 20 L 60 34 L 66 20 L 54 20 M 60 30 L 60 82 M 66 42 L 82 52 L 66 62', 78),
+    du: w('du', 'DU (go)', 'M 16 44 L 28 50 L 16 56 L 16 44 M 24 50 L 64 50 M 54 20 L 60 34 L 66 20 L 54 20 M 60 30 L 60 82 M 66 42 L 82 52 L 66 62', 78),
+    tur: w('tur', 'TUR (small)', 'M 16 46 L 26 52 L 16 58 L 16 46 M 24 52 L 72 52 M 36 22 L 42 34 L 48 22 L 36 22 M 42 30 L 42 76 M 56 22 L 62 34 L 68 22 L 56 22 M 62 30 L 62 76', 74),
+
+    // Single-phoneme cuneiform wedge glyphs (so every Sumerian token renders cleanly)
+    a: w('a', 'A (water)', 'M 30 18 L 36 32 L 42 18 L 30 18 M 36 28 L 36 82 M 58 18 L 64 32 L 70 18 L 58 18 M 64 28 L 64 82', 70),
+    e: w('e', 'E (house)', 'M 18 28 L 28 34 L 18 40 L 18 28 M 24 34 L 78 34 M 18 62 L 28 68 L 18 74 L 18 62 M 24 68 L 78 68 M 32 18 L 38 30 L 44 18 L 32 18 M 38 26 L 38 80 M 64 18 L 70 30 L 76 18 L 64 18 M 70 26 L 70 80', 78),
+    i: w('i', 'I', 'M 18 26 L 28 32 L 18 38 L 18 26 M 26 32 L 74 32 M 18 44 L 28 50 L 18 56 L 18 44 M 26 50 L 74 50 M 18 62 L 28 68 L 18 74 L 18 62 M 26 68 L 74 68', 72),
+    u: w('u', 'U (10)', 'M 28 28 L 68 50 L 28 72 L 42 50 L 28 28', 68),
+    p: w('p', 'P-wedge', 'M 20 34 L 30 40 L 20 46 L 20 34 M 28 40 L 74 40 M 44 22 L 50 34 L 56 22 L 44 22 M 50 30 L 50 78', 70),
+    b: w('b', 'B-wedge', 'M 20 34 L 30 40 L 20 46 L 20 34 M 28 40 L 74 40 M 20 58 L 30 64 L 20 70 L 20 58 M 28 64 L 74 64 M 54 20 L 60 32 L 66 20 L 54 20 M 60 28 L 60 80', 72),
+    t: w('t', 'T-wedge', 'M 22 46 L 32 52 L 22 58 L 22 46 M 30 52 L 74 52 M 44 20 L 50 32 L 56 20 L 44 20 M 50 28 L 50 80', 70),
+    d: w('d', 'D-wedge', 'M 20 44 L 30 50 L 20 56 L 20 44 M 28 50 L 70 50 M 54 20 L 60 32 L 66 20 L 54 20 M 60 28 L 60 82 M 24 24 L 40 36 L 24 44', 72),
+    k: w('k', 'K-wedge', 'M 20 30 L 30 36 L 20 42 L 20 30 M 28 36 L 72 36 M 20 60 L 30 66 L 20 72 L 20 60 M 28 66 L 72 66 M 60 20 L 66 32 L 72 20 L 60 20 M 66 28 L 66 80', 72),
+    g: w('g', 'G-wedge', 'M 24 22 L 30 34 L 36 22 L 24 22 M 30 30 L 30 78 M 56 22 L 62 34 L 68 22 L 56 22 M 62 30 L 62 78 M 20 46 L 30 52 L 20 58 L 20 46 M 28 52 L 74 52', 74),
+    s: w('s', 'S-wedge', 'M 22 26 L 44 40 L 22 54 L 30 40 L 22 26 M 50 26 L 72 40 L 50 54 L 58 40 L 50 26 M 22 66 L 76 66', 74),
+    z: w('z', 'Z-wedge', 'M 22 28 L 46 42 L 22 56 L 30 42 L 22 28 M 22 56 L 46 70 L 22 84 L 30 70 L 22 56 M 58 20 L 64 32 L 70 20 L 58 20 M 64 28 L 64 80', 74),
+    š: w('š', 'Š (sh)', 'M 20 26 L 44 38 L 20 50 L 28 38 L 20 26 M 20 54 L 44 66 L 20 78 L 28 66 L 20 54 M 50 40 L 74 52 L 50 64 L 58 52 L 50 40', 76),
+    ʃ: w('ʃ', 'Š (sh)', 'M 20 26 L 44 38 L 20 50 L 28 38 L 20 26 M 20 54 L 44 66 L 20 78 L 28 66 L 20 54 M 50 40 L 74 52 L 50 64 L 58 52 L 50 40', 76),
+    ḫ: w('ḫ', 'Ḫ (kh)', 'M 20 24 L 42 36 L 20 48 L 28 36 L 20 24 M 20 52 L 42 64 L 20 76 L 28 64 L 20 52 M 52 24 L 74 36 L 52 48 L 60 36 L 52 24 M 52 52 L 74 64 L 52 76 L 60 64 L 52 52', 78),
+    h: w('h', 'Ḫ (h)', 'M 20 24 L 42 36 L 20 48 L 28 36 L 20 24 M 20 52 L 42 64 L 20 76 L 28 64 L 20 52 M 52 24 L 74 36 L 52 48 L 60 36 L 52 24 M 52 52 L 74 64 L 52 76 L 60 64 L 52 52', 78),
+    m: w('m', 'M-wedge', 'M 22 22 L 28 34 L 34 22 L 22 22 M 28 30 L 28 80 M 28 46 L 76 46 M 48 34 L 68 46 L 48 58 L 54 46 L 48 34', 74),
+    n: w('n', 'N-wedge', 'M 18 44 L 28 50 L 18 56 L 18 44 M 26 50 L 74 50 M 52 20 L 58 32 L 64 20 L 52 20 M 58 28 L 58 80', 72),
+    ĝ: w('ĝ', 'Ĝ (ng)', 'M 24 20 L 30 32 L 36 20 L 24 20 M 30 28 L 30 78 M 44 20 L 50 32 L 56 20 L 44 20 M 50 28 L 50 78 M 62 36 L 80 48 L 62 60 L 68 48 L 62 36', 78),
+    ŋ: w('ŋ', 'Ĝ (ng)', 'M 24 20 L 30 32 L 36 20 L 24 20 M 30 28 L 30 78 M 44 20 L 50 32 L 56 20 L 44 20 M 50 28 L 50 78 M 62 36 L 80 48 L 62 60 L 68 48 L 62 36', 78),
+    l: w('l', 'L-wedge', 'M 32 18 L 38 30 L 44 18 L 32 18 M 38 26 L 38 80 M 18 60 L 28 66 L 18 72 L 18 60 M 26 66 L 74 66', 68),
+    r: w('r', 'R-wedge', 'M 18 32 L 28 38 L 18 44 L 18 32 M 26 38 L 76 38 M 32 54 L 54 66 L 32 78 L 40 66 L 32 54 M 58 20 L 64 32 L 70 20 L 58 20 M 64 28 L 64 80', 74),
+    '-': w('-', 'hyphen', 'M 26 50 L 74 50', 44),
+  };
+
+  return {
+    name: 'Clay-Tablet Cuneiform (Sumerian)',
+    flowDirection: 'LTR',
+    cursiveBonding: false,
+    contextualVariants: true,
+    glyphScale: 0.68,
+    letterSpacing: 4,
+    lineSpacing: 86,
+    wrapLimit: 680,
+    glyphs,
+    featuricRules: [
+      {
+        id: 'sumerian-tablet-divider',
+        name: 'Clay Tablet Word-End Stylus Tick',
+        targetGlyphId: '*',
+        contextPosition: 'final',
+        appendSvgPath: 'M 86 70 L 92 78',
+        offsetX: 0,
+        offsetY: 0,
+        enabled: false,
+      },
+    ],
+  };
+}
+
 export function createLanguageWritingSystem(langId: string): WritingSystemConfig {
   switch (langId.toLowerCase()) {
     case 'english':
@@ -632,6 +724,8 @@ export function createLanguageWritingSystem(langId: string): WritingSystemConfig
       return createRussianWritingSystem();
     case 'indonesian':
       return createIndonesianWritingSystem();
+    case 'sumerian':
+      return createSumerianWritingSystem();
     default:
       return createDefaultWritingSystem();
   }
@@ -659,6 +753,8 @@ export function getWritingSystemSampleInput(langId: string): string {
       return 'bolshoy chelovek videt dom';
     case 'indonesian':
       return 'anak kecil melihat rumah besar';
+    case 'sumerian':
+      return 'lugal gal diĝir dub sar';
     default:
       return 'shika taka person';
   }

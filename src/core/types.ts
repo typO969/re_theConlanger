@@ -389,6 +389,7 @@ export type NumeralOrder = 'BigToSmall' | 'SmallToBig';
 
 export interface NumeralConfig {
   base: number;
+  subBase?: number;
   order: NumeralOrder;
   additiveLinker: string;
   multiplierLinker: string;

@@ -628,6 +628,38 @@ public sealed class LanguageEngineTests
         Assert.Contains("Complete Inflectional Paradigms", allMd);
         Assert.StartsWith("Lemma,POS,Gloss,Features,UnderlyingUR,SurfaceSR,Orthography,Origin", csv);
     }
+
+    [Fact]
+    public void SumerianPreset_AndBase60SubBaseNumerals_WorkEndToEnd()
+    {
+        var sumerian = ProjectFactory.CreatePresetProject("sumerian");
+        Assert.Equal("Ancient Sumerian (Eme-ĝir)", sumerian.Name);
+        Assert.Equal(AlignmentSystem.ErgAbs, sumerian.SyntaxConfig.Alignment);
+        Assert.Equal(WordOrder.SOV, sumerian.WordOrder);
+        Assert.Equal(60, sumerian.NumeralConfig.Base);
+        Assert.Equal(10, sumerian.NumeralConfig.SubBase);
+
+        var n60 = NumeralTools.GenerateNumeral(sumerian, 60);
+        Assert.Equal("geš", n60.Written);
+
+        var n600 = NumeralTools.GenerateNumeral(sumerian, 600);
+        Assert.Equal("gešu", n600.Written);
+
+        var n3600 = NumeralTools.GenerateNumeral(sumerian, 3600);
+        Assert.Equal("šar", n3600.Written);
+
+        var n75 = NumeralTools.GenerateNumeral(sumerian, 75);
+        Assert.Contains("geš", n75.Written);
+        Assert.Contains("ia", n75.Written);
+
+        // Arbitrary typed base (e.g. Base-16) works and persists cleanly
+        sumerian.NumeralConfig = new NumeralConfig { Base = 16, SubBase = 0 };
+        var hexJson = ProjectFactory.ToJson(sumerian);
+        var reloaded = ProjectFactory.FromJson(hexJson);
+        Assert.Equal(16, reloaded.NumeralConfig.Base);
+        var n256 = NumeralTools.GenerateNumeral(reloaded, 256);
+        Assert.Equal(256, n256.Value);
+    }
 }
 
 

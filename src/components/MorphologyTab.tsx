@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { AffixType, DerivationalMode, FeatBundle, LanguageProjectState, NumeralConfig, NumeralOrder } from '../core/types';
 import {
   buildEngineFromState,
@@ -62,6 +62,17 @@ export const MorphologyTab: React.FC<MorphologyTabProps> = ({ state, onUpdate })
     [state.NumeralConfig]
   );
 
+  const [baseInput, setBaseInput] = useState<string>(String(numeralConfig.base));
+  const [subBaseInput, setSubBaseInput] = useState<string>(String(numeralConfig.subBase ?? 0));
+
+  useEffect(() => {
+    setBaseInput(String(numeralConfig.base));
+  }, [numeralConfig.base]);
+
+  useEffect(() => {
+    setSubBaseInput(String(numeralConfig.subBase ?? 0));
+  }, [numeralConfig.subBase]);
+
   const numeralTestResult = useMemo(
     () => generateNumeral(state, testNumeralValue, testNumeralOrdinal),
     [state, testNumeralValue, testNumeralOrdinal]
@@ -76,13 +87,39 @@ export const MorphologyTab: React.FC<MorphologyTabProps> = ({ state, onUpdate })
     onUpdate(
       (prev) => ({
         ...prev,
-        NumeralConfig: {
+        NumeralConfig: normalizeNumeralConfig({
           ...normalizeNumeralConfig(prev.NumeralConfig),
           ...patch,
-        },
+        }),
       }),
       label
     );
+  };
+
+  const commitTypedBase = (rawText: string) => {
+    const parsed = Number.parseInt(rawText.trim(), 10);
+    if (Number.isFinite(parsed)) {
+      const clamped = Math.max(2, Math.min(100, parsed));
+      setBaseInput(String(clamped));
+      if (clamped !== numeralConfig.base) {
+        updateNumeralConfig({ base: clamped }, `Counting base set to ${clamped}`);
+      }
+    } else {
+      setBaseInput(String(numeralConfig.base));
+    }
+  };
+
+  const commitTypedSubBase = (rawText: string) => {
+    const parsed = Number.parseInt(rawText.trim(), 10);
+    if (Number.isFinite(parsed)) {
+      const clamped = parsed >= 2 && parsed < numeralConfig.base ? parsed : 0;
+      setSubBaseInput(String(clamped));
+      if (clamped !== (numeralConfig.subBase ?? 0)) {
+        updateNumeralConfig({ subBase: clamped }, `Numeral sub-base set to ${clamped}`);
+      }
+    } else {
+      setSubBaseInput(String(numeralConfig.subBase ?? 0));
+    }
   };
 
   const handleSeedNumerals = () => {
@@ -700,7 +737,7 @@ export const MorphologyTab: React.FC<MorphologyTabProps> = ({ state, onUpdate })
           <div>
             <h3 className="text-base font-bold text-slate-900">Numeral &amp; Counting System Generator</h3>
             <p className="text-xs text-slate-600">
-              Configure base (quinary, octal, decimal, duodecimal, vigesimal), constituent order, linkers, ordinals, and numeral classifiers.
+              Type any counting base (2–100, e.g. 10, 20, or 60 sexagesimal), optional sub-base, constituent order, linkers, ordinals, and classifiers.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -717,20 +754,70 @@ export const MorphologyTab: React.FC<MorphologyTabProps> = ({ state, onUpdate })
           </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 text-xs">
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2 text-xs">
           <label className="space-y-1">
             <span className="block font-semibold text-slate-700">Counting Base</span>
-            <select
-              value={numeralConfig.base}
-              onChange={(e) => updateNumeralConfig({ base: Number(e.target.value) })}
-              className="w-full px-2 py-1.5 bg-white border border-slate-300 rounded text-sm"
-            >
-              <option value={5}>Base-5 (Quinary)</option>
-              <option value={8}>Base-8 (Octal)</option>
-              <option value={10}>Base-10 (Decimal)</option>
-              <option value={12}>Base-12 (Duodecimal)</option>
-              <option value={20}>Base-20 (Vigesimal)</option>
-            </select>
+            <input
+              type="number"
+              min={2}
+              max={100}
+              list="numeral-base-presets"
+              value={baseInput}
+              onChange={(e) => {
+                const v = e.target.value;
+                setBaseInput(v);
+                const parsed = Number.parseInt(v.trim(), 10);
+                if (Number.isFinite(parsed) && parsed >= 2 && parsed <= 100) {
+                  updateNumeralConfig({ base: parsed }, `Counting base set to ${parsed}`);
+                }
+              }}
+              onBlur={(e) => commitTypedBase(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') commitTypedBase(baseInput);
+              }}
+              title="Type any base from 2 to 100 (e.g. 5, 8, 10, 12, 20, 60)"
+              className="w-full px-2 py-1.5 bg-white border border-slate-300 rounded text-sm font-mono"
+            />
+            <datalist id="numeral-base-presets">
+              <option value="2">Base-2 (Binary)</option>
+              <option value="5">Base-5 (Quinary)</option>
+              <option value="8">Base-8 (Octal)</option>
+              <option value="10">Base-10 (Decimal)</option>
+              <option value="12">Base-12 (Duodecimal)</option>
+              <option value="16">Base-16 (Hexadecimal)</option>
+              <option value="20">Base-20 (Vigesimal)</option>
+              <option value="60">Base-60 (Sexagesimal / Sumerian)</option>
+            </datalist>
+          </label>
+          <label className="space-y-1">
+            <span className="block font-semibold text-slate-700">Sub-Base (0=off)</span>
+            <input
+              type="number"
+              min={0}
+              max={Math.max(0, numeralConfig.base - 1)}
+              list="numeral-subbase-presets"
+              value={subBaseInput}
+              onChange={(e) => {
+                const v = e.target.value;
+                setSubBaseInput(v);
+                const parsed = Number.parseInt(v.trim(), 10);
+                if (Number.isFinite(parsed) && (parsed === 0 || (parsed >= 2 && parsed < numeralConfig.base))) {
+                  updateNumeralConfig({ subBase: parsed }, `Numeral sub-base set to ${parsed}`);
+                }
+              }}
+              onBlur={(e) => commitTypedSubBase(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') commitTypedSubBase(subBaseInput);
+              }}
+              title="Optional internal sub-base (e.g. 10 for Base-60 Sumerian)"
+              className="w-full px-2 py-1.5 bg-white border border-slate-300 rounded text-sm font-mono"
+            />
+            <datalist id="numeral-subbase-presets">
+              <option value="0">0 (None)</option>
+              <option value="5">5 (Quinary sub-base)</option>
+              <option value="10">10 (Decimal sub-base)</option>
+              <option value="20">20 (Vigesimal sub-base)</option>
+            </datalist>
           </label>
           <label className="space-y-1">
             <span className="block font-semibold text-slate-700">Order</span>

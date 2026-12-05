@@ -276,12 +276,13 @@ export function exportGrammarSketchMarkdown(state: LanguageProjectState): string
 
   lines.push('## 4. Numeral & Counting System');
   lines.push('');
-  lines.push(`- **Base & Order:** Base-${numCfg.base} (${numCfg.order})`);
+  lines.push(`- **Base & Order:** Base-${numCfg.base}${numCfg.subBase ? ` (sub-base ${numCfg.subBase})` : ''} (${numCfg.order})`);
   lines.push(
     `- **Linkers / Ordinals / Classifier:** Additive \`${numCfg.additiveLinker || '(none)'}\`, Multiplier \`${numCfg.multiplierLinker || '(none)'}\`, Ordinal \`${numCfg.ordinalPrefix || ''}_${numCfg.ordinalSuffix || ''}\`, Classifier \`${numCfg.classifier || '(none)'}\``
   );
   lines.push('');
-  const numeralRows = generateNumeralTable(state, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, numCfg.base, numCfg.base + 1, numCfg.base * numCfg.base]);
+  const sketchSampleNums = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, numCfg.base, numCfg.base + 1, numCfg.base * numCfg.base].filter((v) => v <= 9999);
+  const numeralRows = generateNumeralTable(state, sketchSampleNums);
   lines.push('| Value | Breakdown | Surface (SR) | Written |');
   lines.push('|---|---|---|---|');
   for (const n of numeralRows) {
@@ -389,7 +390,8 @@ export function exportGrammarSketchHtml(state: LanguageProjectState): string {
     })
     .join('');
 
-  const numeralRowsHtml = generateNumeralTable(state, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, numCfg.base, numCfg.base + 1, numCfg.base * numCfg.base])
+  const htmlSampleNums = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, numCfg.base, numCfg.base + 1, numCfg.base * numCfg.base].filter((v) => v <= 9999);
+  const numeralRowsHtml = generateNumeralTable(state, htmlSampleNums)
     .map(
       (n) =>
         `<tr><td>${n.value}</td><td>${escHtml(n.glossBreakdown)}</td><td><code>[${escHtml(n.surfaceForm)}]</code></td><td><strong>${escHtml(n.written)}</strong></td></tr>`

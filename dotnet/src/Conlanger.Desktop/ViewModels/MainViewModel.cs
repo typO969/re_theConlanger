@@ -596,7 +596,8 @@ public sealed class MainViewModel : ViewModelBase
     public IReadOnlyList<string> GlyphVariantOptions { get; } = ["Default", "Initial", "Medial", "Final"];
     public Array DerivationalModes => Enum.GetValues(typeof(DerivationalMode));
     public IReadOnlyList<string> NumberOptions { get; } = ["Sing", "Pl"];
-    public IReadOnlyList<int> NumeralBaseOptions { get; } = [5, 8, 10, 12, 20];
+    public IReadOnlyList<int> NumeralBaseOptions { get; } = [2, 5, 8, 10, 12, 16, 20, 60];
+    public IReadOnlyList<int> NumeralSubBaseOptions { get; } = [0, 5, 10, 20];
     public Array NumeralOrders => Enum.GetValues(typeof(NumeralOrder));
 
     // Toolbar properties
@@ -775,7 +776,54 @@ public sealed class MainViewModel : ViewModelBase
     public int SelectedNumeralBase
     {
         get => _project.NumeralConfig.Base;
-        set { _project.NumeralConfig.Base = value is 5 or 8 or 10 or 12 or 20 ? value : 10; OnPropertyChanged(); CommitAndRefresh("Numeral base updated"); }
+        set
+        {
+            int clamped = Math.Clamp(value, 2, 100);
+            if (_project.NumeralConfig.Base != clamped)
+            {
+                _project.NumeralConfig.Base = clamped;
+                if (_project.NumeralConfig.SubBase >= clamped)
+                    _project.NumeralConfig.SubBase = 0;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(NumeralBaseText));
+                OnPropertyChanged(nameof(SelectedNumeralSubBase));
+                OnPropertyChanged(nameof(NumeralSubBaseText));
+                CommitAndRefresh("Numeral base updated");
+            }
+        }
+    }
+    public string NumeralBaseText
+    {
+        get => _project.NumeralConfig.Base.ToString();
+        set
+        {
+            if (int.TryParse(value?.Trim(), out int parsed) && parsed is >= 2 and <= 100)
+                SelectedNumeralBase = parsed;
+        }
+    }
+    public int SelectedNumeralSubBase
+    {
+        get => _project.NumeralConfig.SubBase;
+        set
+        {
+            int valid = value >= 2 && value < _project.NumeralConfig.Base ? value : 0;
+            if (_project.NumeralConfig.SubBase != valid)
+            {
+                _project.NumeralConfig.SubBase = valid;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(NumeralSubBaseText));
+                CommitAndRefresh("Numeral sub-base updated");
+            }
+        }
+    }
+    public string NumeralSubBaseText
+    {
+        get => _project.NumeralConfig.SubBase.ToString();
+        set
+        {
+            if (int.TryParse(value?.Trim(), out int parsed) && (parsed == 0 || (parsed >= 2 && parsed < _project.NumeralConfig.Base)))
+                SelectedNumeralSubBase = parsed;
+        }
     }
     public NumeralOrder SelectedNumeralOrder
     {
@@ -1454,6 +1502,9 @@ public sealed class MainViewModel : ViewModelBase
         OnPropertyChanged(nameof(DerivBase1));
         OnPropertyChanged(nameof(DerivSecondOrAffix));
         OnPropertyChanged(nameof(SelectedNumeralBase));
+        OnPropertyChanged(nameof(NumeralBaseText));
+        OnPropertyChanged(nameof(SelectedNumeralSubBase));
+        OnPropertyChanged(nameof(NumeralSubBaseText));
         OnPropertyChanged(nameof(SelectedNumeralOrder));
         OnPropertyChanged(nameof(NumeralAdditiveLinker));
         OnPropertyChanged(nameof(NumeralMultiplierLinker));

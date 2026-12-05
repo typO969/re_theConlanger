@@ -44,6 +44,7 @@ function inferPresetIdFromState(state: LanguageProjectState): string {
   if (wsName.includes('kiswahili') || wsName.includes('swahili')) return 'swahili';
   if (wsName.includes('русский') || wsName.includes('cyrillic') || wsName.includes('russian')) return 'russian';
   if (wsName.includes('indonesia') || wsName.includes('nusantara')) return 'indonesian';
+  if (wsName.includes('cuneiform') || wsName.includes('sumerian') || wsName.includes('eme-ĝir')) return 'sumerian';
   return 'default';
 }
 

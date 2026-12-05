@@ -347,6 +347,7 @@ public enum NumeralOrder { BigToSmall, SmallToBig }
 public sealed class NumeralConfig
 {
     public int Base { get; set; } = 10;
+    public int SubBase { get; set; } = 0;
     public NumeralOrder Order { get; set; } = NumeralOrder.BigToSmall;
     public string AdditiveLinker { get; set; } = "";
     public string MultiplierLinker { get; set; } = "";
