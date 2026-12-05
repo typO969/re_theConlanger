@@ -1116,7 +1116,7 @@ public static class DiachronicEngine
                 new HistoricalBranchSpec("b2", "Southern Branch", "romance-lenition", false)
             };
 
-        var originalPhones = new HashSet<string>(protoProject.Phonemes.Select(p => StripSuprasegmentals(p.Symbol)));
+        var originalPhones = new HashSet<string>(protoProject.Phonemes.Select(p => PhonologyEngine.StripSuprasegmentals(p.Symbol)));
         var protoWords = protoProject.Lexemes
             .Select(l => (
                 Lex: l,
@@ -1173,9 +1173,9 @@ public static class DiachronicEngine
             foreach (var row in cognates)
             {
                 foreach (var ph in MorphologyEngine.SplitPhones(row.ProtoUr))
-                    protoPhoneSet.Add(StripSuprasegmentals(ph));
+                    protoPhoneSet.Add(PhonologyEngine.StripSuprasegmentals(ph));
                 foreach (var ph in MorphologyEngine.SplitPhones(row.Branches[bIdx].DaughterUr))
-                    branchPhoneSet.Add(StripSuprasegmentals(ph));
+                    branchPhoneSet.Add(PhonologyEngine.StripSuprasegmentals(ph));
             }
 
             var emergent = branchPhoneSet.Where(p => !originalPhones.Contains(p)).OrderBy(x => x).ToList();
