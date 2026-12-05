@@ -112,30 +112,130 @@
                         <ControlTemplate TargetType="TabItem">
                             <Border x:Name="Bd"
                                     Background="{TemplateBinding Background}"
-                                    BorderBrush="{TemplateBinding BorderBrush}"
-                                    BorderThickness="1,1,1,0"
+                                    BorderBrush="{DynamicResource BorderBrushPrimary}"
+                                    BorderThickness="1,0,1,0"
                                     CornerRadius="4,4,0,0"
-                                    Margin="0,0,2,0"
-                                    Padding="{TemplateBinding Padding}">
-                                <ContentPresenter VerticalAlignment="Center"
-                                                  HorizontalAlignment="Center"
-                                                  ContentSource="Header"
-                                                  RecognizesAccessKey="True" />
+                                    Margin="0,0,2,0">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="3" />
+                                        <RowDefinition Height="*" />
+                                    </Grid.RowDefinitions>
+                                    <Border x:Name="AccentStrip"
+                                            Grid.Row="0"
+                                            Background="{TemplateBinding BorderBrush}"
+                                            CornerRadius="3,3,0,0"
+                                            Opacity="0.50" />
+                                    <ContentPresenter Grid.Row="1"
+                                                      Margin="{TemplateBinding Padding}"
+                                                      VerticalAlignment="Center"
+                                                      HorizontalAlignment="Center"
+                                                      ContentSource="Header"
+                                                      RecognizesAccessKey="True" />
+                                </Grid>
                             </Border>
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsSelected" Value="True">
-                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource TabItemSelectedBackgroundBrush}" />
+                                    <Setter TargetName="AccentStrip" Property="Opacity" Value="1.0" />
                                     <Setter TargetName="Bd" Property="Margin" Value="0,0,2,-1" />
                                     <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
                                     <Setter Property="FontWeight" Value="SemiBold" />
                                 </Trigger>
                                 <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="Bd" Property="Opacity" Value="0.90" />
+                                    <Setter TargetName="AccentStrip" Property="Opacity" Value="0.88" />
+                                    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
                                 </Trigger>
                             </ControlTemplate.Triggers>
                         </ControlTemplate>
                     </Setter.Value>
                 </Setter>
+                <Style.Triggers>
+                    <Trigger Property="IsSelected" Value="True">
+                        <Setter Property="Background" Value="{DynamicResource TabItemSelectedBackgroundBrush}" />
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
+
+            <Style x:Key="PhonologyTabStyle" TargetType="TabItem" BasedOn="{StaticResource {x:Type TabItem}}">
+                <Setter Property="Background" Value="{DynamicResource PhonologyTabBgBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource PhonologyTabAccentBrush}" />
+                <Style.Triggers>
+                    <Trigger Property="IsSelected" Value="True">
+                        <Setter Property="Background" Value="{DynamicResource PhonologyTabActiveBgBrush}" />
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
+            <Style x:Key="MorphologyTabStyle" TargetType="TabItem" BasedOn="{StaticResource {x:Type TabItem}}">
+                <Setter Property="Background" Value="{DynamicResource MorphologyTabBgBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource MorphologyTabAccentBrush}" />
+                <Style.Triggers>
+                    <Trigger Property="IsSelected" Value="True">
+                        <Setter Property="Background" Value="{DynamicResource MorphologyTabActiveBgBrush}" />
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
+            <Style x:Key="SyntaxTabStyle" TargetType="TabItem" BasedOn="{StaticResource {x:Type TabItem}}">
+                <Setter Property="Background" Value="{DynamicResource SyntaxTabBgBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource SyntaxTabAccentBrush}" />
+                <Style.Triggers>
+                    <Trigger Property="IsSelected" Value="True">
+                        <Setter Property="Background" Value="{DynamicResource SyntaxTabActiveBgBrush}" />
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
+            <Style x:Key="OrthographyTabStyle" TargetType="TabItem" BasedOn="{StaticResource {x:Type TabItem}}">
+                <Setter Property="Background" Value="{DynamicResource OrthographyTabBgBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource OrthographyTabAccentBrush}" />
+                <Style.Triggers>
+                    <Trigger Property="IsSelected" Value="True">
+                        <Setter Property="Background" Value="{DynamicResource OrthographyTabActiveBgBrush}" />
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
+            <Style x:Key="WritingSystemsTabStyle" TargetType="TabItem" BasedOn="{StaticResource {x:Type TabItem}}">
+                <Setter Property="Background" Value="{DynamicResource WritingSystemsTabBgBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource WritingSystemsTabAccentBrush}" />
+                <Style.Triggers>
+                    <Trigger Property="IsSelected" Value="True">
+                        <Setter Property="Background" Value="{DynamicResource WritingSystemsTabActiveBgBrush}" />
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
+            <Style x:Key="EvolutionTabStyle" TargetType="TabItem" BasedOn="{StaticResource {x:Type TabItem}}">
+                <Setter Property="Background" Value="{DynamicResource EvolutionTabBgBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource EvolutionTabAccentBrush}" />
+                <Style.Triggers>
+                    <Trigger Property="IsSelected" Value="True">
+                        <Setter Property="Background" Value="{DynamicResource EvolutionTabActiveBgBrush}" />
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
+            <Style x:Key="OutputTabStyle" TargetType="TabItem" BasedOn="{StaticResource {x:Type TabItem}}">
+                <Setter Property="Background" Value="{DynamicResource OutputTabBgBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource OutputTabAccentBrush}" />
+                <Style.Triggers>
+                    <Trigger Property="IsSelected" Value="True">
+                        <Setter Property="Background" Value="{DynamicResource OutputTabActiveBgBrush}" />
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
+            <Style x:Key="InspectorsTabStyle" TargetType="TabItem" BasedOn="{StaticResource {x:Type TabItem}}">
+                <Setter Property="Background" Value="{DynamicResource InspectorsTabBgBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource InspectorsTabAccentBrush}" />
+                <Style.Triggers>
+                    <Trigger Property="IsSelected" Value="True">
+                        <Setter Property="Background" Value="{DynamicResource InspectorsTabActiveBgBrush}" />
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
+            <Style x:Key="ExtensionsTabStyle" TargetType="TabItem" BasedOn="{StaticResource {x:Type TabItem}}">
+                <Setter Property="Background" Value="{DynamicResource ExtensionsTabBgBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource ExtensionsTabAccentBrush}" />
+                <Style.Triggers>
+                    <Trigger Property="IsSelected" Value="True">
+                        <Setter Property="Background" Value="{DynamicResource ExtensionsTabActiveBgBrush}" />
+                    </Trigger>
+                </Style.Triggers>
             </Style>
 
             <Style TargetType="DataGridColumnHeader">

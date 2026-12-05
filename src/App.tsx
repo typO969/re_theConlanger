@@ -55,6 +55,18 @@ const TABS: TabId[] = [
   'Extensions',
 ];
 
+const TAB_COLOR_CLASS: Record<TabId, string> = {
+  Phonology: 'tab-phonology',
+  Morphology: 'tab-morphology',
+  Syntax: 'tab-syntax',
+  Orthography: 'tab-orthography',
+  'Writing Systems': 'tab-writing',
+  Evolution: 'tab-evolution',
+  Output: 'tab-output',
+  Inspectors: 'tab-inspectors',
+  Extensions: 'tab-extensions',
+};
+
 export const App: React.FC = () => {
   const [initialLoaded] = useState(() => loadAutosavedProject());
   const [projectState, setProjectState] = useState<LanguageProjectState>(() =>
@@ -495,15 +507,16 @@ export const App: React.FC = () => {
       <nav className="bg-slate-200 border-b border-slate-300 px-5 pt-2 flex flex-wrap gap-1">
         {TABS.map((tab) => {
           const isActive = activeTab === tab;
+          const colorCls = TAB_COLOR_CLASS[tab];
           return (
             <button
               key={tab}
               type="button"
               onClick={() => setActiveTab(tab)}
-              className={`px-3.5 py-1.5 text-sm font-medium rounded-t border-t border-l border-r ${
+              className={`tab-btn-hint ${colorCls} px-3.5 py-1.5 text-sm font-medium rounded-t border-l border-r ${
                 isActive
-                  ? 'bg-slate-100 border-slate-300 text-slate-900 -mb-px pb-2'
-                  : 'bg-slate-200/70 border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-200'
+                  ? 'tab-active font-semibold -mb-px pb-2'
+                  : 'tab-inactive'
               }`}
             >
               {tab}
@@ -512,7 +525,8 @@ export const App: React.FC = () => {
         })}
       </nav>
 
-      <main className="flex-1 max-w-6xl w-full mx-auto pb-4">
+      <div className={`flex-1 flex flex-col tab-workspace-accent ${TAB_COLOR_CLASS[activeTab]}`}>
+        <main className="flex-1 max-w-6xl w-full mx-auto pb-4">
         {activeTab === 'Phonology' && (
           <PhonologyTab state={projectState} onUpdate={updateProject} />
         )}
@@ -534,7 +548,8 @@ export const App: React.FC = () => {
         {activeTab === 'Output' && <OutputTab state={projectState} />}
         {activeTab === 'Inspectors' && <InspectorsTab state={projectState} />}
         {activeTab === 'Extensions' && <ExtensionsTab state={projectState} onUpdate={updateProject} />}
-      </main>
+        </main>
+      </div>
 
       {/* Central Diagnostics Bar (Roadmap Phase 0 #3) */}
       <footer className="bg-white border-t border-slate-300 px-5 py-2 text-xs">

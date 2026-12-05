@@ -84,31 +84,31 @@
 
         <!-- Main Workspace Tabs (All 9 Declarative XAML UserControls) -->
         <TabControl Margin="10" Background="{DynamicResource CardBackgroundBrush}">
-            <TabItem Header="Phonology &amp; Phonotactics">
+            <TabItem Style="{StaticResource PhonologyTabStyle}" Header="Phonology &amp; Phonotactics">
                 <views:PhonologyTab />
             </TabItem>
-            <TabItem Header="Morphology &amp; Lexicon">
+            <TabItem Style="{StaticResource MorphologyTabStyle}" Header="Morphology &amp; Lexicon">
                 <views:MorphologyTab />
             </TabItem>
-            <TabItem Header="Syntax">
+            <TabItem Style="{StaticResource SyntaxTabStyle}" Header="Syntax">
                 <views:SyntaxTab />
             </TabItem>
-            <TabItem Header="Orthography">
+            <TabItem Style="{StaticResource OrthographyTabStyle}" Header="Orthography">
                 <views:OrthographyTab />
             </TabItem>
-            <TabItem Header="Writing Systems (Vector Shaping)">
+            <TabItem Style="{StaticResource WritingSystemsTabStyle}" Header="Writing Systems (Vector Shaping)">
                 <views:WritingSystemsTab />
             </TabItem>
-            <TabItem Header="Output &amp; Generator">
+            <TabItem Style="{StaticResource OutputTabStyle}" Header="Output &amp; Generator">
                 <views:OutputTab />
             </TabItem>
-            <TabItem Header="Inspectors">
+            <TabItem Style="{StaticResource InspectorsTabStyle}" Header="Inspectors">
                 <views:InspectorsTab />
             </TabItem>
-            <TabItem Header="Extensions &amp; Pipeline">
+            <TabItem Style="{StaticResource ExtensionsTabStyle}" Header="Extensions &amp; Pipeline">
                 <views:ExtensionsTab />
             </TabItem>
-            <TabItem Header="Evolution">
+            <TabItem Style="{StaticResource EvolutionTabStyle}" Header="Evolution">
                 <views:EvolutionTab />
             </TabItem>
         </TabControl>

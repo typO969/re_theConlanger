@@ -73,4 +73,41 @@
     <SolidColorBrush x:Key="CanvasInkSecondaryBrush" Color="#1E293B" />
     <SolidColorBrush x:Key="CanvasGridBrush" Color="#E2E8F0" />
     <SolidColorBrush x:Key="AnchorStrokeBrush" Color="#FFFFFF" />
+
+    <!-- Per-Tab Linguistic Color Hints -->
+    <SolidColorBrush x:Key="PhonologyTabBgBrush" Color="#F0F9FF" />
+    <SolidColorBrush x:Key="PhonologyTabActiveBgBrush" Color="#E0F2FE" />
+    <SolidColorBrush x:Key="PhonologyTabAccentBrush" Color="#0284C7" />
+
+    <SolidColorBrush x:Key="MorphologyTabBgBrush" Color="#ECFDF5" />
+    <SolidColorBrush x:Key="MorphologyTabActiveBgBrush" Color="#D1FAE5" />
+    <SolidColorBrush x:Key="MorphologyTabAccentBrush" Color="#059669" />
+
+    <SolidColorBrush x:Key="SyntaxTabBgBrush" Color="#EEF2FF" />
+    <SolidColorBrush x:Key="SyntaxTabActiveBgBrush" Color="#E0E7FF" />
+    <SolidColorBrush x:Key="SyntaxTabAccentBrush" Color="#4F46E5" />
+
+    <SolidColorBrush x:Key="OrthographyTabBgBrush" Color="#FFFBEB" />
+    <SolidColorBrush x:Key="OrthographyTabActiveBgBrush" Color="#FEF3C7" />
+    <SolidColorBrush x:Key="OrthographyTabAccentBrush" Color="#D97706" />
+
+    <SolidColorBrush x:Key="WritingSystemsTabBgBrush" Color="#FFF1F2" />
+    <SolidColorBrush x:Key="WritingSystemsTabActiveBgBrush" Color="#FFE4E6" />
+    <SolidColorBrush x:Key="WritingSystemsTabAccentBrush" Color="#E11D48" />
+
+    <SolidColorBrush x:Key="EvolutionTabBgBrush" Color="#FFF7ED" />
+    <SolidColorBrush x:Key="EvolutionTabActiveBgBrush" Color="#FFEDD5" />
+    <SolidColorBrush x:Key="EvolutionTabAccentBrush" Color="#EA580C" />
+
+    <SolidColorBrush x:Key="OutputTabBgBrush" Color="#EFF6FF" />
+    <SolidColorBrush x:Key="OutputTabActiveBgBrush" Color="#DBEAFE" />
+    <SolidColorBrush x:Key="OutputTabAccentBrush" Color="#2563EB" />
+
+    <SolidColorBrush x:Key="InspectorsTabBgBrush" Color="#F0FDFA" />
+    <SolidColorBrush x:Key="InspectorsTabActiveBgBrush" Color="#CCFBF1" />
+    <SolidColorBrush x:Key="InspectorsTabAccentBrush" Color="#0D9488" />
+
+    <SolidColorBrush x:Key="ExtensionsTabBgBrush" Color="#F5F3FF" />
+    <SolidColorBrush x:Key="ExtensionsTabActiveBgBrush" Color="#EDE9FE" />
+    <SolidColorBrush x:Key="ExtensionsTabAccentBrush" Color="#7C3AED" />
 </ResourceDictionary>

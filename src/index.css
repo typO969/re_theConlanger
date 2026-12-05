@@ -257,3 +257,67 @@ html.dark .text-blue-800,
 html.dark .text-blue-700 {
   color: #93c5fd;
 }
+
+/* Per-Tab Linguistic Color Hints (Light & Dark) */
+.tab-btn-hint {
+  border-top-width: 3px;
+  border-top-style: solid;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.tab-phonology { --tab-bg: #f0f9ff; --tab-active-bg: #e0f2fe; --tab-accent: #0284c7; --tab-border: #bae6fd; --tab-wash: rgba(2, 132, 199, 0.045); }
+.tab-morphology { --tab-bg: #ecfdf5; --tab-active-bg: #d1fae5; --tab-accent: #059669; --tab-border: #a7f3d0; --tab-wash: rgba(5, 150, 105, 0.045); }
+.tab-syntax { --tab-bg: #eef2ff; --tab-active-bg: #e0e7ff; --tab-accent: #4f46e5; --tab-border: #c7d2fe; --tab-wash: rgba(79, 70, 229, 0.045); }
+.tab-orthography { --tab-bg: #fffbeb; --tab-active-bg: #fef3c7; --tab-accent: #d97706; --tab-border: #fde68a; --tab-wash: rgba(217, 119, 6, 0.045); }
+.tab-writing { --tab-bg: #fff1f2; --tab-active-bg: #ffe4e6; --tab-accent: #e11d48; --tab-border: #fecdd3; --tab-wash: rgba(225, 29, 72, 0.045); }
+.tab-evolution { --tab-bg: #fff7ed; --tab-active-bg: #ffedd5; --tab-accent: #ea580c; --tab-border: #fed7aa; --tab-wash: rgba(234, 88, 12, 0.045); }
+.tab-output { --tab-bg: #eff6ff; --tab-active-bg: #dbeafe; --tab-accent: #2563eb; --tab-border: #bfdbfe; --tab-wash: rgba(37, 99, 235, 0.045); }
+.tab-inspectors { --tab-bg: #f0fdfa; --tab-active-bg: #ccfbf1; --tab-accent: #0d9488; --tab-border: #99f6e4; --tab-wash: rgba(13, 148, 136, 0.045); }
+.tab-extensions { --tab-bg: #f5f3ff; --tab-active-bg: #ede9fe; --tab-accent: #7c3aed; --tab-border: #ddd6fe; --tab-wash: rgba(124, 58, 237, 0.045); }
+
+html.dark .tab-phonology { --tab-bg: #0e2238; --tab-active-bg: #123252; --tab-accent: #38bdf8; --tab-border: #1e4976; --tab-wash: rgba(56, 189, 248, 0.055); }
+html.dark .tab-morphology { --tab-bg: #0b2922; --tab-active-bg: #103d31; --tab-accent: #34d399; --tab-border: #195645; --tab-wash: rgba(52, 211, 153, 0.055); }
+html.dark .tab-syntax { --tab-bg: #181c3e; --tab-active-bg: #242a5c; --tab-accent: #818cf8; --tab-border: #363e82; --tab-wash: rgba(129, 140, 248, 0.055); }
+html.dark .tab-orthography { --tab-bg: #291f0b; --tab-active-bg: #3d2d0e; --tab-accent: #fbbf24; --tab-border: #634815; --tab-wash: rgba(251, 191, 36, 0.055); }
+html.dark .tab-writing { --tab-bg: #2e131d; --tab-active-bg: #451a2a; --tab-accent: #fb7185; --tab-border: #6b263f; --tab-wash: rgba(251, 113, 133, 0.055); }
+html.dark .tab-evolution { --tab-bg: #2d190c; --tab-active-bg: #442511; --tab-accent: #fb923c; --tab-border: #6b3818; --tab-wash: rgba(251, 146, 60, 0.055); }
+html.dark .tab-output { --tab-bg: #11203e; --tab-active-bg: #19305c; --tab-accent: #60a5fa; --tab-border: #254887; --tab-wash: rgba(96, 165, 250, 0.055); }
+html.dark .tab-inspectors { --tab-bg: #0c2829; --tab-active-bg: #113c3d; --tab-accent: #2dd4bf; --tab-border: #195b5d; --tab-wash: rgba(45, 212, 191, 0.055); }
+html.dark .tab-extensions { --tab-bg: #20163b; --tab-active-bg: #302059; --tab-accent: #a78bfa; --tab-border: #483085; --tab-wash: rgba(167, 139, 250, 0.055); }
+
+.tab-btn-hint.tab-inactive {
+  background-color: var(--tab-bg);
+  border-left-color: transparent;
+  border-right-color: transparent;
+  border-top-color: color-mix(in srgb, var(--tab-accent) 45%, transparent);
+  color: #334155;
+}
+
+.tab-btn-hint.tab-inactive:hover {
+  background-color: var(--tab-active-bg);
+  border-top-color: var(--tab-accent);
+  color: #0f172a;
+}
+
+.tab-btn-hint.tab-active {
+  background-color: var(--tab-active-bg);
+  border-left-color: var(--tab-border);
+  border-right-color: var(--tab-border);
+  border-top-color: var(--tab-accent);
+  color: #0f172a;
+}
+
+html.dark .tab-btn-hint.tab-inactive {
+  color: #cbd5e1;
+}
+
+html.dark .tab-btn-hint.tab-inactive:hover,
+html.dark .tab-btn-hint.tab-active {
+  color: #f8fafc;
+}
+
+.tab-workspace-accent {
+  border-top: 2px solid var(--tab-accent);
+  background-image: linear-gradient(to bottom, var(--tab-wash), transparent 140px);
+}
+
