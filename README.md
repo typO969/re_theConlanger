@@ -1,6 +1,6 @@
 # re_the.Conlanger
 
-## it has come a long way, but it has so very far to go.
+## From articulatory phonology, to custom vector scripts, and accurate IPA speech synthesis.
 
 A dual-platform (**React + TypeScript Web** and **.NET 10 LTS WPF Desktop**) computational linguistics workbench and constructed-language studio sharing a unified Schema v2 `.clproj.json` project format, deterministic generation pipeline, and custom writing-system shaping engine.
 
