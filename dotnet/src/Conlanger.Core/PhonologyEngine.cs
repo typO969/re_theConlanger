@@ -337,7 +337,7 @@ public static class PhonologyEngine
         return issues;
     }
 
-    private static Phoneme ResolvePhoneme(string phone, LanguageProject project)
+    public static Phoneme ResolvePhoneme(string phone, LanguageProject project)
     {
         var cleanStress = StripStressMark(phone);
         var cleanBase = StripSuprasegmentals(phone);
@@ -346,7 +346,7 @@ public static class PhonologyEngine
             ?? ProjectFactory.CreatePhoneme(cleanBase, IsVowel(cleanBase, project) ? "V" : "C");
     }
 
-    private static bool IsToneContextSelector(string expected)
+    public static bool IsToneContextSelector(string expected)
     {
         var trimmed = expected.Trim();
         if (!trimmed.StartsWith('[') || !trimmed.EndsWith(']')) return false;
@@ -357,7 +357,7 @@ public static class PhonologyEngine
             || inner.Contains("low-tone", StringComparison.Ordinal);
     }
 
-    private static int FindAdjacentTbuIndex(IReadOnlyList<string> phones, int startIdx, int step, LanguageProject project)
+    public static int FindAdjacentTbuIndex(IReadOnlyList<string> phones, int startIdx, int step, LanguageProject project)
     {
         for (int i = startIdx; i >= 0 && i < phones.Count; i += step)
         {
