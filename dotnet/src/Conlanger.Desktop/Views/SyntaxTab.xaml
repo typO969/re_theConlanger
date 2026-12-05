@@ -17,35 +17,35 @@
             <StackPanel>
                 <WrapPanel Orientation="Horizontal" Margin="0,0,0,8">
                     <StackPanel Margin="0,0,14,6">
-                        <TextBlock Text="Word Order" Foreground="#475569" Margin="0,0,0,4" />
+                        <TextBlock Text="Word Order" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
                         <ComboBox ItemsSource="{Binding WordOrders}" SelectedItem="{Binding SelectedWordOrder}" Width="110" />
                     </StackPanel>
                     <StackPanel Margin="0,0,14,6">
-                        <TextBlock Text="Clause Template" Foreground="#475569" Margin="0,0,0,4" />
+                        <TextBlock Text="Clause Template" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
                         <ComboBox ItemsSource="{Binding ClauseTemplates}" SelectedItem="{Binding SelectedClauseTemplate}" Width="125" />
                     </StackPanel>
                     <StackPanel Margin="0,0,14,6">
-                        <TextBlock Text="Case Alignment" Foreground="#475569" Margin="0,0,0,4" />
+                        <TextBlock Text="Case Alignment" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
                         <ComboBox ItemsSource="{Binding AlignmentSystems}" SelectedItem="{Binding SelectedAlignment}" Width="120" />
                     </StackPanel>
                     <StackPanel Margin="0,0,14,6">
-                        <TextBlock Text="Adjective Order" Foreground="#475569" Margin="0,0,0,4" />
+                        <TextBlock Text="Adjective Order" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
                         <ComboBox ItemsSource="{Binding ModifierOrders}" SelectedItem="{Binding SelectedAdjectiveOrder}" Width="120" />
                     </StackPanel>
                     <StackPanel Margin="0,0,14,6">
-                        <TextBlock Text="Determiner Order" Foreground="#475569" Margin="0,0,0,4" />
+                        <TextBlock Text="Determiner Order" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
                         <ComboBox ItemsSource="{Binding ModifierOrders}" SelectedItem="{Binding SelectedDeterminerOrder}" Width="120" />
                     </StackPanel>
                     <StackPanel Margin="0,0,14,6">
-                        <TextBlock Text="Adposition" Foreground="#475569" Margin="0,0,0,4" />
+                        <TextBlock Text="Adposition" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
                         <ComboBox ItemsSource="{Binding AdpositionOrders}" SelectedItem="{Binding SelectedAdpositionType}" Width="120" />
                     </StackPanel>
                     <StackPanel Margin="0,0,14,6">
-                        <TextBlock Text="Y/N Questions" Foreground="#475569" Margin="0,0,0,4" />
+                        <TextBlock Text="Y/N Questions" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
                         <ComboBox ItemsSource="{Binding QuestionStrategies}" SelectedItem="{Binding SelectedQuestionStrategy}" Width="110" />
                     </StackPanel>
                     <StackPanel Margin="0,0,14,6">
-                        <TextBlock Text="Max Depth (0-3)" Foreground="#475569" Margin="0,0,0,4" />
+                        <TextBlock Text="Max Depth (0-3)" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
                         <TextBox Text="{Binding MaxClauseDepth, UpdateSourceTrigger=PropertyChanged}" Width="80" />
                     </StackPanel>
                 </WrapPanel>
@@ -65,29 +65,29 @@
                     </Grid.ColumnDefinitions>
 
                     <StackPanel Grid.Column="0" Margin="0,0,14,0">
-                        <TextBlock Text="Custom CFG Overrides (one per line, e.g. NP -> DET N ADJ)" Foreground="#475569" Margin="0,0,0,4" />
+                        <TextBlock Text="Custom CFG Overrides (one per line, e.g. NP -> DET N ADJ)" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
                         <TextBox Text="{Binding CustomSyntaxRulesText, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" Height="56" VerticalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="12" Padding="6" />
                     </StackPanel>
 
                     <WrapPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom">
                         <StackPanel Margin="0,0,12,4">
-                            <TextBlock Text="Approx. Words" Foreground="#475569" Margin="0,0,0,4" />
+                            <TextBlock Text="Approx. Words" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
                             <TextBox Text="{Binding SyntaxApproxWords, UpdateSourceTrigger=PropertyChanged}" Width="82" />
                         </StackPanel>
                         <StackPanel Margin="0,0,12,4">
-                            <TextBlock Text="Preview Mood" Foreground="#475569" Margin="0,0,0,4" />
+                            <TextBlock Text="Preview Mood" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
                             <ComboBox ItemsSource="{Binding SyntaxMoodOptions}" SelectedItem="{Binding SyntaxMoodPreview}" Width="115" />
                         </StackPanel>
                         <StackPanel Margin="0,0,12,4">
-                            <TextBlock Text="Voice" Foreground="#475569" Margin="0,0,0,4" />
+                            <TextBlock Text="Voice" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
                             <ComboBox ItemsSource="{Binding SyntaxVoiceOptions}" SelectedItem="{Binding SyntaxVoicePreview}" Width="95" />
                         </StackPanel>
                         <StackPanel Margin="0,0,12,4">
-                            <TextBlock Text="Tense" Foreground="#475569" Margin="0,0,0,4" />
+                            <TextBlock Text="Tense" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
                             <ComboBox ItemsSource="{Binding SyntaxTenseOptions}" SelectedItem="{Binding SyntaxTensePreview}" Width="82" />
                         </StackPanel>
                         <StackPanel Margin="0,0,12,4">
-                            <TextBlock Text="Seed" Foreground="#475569" Margin="0,0,0,4" />
+                            <TextBlock Text="Seed" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
                             <TextBox Text="{Binding SyntaxPreviewSeed, UpdateSourceTrigger=PropertyChanged}" Width="72" />
                         </StackPanel>
                         <Button Content="Sample New Seed" Command="{Binding SampleSyntaxSeedCommand}" VerticalAlignment="Bottom" Margin="0,0,6,4" />
@@ -116,22 +116,22 @@
 
                 <GroupBox Grid.Row="0" Header="Orthographic &amp; Phonological Output" Margin="0,0,0,8">
                     <StackPanel>
-                        <TextBox Text="{Binding SyntaxWrittenPreview, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" FontSize="17" FontWeight="SemiBold" Padding="8" Background="#F8FAFC" BorderThickness="0" />
-                        <TextBox Text="{Binding SyntaxSurfacePreview, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" FontFamily="Consolas" FontSize="12.5" Foreground="#475569" Padding="8,4,8,6" Background="#F8FAFC" BorderThickness="0" />
+                        <TextBox Text="{Binding SyntaxWrittenPreview, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" FontSize="17" FontWeight="SemiBold" Padding="8" Background="{DynamicResource SubtleSurfaceBrush}" BorderThickness="0" />
+                        <TextBox Text="{Binding SyntaxSurfacePreview, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" FontFamily="Consolas" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" Padding="8,4,8,6" Background="{DynamicResource SubtleSurfaceBrush}" BorderThickness="0" />
                     </StackPanel>
                 </GroupBox>
 
                 <GroupBox Grid.Row="1" Header="Linearized Leaves (Lemma / Category)" Margin="0,0,0,8">
-                    <TextBox Text="{Binding SyntaxLinearPreview, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" FontSize="13.5" Padding="8" Background="#F8FAFC" BorderThickness="0" />
+                    <TextBox Text="{Binding SyntaxLinearPreview, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" FontSize="13.5" Padding="8" Background="{DynamicResource SubtleSurfaceBrush}" BorderThickness="0" />
                 </GroupBox>
 
                 <GroupBox Grid.Row="2" Header="Interlinear Glossed Text (Leipzig IGT)">
-                    <TextBox Text="{Binding SyntaxIgtPreview, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="12.5" Padding="8" Background="#F8FAFC" BorderThickness="0" />
+                    <TextBox Text="{Binding SyntaxIgtPreview, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="12.5" Padding="8" Background="{DynamicResource SubtleSurfaceBrush}" BorderThickness="0" />
                 </GroupBox>
             </Grid>
 
             <GroupBox Grid.Row="0" Grid.Column="1" Header="Syntax Tree Hierarchy" Margin="0,0,0,8">
-                <TextBox Text="{Binding SyntaxTreeSummary, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="13" Padding="10" Background="#F8FAFC" BorderThickness="0" />
+                <TextBox Text="{Binding SyntaxTreeSummary, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="13" Padding="10" Background="{DynamicResource SubtleSurfaceBrush}" BorderThickness="0" />
             </GroupBox>
 
             <GroupBox Grid.Row="1" Grid.ColumnSpan="2" Header="Interactive Phrase / Gloss Composer">
@@ -154,7 +154,7 @@
                         <ComboBox ItemsSource="{Binding SyntaxTenseOptions}" SelectedItem="{Binding ComposerTense}" Width="62" Margin="0,0,4,4" />
                         <ComboBox ItemsSource="{Binding SyntaxMoodOptions}" SelectedItem="{Binding ComposerMood}" Width="92" Margin="0,0,4,4" />
                         <ComboBox ItemsSource="{Binding SyntaxVoiceOptions}" SelectedItem="{Binding ComposerVoice}" Width="74" Margin="0,0,8,4" />
-                        <Button Content="Compose Phrase" Command="{Binding ComposePhraseCommand}" Background="#0F172A" Foreground="White" Margin="0,0,6,4" />
+                        <Button Content="Compose Phrase" Command="{Binding ComposePhraseCommand}" Background="{DynamicResource PrimaryButtonBackgroundBrush}" Foreground="{DynamicResource PrimaryButtonForegroundBrush}" Margin="0,0,6,4" />
                         <Button Content="Pronounce" Command="{Binding PronounceComposerCommand}" Margin="0,0,0,4" />
                     </WrapPanel>
                     <Grid>
@@ -164,10 +164,10 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" Margin="0,0,8,0">
                             <TextBlock Text="{Binding ComposerWrittenOutput}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,2" />
-                            <TextBlock Text="{Binding ComposerSurfaceOutput}" FontFamily="Consolas" FontSize="12" Foreground="#475569" TextWrapping="Wrap" Margin="0,0,0,2" />
-                            <TextBlock Text="{Binding ComposerStatus}" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding ComposerSurfaceOutput}" FontFamily="Consolas" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,2" />
+                            <TextBlock Text="{Binding ComposerStatus}" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" />
                         </StackPanel>
-                        <TextBox Grid.Column="1" Text="{Binding ComposerIgtOutput, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" Height="64" VerticalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="11.5" Background="#F8FAFC" BorderThickness="1" BorderBrush="#E2E8F0" Padding="6" />
+                        <TextBox Grid.Column="1" Text="{Binding ComposerIgtOutput, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" Height="64" VerticalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="11.5" Background="{DynamicResource SubtleSurfaceBrush}" BorderThickness="1" BorderBrush="{DynamicResource BorderBrushSubtle}" Padding="6" />
                     </Grid>
                 </StackPanel>
             </GroupBox>

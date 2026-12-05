@@ -42,7 +42,7 @@
                     <TextBlock Text="Irreg:" VerticalAlignment="Center" Margin="0,0,4,4" />
                     <TextBox Text="{Binding NewLexIrregulars, UpdateSourceTrigger=PropertyChanged}" Width="80" Margin="0,0,6,4" />
                     <Button Content="+ Lexeme" Command="{Binding AddLexemeCommand}" Margin="0,0,6,4" />
-                    <Button Content="Seed Swadesh Core" Command="{Binding SeedSwadeshCommand}" Background="#EEF2FF" Foreground="#3730A3" BorderBrush="#C7D2FE" Margin="0,0,0,4" />
+                    <Button Content="Seed Swadesh Core" Command="{Binding SeedSwadeshCommand}" Background="{DynamicResource AccentSoftBackgroundBrush}" Foreground="{DynamicResource AccentSoftForegroundBrush}" BorderBrush="{DynamicResource AccentSoftBorderBrush}" Margin="0,0,0,4" />
                 </WrapPanel>
                 <DataGrid ItemsSource="{Binding Lexemes}" AutoGenerateColumns="False" CanUserAddRows="False">
                     <DataGrid.Columns>
@@ -144,8 +144,8 @@
                     <TextBox Text="{Binding DerivNewPos, UpdateSourceTrigger=PropertyChanged}" Width="42" Margin="0,0,8,4" />
                     <TextBlock Text="Gloss:" VerticalAlignment="Center" Margin="0,0,4,4" />
                     <TextBox Text="{Binding DerivNewGloss, UpdateSourceTrigger=PropertyChanged}" Width="110" Margin="0,0,8,4" />
-                    <Button Content="Derive &amp; Add" Command="{Binding DeriveLexemeCommand}" Background="#0F172A" Foreground="White" Margin="0,0,8,4" />
-                    <TextBlock Text="{Binding DerivStatusMessage}" VerticalAlignment="Center" Foreground="#059669" FontSize="12" Margin="0,0,0,4" />
+                    <Button Content="Derive &amp; Add" Command="{Binding DeriveLexemeCommand}" Background="{DynamicResource PrimaryButtonBackgroundBrush}" Foreground="{DynamicResource PrimaryButtonForegroundBrush}" Margin="0,0,8,4" />
+                    <TextBlock Text="{Binding DerivStatusMessage}" VerticalAlignment="Center" Foreground="{DynamicResource SuccessForegroundBrush}" FontSize="12" Margin="0,0,0,4" />
                 </WrapPanel>
             </GroupBox>
 
@@ -161,8 +161,8 @@
                     <TextBox Text="{Binding MorphPreviewFeatVal, UpdateSourceTrigger=PropertyChanged}" Width="80" Margin="0,0,10,0" />
                     <Button Content="Realize" Command="{Binding RefreshMorphPreviewCommand}" Margin="0,0,6,0" />
                     <Button Content="Pronounce" Command="{Binding PronounceMorphPreviewCommand}" Margin="0,0,10,0" />
-                    <TextBlock Text="UR Realized:" VerticalAlignment="Center" Foreground="#475569" Margin="4,0,6,0" />
-                    <TextBlock Text="{Binding MorphPreviewOutput}" VerticalAlignment="Center" FontWeight="SemiBold" FontFamily="Consolas" FontSize="14" Foreground="#0F172A" />
+                    <TextBlock Text="UR Realized:" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" Margin="4,0,6,0" />
+                    <TextBlock Text="{Binding MorphPreviewOutput}" VerticalAlignment="Center" FontWeight="SemiBold" FontFamily="Consolas" FontSize="14" Foreground="{DynamicResource TextPrimaryBrush}" />
                 </WrapPanel>
             </GroupBox>
 
@@ -183,15 +183,15 @@
                         <TextBox Text="{Binding NumeralOrdinalSuffix, UpdateSourceTrigger=PropertyChanged}" Width="52" Margin="0,0,8,4" />
                         <TextBlock Text="Classifier:" VerticalAlignment="Center" Margin="0,0,4,4" />
                         <TextBox Text="{Binding NumeralClassifier, UpdateSourceTrigger=PropertyChanged}" Width="52" Margin="0,0,8,4" />
-                        <Button Content="Seed Numerals to Lexicon" Command="{Binding SeedNumeralsCommand}" Background="#EEF2FF" Foreground="#3730A3" BorderBrush="#C7D2FE" Margin="0,0,8,4" />
-                        <TextBlock Text="{Binding NumeralSeedStatus}" VerticalAlignment="Center" Foreground="#059669" FontSize="11.5" Margin="0,0,0,4" />
+                        <Button Content="Seed Numerals to Lexicon" Command="{Binding SeedNumeralsCommand}" Background="{DynamicResource AccentSoftBackgroundBrush}" Foreground="{DynamicResource AccentSoftForegroundBrush}" BorderBrush="{DynamicResource AccentSoftBorderBrush}" Margin="0,0,8,4" />
+                        <TextBlock Text="{Binding NumeralSeedStatus}" VerticalAlignment="Center" Foreground="{DynamicResource SuccessForegroundBrush}" FontSize="11.5" Margin="0,0,0,4" />
                     </WrapPanel>
                     <WrapPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,6">
                         <TextBlock Text="Test Int (0-9999):" VerticalAlignment="Center" Margin="0,0,4,0" />
                         <TextBox Text="{Binding TestNumeralValue, UpdateSourceTrigger=PropertyChanged}" Width="64" Margin="0,0,8,0" FontFamily="Consolas" />
                         <CheckBox Content="Ordinal" IsChecked="{Binding TestNumeralOrdinal}" VerticalAlignment="Center" Margin="0,0,10,0" />
                         <Button Content="Pronounce" Command="{Binding PronounceNumeralCommand}" Margin="0,0,10,0" />
-                        <TextBlock Text="{Binding NumeralTestOutput}" VerticalAlignment="Center" FontWeight="SemiBold" FontFamily="Consolas" Foreground="#1E293B" />
+                        <TextBlock Text="{Binding NumeralTestOutput}" VerticalAlignment="Center" FontWeight="SemiBold" FontFamily="Consolas" Foreground="{DynamicResource TextDarkAccentBrush}" />
                     </WrapPanel>
                     <DataGrid ItemsSource="{Binding NumeralTableRows}" AutoGenerateColumns="False" IsReadOnly="True" MaxHeight="118" FontSize="11.5">
                         <DataGrid.Columns>

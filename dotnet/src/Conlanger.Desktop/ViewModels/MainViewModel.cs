@@ -142,6 +142,7 @@ public sealed class MainViewModel : ViewModelBase
     private string _statusMessage = "Ready";
     private int _errorCount;
     private int _warningCount;
+    private bool _isDarkTheme = ThemeService.CurrentTheme == AppThemeMode.Dark;
 
     // Phonology tab state
     private string _newPhonemeSymbol = "";
@@ -332,6 +333,7 @@ public sealed class MainViewModel : ViewModelBase
         UndoCommand = new RelayCommand(Undo, () => _history.CanUndo);
         RedoCommand = new RelayCommand(Redo, () => _history.CanRedo);
         RefreshAllCommand = new RelayCommand(RefreshDerivedViews);
+        ToggleThemeCommand = new RelayCommand(ToggleTheme);
         OpenRecentCommand = new AsyncRelayCommand(p => OpenRecentAsync(p as RecentProjectRecord));
         RestoreBackupCommand = new AsyncRelayCommand(p => RestoreBackupAsync(p as BackupSnapshotRecord));
 
@@ -608,7 +610,36 @@ public sealed class MainViewModel : ViewModelBase
     public string CurrentFilePath { get => _currentFilePath; set => SetField(ref _currentFilePath, value); }
     public string AutosaveTime { get => _autosaveTime; set => SetField(ref _autosaveTime, value); }
     public string StatusMessage { get => _statusMessage; set => SetField(ref _statusMessage, value); }
+    public bool IsDarkTheme
+    {
+        get => _isDarkTheme;
+        set
+        {
+            if (SetField(ref _isDarkTheme, value))
+            {
+                OnPropertyChanged(nameof(ThemeToggleLabel));
+                var mode = value ? AppThemeMode.Dark : AppThemeMode.Light;
+                ThemeService.ApplyTheme(mode);
+                _ = PersistThemeSafeAsync(mode);
+            }
+        }
+    }
+    public string ThemeToggleLabel => IsDarkTheme ? "Light Mode" : "Dark Mode";
     public string DiagnosticsSummary => $"Diagnostics: {_errorCount} Error(s), {_warningCount} Warning(s)  |  Unified Schema v{_project.SchemaVersion}";
+
+    private void ToggleTheme() => IsDarkTheme = !IsDarkTheme;
+
+    private static async Task PersistThemeSafeAsync(AppThemeMode mode)
+    {
+        try
+        {
+            await ThemeService.SaveThemeAsync(mode).ConfigureAwait(false);
+        }
+        catch
+        {
+            // Silent UI persistence guard
+        }
+    }
 
     // Phonology properties
     public string NewPhonemeSymbol
@@ -1204,6 +1235,7 @@ public sealed class MainViewModel : ViewModelBase
     public RelayCommand UndoCommand { get; }
     public RelayCommand RedoCommand { get; }
     public RelayCommand RefreshAllCommand { get; }
+    public RelayCommand ToggleThemeCommand { get; }
     public AsyncRelayCommand OpenRecentCommand { get; }
     public AsyncRelayCommand RestoreBackupCommand { get; }
     public RelayCommand AddConsonantCommand { get; }

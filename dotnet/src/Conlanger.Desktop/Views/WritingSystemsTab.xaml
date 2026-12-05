@@ -30,11 +30,11 @@
                     <Button Content="Sample Sentence" Command="{Binding NextEngineSeedCommand}" Margin="0,0,12,0" />
                     <TextBlock Text="Script:" VerticalAlignment="Center" Margin="0,0,4,0" />
                     <ComboBox Width="175" ItemsSource="{Binding Top10Presets}" SelectedValuePath="Id" DisplayMemberPath="Name" SelectedValue="{Binding SelectedWritingPresetId, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,4,0" VerticalAlignment="Center" />
-                    <Button Content="Apply Script" Command="{Binding ApplyLanguageWritingPresetCommand}" Margin="0,0,10,0" Background="#EFF6FF" Foreground="#1D4ED8" BorderBrush="#93C5FD" />
+                    <Button Content="Apply Script" Command="{Binding ApplyLanguageWritingPresetCommand}" Margin="0,0,10,0" Background="{DynamicResource InfoSoftBackgroundBrush}" Foreground="{DynamicResource InfoSoftForegroundBrush}" BorderBrush="{DynamicResource InfoSoftBorderBrush}" />
                     <Button Content="Preset: RTL Cursive" Command="{Binding ApplyRtlPresetCommand}" />
                     <Button Content="Preset: Vertical Spine" Command="{Binding ApplyVerticalPresetCommand}" />
                     <Button Content="Preset: Boustrophedon" Command="{Binding ApplyBoustrophedonPresetCommand}" />
-                    <Button Content="Export SVG..." Click="OnExportSvgClick" Background="#0F172A" Foreground="White" />
+                    <Button Content="Export SVG..." Click="OnExportSvgClick" Background="{DynamicResource PrimaryButtonBackgroundBrush}" Foreground="{DynamicResource PrimaryButtonForegroundBrush}" />
                 </WrapPanel>
 
                 <WrapPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,4">
@@ -52,18 +52,18 @@
                 </WrapPanel>
 
                 <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <Border Background="#EEF2FF" BorderBrush="#C7D2FE" BorderThickness="1" CornerRadius="3" Padding="6,1" Margin="0,0,10,0">
-                        <TextBlock Text="{Binding ActiveWritingSystemName}" FontWeight="SemiBold" FontSize="11" Foreground="#3730A3" />
+                    <Border Background="{DynamicResource AccentSoftBackgroundBrush}" BorderBrush="{DynamicResource AccentSoftBorderBrush}" BorderThickness="1" CornerRadius="3" Padding="6,1" Margin="0,0,10,0">
+                        <TextBlock Text="{Binding ActiveWritingSystemName}" FontWeight="SemiBold" FontSize="11" Foreground="{DynamicResource AccentSoftForegroundBrush}" />
                     </Border>
-                    <TextBlock Text="{Binding Layer1TokensSummary}" FontFamily="Consolas" FontSize="11" Foreground="#475569" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding Layer1TokensSummary}" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                 </WrapPanel>
             </StackPanel>
         </GroupBox>
 
         <!-- Layer 3 Vector Shaping Canvas -->
         <GroupBox Grid.Row="1" Grid.Column="0" Header="Layer 3: Agnostic Vector Shaping Canvas (Green = Entering, Amber = Exiting)" Margin="0,0,10,0">
-            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Background="#FFFFFF">
-                <Grid Width="{Binding CanvasWidth}" Height="{Binding CanvasHeight}" Background="White">
+            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Background="{DynamicResource CanvasPaperBrush}">
+                <Grid Width="{Binding CanvasWidth}" Height="{Binding CanvasHeight}" Background="{DynamicResource CanvasPaperBrush}">
                     <!-- Primary & Featuric Paths -->
                     <ItemsControl ItemsSource="{Binding ShapedGlyphs}">
                         <ItemsControl.ItemsPanel>
@@ -87,7 +87,7 @@
                                     </Grid.LayoutTransform>
                                     <Canvas Width="100" Height="100">
                                         <Path Data="{Binding PathGeometry}"
-                                              Stroke="#0F172A"
+                                              Stroke="{DynamicResource CanvasInkBrush}"
                                               StrokeThickness="4.5"
                                               StrokeStartLineCap="Round"
                                               StrokeEndLineCap="Round"
@@ -101,7 +101,7 @@
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
                                                     <Path Data="{Binding}"
-                                                          Stroke="#1E293B"
+                                                          Stroke="{DynamicResource CanvasInkSecondaryBrush}"
                                                           StrokeThickness="4"
                                                           StrokeStartLineCap="Round"
                                                           StrokeEndLineCap="Round"
@@ -133,7 +133,7 @@
                         </ItemsControl.ItemContainerStyle>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Ellipse Width="7" Height="7" Fill="#10B981" Stroke="White" StrokeThickness="1" Margin="-3.5,-3.5,0,0" />
+                                <Ellipse Width="7" Height="7" Fill="#10B981" Stroke="{DynamicResource AnchorStrokeBrush}" StrokeThickness="1" Margin="-3.5,-3.5,0,0" />
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
@@ -156,7 +156,7 @@
                         </ItemsControl.ItemContainerStyle>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Ellipse Width="7" Height="7" Fill="#F59E0B" Stroke="White" StrokeThickness="1" Margin="-3.5,-3.5,0,0" />
+                                <Ellipse Width="7" Height="7" Fill="#F59E0B" Stroke="{DynamicResource AnchorStrokeBrush}" StrokeThickness="1" Margin="-3.5,-3.5,0,0" />
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
@@ -178,7 +178,7 @@
                         </WrapPanel>
 
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                            <Border BorderBrush="#CBD5E1" BorderThickness="1" Background="#F8FAFC" Width="136" Height="136" Margin="0,0,12,0" ClipToBounds="True">
+                            <Border BorderBrush="{DynamicResource BorderBrushPrimary}" BorderThickness="1" Background="{DynamicResource CanvasPaperBrush}" Width="136" Height="136" Margin="0,0,12,0" ClipToBounds="True">
                                 <Viewbox Stretch="Uniform">
                                     <Canvas x:Name="GlyphEditorCanvas"
                                             Width="100" Height="100"
@@ -187,22 +187,22 @@
                                             MouseLeftButtonDown="OnGlyphCanvasMouseDown"
                                             MouseMove="OnGlyphCanvasMouseMove"
                                             MouseLeftButtonUp="OnGlyphCanvasMouseUp">
-                                        <Line X1="0" Y1="55" X2="100" Y2="55" Stroke="#E2E8F0" StrokeThickness="1" StrokeDashArray="2,2" IsHitTestVisible="False" />
-                                        <Line X1="50" Y1="0" X2="50" Y2="100" Stroke="#E2E8F0" StrokeThickness="1" StrokeDashArray="2,2" IsHitTestVisible="False" />
-                                        <Path Data="{Binding SelectedGlyphPreviewGeometry}" Stroke="#0F172A" StrokeThickness="4.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" IsHitTestVisible="False" />
+                                        <Line X1="0" Y1="55" X2="100" Y2="55" Stroke="{DynamicResource CanvasGridBrush}" StrokeThickness="1" StrokeDashArray="2,2" IsHitTestVisible="False" />
+                                        <Line X1="50" Y1="0" X2="50" Y2="100" Stroke="{DynamicResource CanvasGridBrush}" StrokeThickness="1" StrokeDashArray="2,2" IsHitTestVisible="False" />
+                                        <Path Data="{Binding SelectedGlyphPreviewGeometry}" Stroke="{DynamicResource CanvasInkBrush}" StrokeThickness="4.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" IsHitTestVisible="False" />
                                         <Polyline x:Name="LiveStrokePolyline" Stroke="#2563EB" StrokeThickness="4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" IsHitTestVisible="False" />
-                                        <Ellipse Canvas.Left="{Binding SelectedGlyphEnterX}" Canvas.Top="{Binding SelectedGlyphEnterY}" Width="8" Height="8" Fill="#10B981" Stroke="White" StrokeThickness="1.2" Margin="-4,-4,0,0" IsHitTestVisible="False" />
-                                        <Ellipse Canvas.Left="{Binding SelectedGlyphExitX}" Canvas.Top="{Binding SelectedGlyphExitY}" Width="8" Height="8" Fill="#F59E0B" Stroke="White" StrokeThickness="1.2" Margin="-4,-4,0,0" IsHitTestVisible="False" />
+                                        <Ellipse Canvas.Left="{Binding SelectedGlyphEnterX}" Canvas.Top="{Binding SelectedGlyphEnterY}" Width="8" Height="8" Fill="#10B981" Stroke="{DynamicResource AnchorStrokeBrush}" StrokeThickness="1.2" Margin="-4,-4,0,0" IsHitTestVisible="False" />
+                                        <Ellipse Canvas.Left="{Binding SelectedGlyphExitX}" Canvas.Top="{Binding SelectedGlyphExitY}" Width="8" Height="8" Fill="#F59E0B" Stroke="{DynamicResource AnchorStrokeBrush}" StrokeThickness="1.2" Margin="-4,-4,0,0" IsHitTestVisible="False" />
                                     </Canvas>
                                 </Viewbox>
                             </Border>
                             <StackPanel VerticalAlignment="Top">
-                                <TextBlock Text="Preview / Edit Variant:" Foreground="#475569" Margin="0,0,0,3" />
+                                <TextBlock Text="Preview / Edit Variant:" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,3" />
                                 <ComboBox ItemsSource="{Binding GlyphVariantOptions}" SelectedItem="{Binding SelectedGlyphVariant}" Width="125" Margin="0,0,0,6" />
-                                <TextBlock Text="Visual Canvas Mode:" Foreground="#475569" FontSize="11" Margin="0,0,0,2" />
+                                <TextBlock Text="Visual Canvas Mode:" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" Margin="0,0,0,2" />
                                 <RadioButton x:Name="DrawModeStroke" Content="Draw Stroke" IsChecked="True" GroupName="GlyphDrawMode" FontSize="11" Margin="0,0,0,2" />
-                                <RadioButton x:Name="DrawModeEnter" Content="Move Enter (Green)" GroupName="GlyphDrawMode" FontSize="11" Foreground="#047857" Margin="0,0,0,2" />
-                                <RadioButton x:Name="DrawModeExit" Content="Move Exit (Amber)" GroupName="GlyphDrawMode" FontSize="11" Foreground="#B45309" Margin="0,0,0,6" />
+                                <RadioButton x:Name="DrawModeEnter" Content="Move Enter (Green)" GroupName="GlyphDrawMode" FontSize="11" Foreground="{DynamicResource SuccessDarkForegroundBrush}" Margin="0,0,0,2" />
+                                <RadioButton x:Name="DrawModeExit" Content="Move Exit (Amber)" GroupName="GlyphDrawMode" FontSize="11" Foreground="{DynamicResource WarningDarkForegroundBrush}" Margin="0,0,0,6" />
                                 <StackPanel Orientation="Horizontal">
                                     <Button Content="Undo" Command="{Binding UndoSelectedGlyphStrokeCommand}" Padding="6,2" FontSize="11" Margin="0,0,4,0" />
                                     <Button Content="Clear" Command="{Binding ClearSelectedGlyphPathCommand}" Padding="6,2" FontSize="11" />
@@ -210,16 +210,16 @@
                             </StackPanel>
                         </StackPanel>
 
-                        <TextBlock Text="Default SVG Path (0..100 Coordinate Box):" Foreground="#475569" Margin="0,0,0,3" />
+                        <TextBlock Text="Default SVG Path (0..100 Coordinate Box):" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,3" />
                         <TextBox Text="{Binding SelectedGlyphSvgPath, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap" Height="56" FontFamily="Consolas" Margin="0,0,0,6" />
 
-                        <TextBlock Text="Initial Path (optional override):" Foreground="#475569" Margin="0,0,0,2" />
+                        <TextBlock Text="Initial Path (optional override):" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,2" />
                         <TextBox Text="{Binding SelectedGlyphInitialPath, UpdateSourceTrigger=PropertyChanged}" FontFamily="Consolas" Margin="0,0,0,6" />
 
-                        <TextBlock Text="Medial Path (optional override):" Foreground="#475569" Margin="0,0,0,2" />
+                        <TextBlock Text="Medial Path (optional override):" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,2" />
                         <TextBox Text="{Binding SelectedGlyphMedialPath, UpdateSourceTrigger=PropertyChanged}" FontFamily="Consolas" Margin="0,0,0,6" />
 
-                        <TextBlock Text="Final Path (optional override):" Foreground="#475569" Margin="0,0,0,2" />
+                        <TextBlock Text="Final Path (optional override):" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,2" />
                         <TextBox Text="{Binding SelectedGlyphFinalPath, UpdateSourceTrigger=PropertyChanged}" FontFamily="Consolas" Margin="0,0,0,8" />
 
                         <WrapPanel Orientation="Horizontal">

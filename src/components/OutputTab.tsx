@@ -337,7 +337,7 @@ export const OutputTab: React.FC<OutputTabProps> = ({ state }) => {
             <div className="border border-slate-200 bg-slate-50 rounded overflow-x-auto max-h-56">
               <svg
                 viewBox={`0 0 ${shapedScript.bounds.width} ${shapedScript.bounds.height}`}
-                className="w-full min-h-[140px] max-h-52 bg-white"
+                className="w-full min-h-[140px] max-h-52 bg-white ws-svg-canvas"
               >
                 {shapedScript.glyphs.map((g) => (
                   <g
@@ -347,7 +347,7 @@ export const OutputTab: React.FC<OutputTabProps> = ({ state }) => {
                     <path
                       d={g.svgPath}
                       fill="none"
-                      stroke="#0f172a"
+                      stroke="var(--ws-canvas-ink)"
                       strokeWidth="4.5"
                       strokeLinecap="round"
                       strokeLinejoin="round"
@@ -357,7 +357,7 @@ export const OutputTab: React.FC<OutputTabProps> = ({ state }) => {
                         key={idx}
                         d={ep}
                         fill="none"
-                        stroke="#334155"
+                        stroke="var(--ws-canvas-ink-secondary)"
                         strokeWidth="4"
                         strokeLinecap="round"
                         strokeLinejoin="round"

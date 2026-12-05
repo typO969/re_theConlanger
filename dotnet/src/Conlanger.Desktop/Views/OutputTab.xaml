@@ -29,7 +29,7 @@
                     <CheckBox Content="Allow Duplicates" IsChecked="{Binding AllowDuplicates}" VerticalAlignment="Center" Margin="0,0,10,4" />
                     <Button Content="Generate Words" Command="{Binding GenerateWordsCommand}" Margin="0,0,0,4" />
                 </WrapPanel>
-                <TextBox Text="{Binding GeneratedWordsText, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="14" Background="#F8FAFC" />
+                <TextBox Text="{Binding GeneratedWordsText, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="14" Background="{DynamicResource SubtleSurfaceBrush}" />
             </DockPanel>
         </GroupBox>
 
@@ -51,7 +51,7 @@
                     <ComboBox ItemsSource="{Binding SyntaxMoodOptions}" SelectedItem="{Binding OutputMoodFilter}" Width="105" Margin="0,0,10,4" />
                     <TextBlock Text="Voice:" VerticalAlignment="Center" Margin="0,0,4,4" />
                     <ComboBox ItemsSource="{Binding SyntaxVoiceOptions}" SelectedItem="{Binding OutputVoiceFilter}" Width="86" Margin="0,0,10,4" />
-                    <Button Content="Generate Corpus" Command="{Binding GenerateBatchCommand}" Background="#0F172A" Foreground="White" Margin="0,0,6,4" />
+                    <Button Content="Generate Corpus" Command="{Binding GenerateBatchCommand}" Background="{DynamicResource PrimaryButtonBackgroundBrush}" Foreground="{DynamicResource PrimaryButtonForegroundBrush}" Margin="0,0,6,4" />
                     <Button Content="Pronounce" Command="{Binding PronounceCorpusCommand}" Margin="0,0,6,4" />
                     <Button Content="Export TXT..." Click="OnExportTxtClick" Margin="0,0,6,4" />
                     <Button Content="Export CSV..." Click="OnExportCsvClick" Margin="0,0,0,4" />
@@ -61,16 +61,16 @@
                         <RowDefinition Height="*" />
                         <RowDefinition Height="138" />
                     </Grid.RowDefinitions>
-                    <TextBox Grid.Row="0" Text="{Binding BatchOutputText, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" FontSize="15" TextWrapping="Wrap" Padding="10" Background="#F8FAFC" Margin="0,0,0,8" />
-                    <Border Grid.Row="1" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="4" Background="#FFFFFF" Padding="6">
+                    <TextBox Grid.Row="0" Text="{Binding BatchOutputText, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" FontSize="15" TextWrapping="Wrap" Padding="10" Background="{DynamicResource SubtleSurfaceBrush}" Margin="0,0,0,8" />
+                    <Border Grid.Row="1" BorderBrush="{DynamicResource BorderBrushPrimary}" BorderThickness="1" CornerRadius="4" Background="{DynamicResource CanvasPaperBrush}" Padding="6">
                         <DockPanel>
                             <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,4">
-                                <Border Background="#EEF2FF" BorderBrush="#C7D2FE" BorderThickness="1" CornerRadius="3" Padding="6,1" Margin="0,0,8,0">
-                                    <TextBlock Text="{Binding ActiveWritingSystemName}" FontWeight="SemiBold" FontSize="11" Foreground="#3730A3" />
+                                <Border Background="{DynamicResource AccentSoftBackgroundBrush}" BorderBrush="{DynamicResource AccentSoftBorderBrush}" BorderThickness="1" CornerRadius="3" Padding="6,1" Margin="0,0,8,0">
+                                    <TextBlock Text="{Binding ActiveWritingSystemName}" FontWeight="SemiBold" FontSize="11" Foreground="{DynamicResource AccentSoftForegroundBrush}" />
                                 </Border>
-                                <TextBlock Text="{Binding OutputScriptSource}" FontSize="11" Foreground="#64748B" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding OutputScriptSource}" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
-                            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Background="#FFFFFF">
+                            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Background="{DynamicResource CanvasPaperBrush}">
                                 <ItemsControl ItemsSource="{Binding OutputScriptGlyphs}">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate>
@@ -93,7 +93,7 @@
                                                 </Grid.LayoutTransform>
                                                 <Canvas Width="100" Height="100">
                                                     <Path Data="{Binding PathGeometry}"
-                                                          Stroke="#0F172A"
+                                                          Stroke="{DynamicResource CanvasInkBrush}"
                                                           StrokeThickness="4.5"
                                                           StrokeStartLineCap="Round"
                                                           StrokeEndLineCap="Round"
@@ -107,7 +107,7 @@
                                                         <ItemsControl.ItemTemplate>
                                                             <DataTemplate>
                                                                 <Path Data="{Binding}"
-                                                                      Stroke="#1E293B"
+                                                                      Stroke="{DynamicResource CanvasInkSecondaryBrush}"
                                                                       StrokeThickness="4"
                                                                       StrokeStartLineCap="Round"
                                                                       StrokeEndLineCap="Round"
@@ -145,11 +145,11 @@
                     <CheckBox Content="Track Definiteness (a → the)" IsChecked="{Binding DiscourseTrackDefiniteness}" Margin="0,4"/>
                     <CheckBox Content="Anaphoric Pronouns" IsChecked="{Binding DiscourseUsePronouns}" Margin="0,4"/>
                     <CheckBox Content="Connectives &amp; Coordination" IsChecked="{Binding DiscourseUseConnectives}" Margin="0,4"/>
-                    <Button Content="Generate Discourse Paragraph" Command="{Binding GenerateDiscourseCommand}" Background="#2D7D9A" Foreground="White" FontWeight="Bold" Margin="0,10,0,4" Padding="8,5"/>
+                    <Button Content="Generate Discourse Paragraph" Command="{Binding GenerateDiscourseCommand}" Background="{DynamicResource TealButtonBackgroundBrush}" Foreground="{DynamicResource PrimaryButtonForegroundBrush}" FontWeight="Bold" Margin="0,10,0,4" Padding="8,5"/>
                     <TextBlock Text="Tracked Entities:" FontWeight="SemiBold" Margin="0,6,0,2"/>
-                    <TextBox Height="50" IsReadOnly="True" Text="{Binding DiscourseEntitiesSummary}" Background="#252526" Foreground="#9CDCFE" FontFamily="Consolas" FontSize="11"/>
+                    <TextBox Height="50" IsReadOnly="True" Text="{Binding DiscourseEntitiesSummary}" Background="{DynamicResource ConsoleBackgroundBrush}" Foreground="{DynamicResource ConsoleForegroundCyanBrush}" FontFamily="Consolas" FontSize="11"/>
                 </StackPanel>
-                <TextBox Grid.Column="1" Text="{Binding DiscourseParagraphText, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" FontSize="15" TextWrapping="Wrap" Padding="8" Background="#F8FAFC"/>
+                <TextBox Grid.Column="1" Text="{Binding DiscourseParagraphText, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" FontSize="15" TextWrapping="Wrap" Padding="8" Background="{DynamicResource SubtleSurfaceBrush}"/>
             </Grid>
         </GroupBox>
     </Grid>

@@ -579,10 +579,10 @@ export const WritingSystemsTab: React.FC<WritingSystemsTabProps> = ({ state, onU
                       onPointerDown={onGlyphPointerDown}
                       onPointerMove={onGlyphPointerMove}
                       onPointerUp={onGlyphPointerUp}
-                      className="w-32 h-32 border border-slate-300 bg-slate-50 rounded cursor-crosshair touch-none select-none"
+                      className="w-32 h-32 border border-slate-300 bg-slate-50 ws-svg-canvas rounded cursor-crosshair touch-none select-none"
                     >
-                      <line x1="0" y1="55" x2="100" y2="55" stroke="#e2e8f0" strokeWidth="1" strokeDasharray="2 2" />
-                      <line x1="50" y1="0" x2="50" y2="100" stroke="#e2e8f0" strokeWidth="1" strokeDasharray="2 2" />
+                      <line x1="0" y1="55" x2="100" y2="55" stroke="var(--ws-canvas-grid)" strokeWidth="1" strokeDasharray="2 2" />
+                      <line x1="50" y1="0" x2="50" y2="100" stroke="var(--ws-canvas-grid)" strokeWidth="1" strokeDasharray="2 2" />
                       <path
                         d={
                           previewVariant === 'initial'
@@ -594,7 +594,7 @@ export const WritingSystemsTab: React.FC<WritingSystemsTabProps> = ({ state, onU
                                 : activeGlyph.svgPath
                         }
                         fill="none"
-                        stroke="#0f172a"
+                        stroke="var(--ws-canvas-ink)"
                         strokeWidth="5"
                         strokeLinecap="round"
                         strokeLinejoin="round"
@@ -952,7 +952,7 @@ export const WritingSystemsTab: React.FC<WritingSystemsTabProps> = ({ state, onU
             <div className="border border-slate-200 bg-slate-50 rounded overflow-auto max-h-[420px]">
               <svg
                 viewBox={`0 0 ${shaped.bounds.width} ${shaped.bounds.height}`}
-                className="w-full min-h-[280px] bg-white"
+                className="w-full min-h-[280px] bg-white ws-svg-canvas"
               >
                 {showDebugAnchors && (
                   <defs>
@@ -960,7 +960,7 @@ export const WritingSystemsTab: React.FC<WritingSystemsTabProps> = ({ state, onU
                       <path
                         d="M 24 0 L 0 0 0 24"
                         fill="none"
-                        stroke="#f1f5f9"
+                        stroke="var(--ws-canvas-grid-subtle)"
                         strokeWidth="1"
                       />
                     </pattern>
@@ -976,7 +976,7 @@ export const WritingSystemsTab: React.FC<WritingSystemsTabProps> = ({ state, onU
                       <path
                         d={g.svgPath}
                         fill="none"
-                        stroke="#0f172a"
+                        stroke="var(--ws-canvas-ink)"
                         strokeWidth="4.5"
                         strokeLinecap="round"
                         strokeLinejoin="round"
@@ -986,7 +986,7 @@ export const WritingSystemsTab: React.FC<WritingSystemsTabProps> = ({ state, onU
                           key={idx}
                           d={ep}
                           fill="none"
-                          stroke="#334155"
+                          stroke="var(--ws-canvas-ink-secondary)"
                           strokeWidth="4"
                           strokeLinecap="round"
                           strokeLinejoin="round"

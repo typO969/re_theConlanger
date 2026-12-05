@@ -70,6 +70,16 @@ export const App: React.FC = () => {
   const [statusMessage, setStatusMessage] = useState<string>('');
   const [historyVersion, setHistoryVersion] = useState(0);
   const [diagnosticsExpanded, setDiagnosticsExpanded] = useState(false);
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    try {
+      const saved = window.localStorage.getItem('conlanger.theme');
+      if (saved === 'dark' || saved === 'light') return saved;
+      if (window.matchMedia?.('(prefers-color-scheme: dark)').matches) return 'dark';
+    } catch {
+      // silent UI preference fallback
+    }
+    return 'light';
+  });
 
   const historyRef = useRef<ProjectHistory | null>(null);
   if (historyRef.current === null) {
@@ -98,6 +108,16 @@ export const App: React.FC = () => {
     const t = setTimeout(() => setStatusMessage(''), 3500);
     return () => clearTimeout(t);
   }, [statusMessage]);
+
+  useEffect(() => {
+    try {
+      document.documentElement.classList.toggle('dark', theme === 'dark');
+      document.documentElement.style.colorScheme = theme;
+      window.localStorage.setItem('conlanger.theme', theme);
+    } catch {
+      // ignore storage errors in restricted contexts
+    }
+  }, [theme]);
 
   const updateProject = (
     updater: (prev: LanguageProjectState) => LanguageProjectState,
@@ -275,11 +295,37 @@ export const App: React.FC = () => {
               <span className="text-[11px] text-slate-400">Autosaved {autosaveTime}</span>
             )}
           </div>
-          {statusMessage && (
-            <span className="text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded">
-              {statusMessage}
-            </span>
-          )}
+          <div className="flex items-center gap-2">
+            {statusMessage && (
+              <span className="text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded">
+                {statusMessage}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+              aria-label={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded text-slate-700"
+            >
+              {theme === 'dark' ? (
+                <>
+                  <svg className="w-3.5 h-3.5 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="12" cy="12" r="4" />
+                    <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+                  </svg>
+                  <span>Light Mode</span>
+                </>
+              ) : (
+                <>
+                  <svg className="w-3.5 h-3.5 text-slate-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+                  </svg>
+                  <span>Dark Mode</span>
+                </>
+              )}
+            </button>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">

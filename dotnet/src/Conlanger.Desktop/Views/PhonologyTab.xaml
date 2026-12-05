@@ -135,7 +135,7 @@
                 </DockPanel>
             </GroupBox>
 
-            <GridSplitter Grid.Row="1" Height="6" HorizontalAlignment="Stretch" VerticalAlignment="Center" Background="#E2E8F0" ShowsPreview="True" />
+            <GridSplitter Grid.Row="1" Height="6" HorizontalAlignment="Stretch" VerticalAlignment="Center" Background="{DynamicResource BorderBrushSubtle}" ShowsPreview="True" />
 
             <GroupBox Grid.Row="2" Header="Phonotactics &amp; Primary Stress (Step 3)">
                 <Grid>
@@ -219,7 +219,7 @@
                     <TextBox Text="{Binding TestWordUr, UpdateSourceTrigger=PropertyChanged}" Width="190" Margin="0,0,8,0" VerticalContentAlignment="Center" />
                     <Button Content="Derive" Command="{Binding TestDerivationCommand}" />
                 </StackPanel>
-                <TextBox Text="{Binding DerivationResult, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" Height="74" FontFamily="Consolas" Background="#F8FAFC" BorderThickness="0" />
+                <TextBox Text="{Binding DerivationResult, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" Height="74" FontFamily="Consolas" Background="{DynamicResource SubtleSurfaceBrush}" BorderThickness="0" />
             </DockPanel>
         </GroupBox>
     </Grid>

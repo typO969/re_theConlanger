@@ -84,10 +84,10 @@
                     <TextBlock Text="Surface Input:" VerticalAlignment="Center" Margin="0,0,8,0" />
                     <TextBox Text="{Binding OrthPreviewInput, UpdateSourceTrigger=PropertyChanged}" Width="260" Margin="0,0,8,0" />
                     <Button Content="Render" Command="{Binding RefreshOrthPreviewCommand}" />
-                    <TextBlock Text="Rendered:" VerticalAlignment="Center" Foreground="#475569" Margin="12,0,6,0" />
-                    <TextBlock Text="{Binding OrthPreviewOutput}" VerticalAlignment="Center" FontSize="15" FontWeight="SemiBold" Foreground="#0F172A" />
+                    <TextBlock Text="Rendered:" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" Margin="12,0,6,0" />
+                    <TextBlock Text="{Binding OrthPreviewOutput}" VerticalAlignment="Center" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
                 </StackPanel>
-                <TextBlock Text="{Binding OrthPreviewTokens}" FontFamily="Consolas" FontSize="12" Foreground="#475569" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding OrthPreviewTokens}" FontFamily="Consolas" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
             </StackPanel>
         </GroupBox>
     </Grid>

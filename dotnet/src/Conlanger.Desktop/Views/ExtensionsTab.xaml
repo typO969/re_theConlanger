@@ -38,12 +38,12 @@
                 </DockPanel>
 
                 <DockPanel Grid.Column="1">
-                    <TextBlock DockPanel.Dock="Top" Text="Active Search Paths (in priority order):" Foreground="#475569" FontSize="11.5" Margin="0,0,0,4" />
+                    <TextBlock DockPanel.Dock="Top" Text="Active Search Paths (in priority order):" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" Margin="0,0,0,4" />
                     <ListBox ItemsSource="{Binding ActivePluginSearchPaths}"
                              Height="86"
                              FontFamily="Consolas"
                              FontSize="11"
-                             Background="#F8FAFC" />
+                             Background="{DynamicResource SubtleSurfaceBrush}" />
                 </DockPanel>
             </Grid>
         </GroupBox>
@@ -62,22 +62,22 @@
                 </Grid.ColumnDefinitions>
 
                 <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,12,8">
-                    <TextBlock Text="Syntax Generator (ISyntaxGenerator)" Foreground="#475569" Margin="0,0,0,4" />
+                    <TextBlock Text="Syntax Generator (ISyntaxGenerator)" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
                     <ComboBox ItemsSource="{Binding SyntaxModuleOptions}" SelectedValue="{Binding SelectedSyntaxGeneratorId}" SelectedValuePath="Id" DisplayMemberPath="Name" />
                 </StackPanel>
 
                 <StackPanel Grid.Row="0" Grid.Column="1" Margin="0,0,12,8">
-                    <TextBlock Text="Morphology Realizer (IMorphologyRealizer)" Foreground="#475569" Margin="0,0,0,4" />
+                    <TextBlock Text="Morphology Realizer (IMorphologyRealizer)" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
                     <ComboBox ItemsSource="{Binding MorphologyModuleOptions}" SelectedValue="{Binding SelectedMorphologyRealizerId}" SelectedValuePath="Id" DisplayMemberPath="Name" />
                 </StackPanel>
 
                 <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,0,8">
-                    <TextBlock Text="Orthography Renderer (IOrthographyRenderer)" Foreground="#475569" Margin="0,0,0,4" />
+                    <TextBlock Text="Orthography Renderer (IOrthographyRenderer)" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
                     <ComboBox ItemsSource="{Binding OrthographyModuleOptions}" SelectedValue="{Binding SelectedOrthographyRendererId}" SelectedValuePath="Id" DisplayMemberPath="Name" />
                 </StackPanel>
 
                 <StackPanel Grid.Row="1" Grid.ColumnSpan="3">
-                    <TextBlock Text="Active Pipeline Phonology Hooks (IPhonoRule):" Foreground="#475569" Margin="0,0,0,4" />
+                    <TextBlock Text="Active Pipeline Phonology Hooks (IPhonoRule):" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
                     <ItemsControl ItemsSource="{Binding PipelinePhonoRuleItems}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
@@ -132,14 +132,14 @@
             <!-- Col 2: Selected Action Parameters + Execution Log -->
             <GroupBox Grid.Column="1" Header="Action Parameters &amp; Execution Log" Margin="0,0,10,0">
                 <DockPanel>
-                    <Button DockPanel.Dock="Top" Content="Run Selected Action (Isolated)" Command="{Binding RunActionCommand}" CommandParameter="{Binding SelectedAction}" Background="#0F172A" Foreground="White" Margin="0,0,0,8" />
+                    <Button DockPanel.Dock="Top" Content="Run Selected Action (Isolated)" Command="{Binding RunActionCommand}" CommandParameter="{Binding SelectedAction}" Background="{DynamicResource PrimaryButtonBackgroundBrush}" Foreground="{DynamicResource PrimaryButtonForegroundBrush}" Margin="0,0,0,8" />
                     <DataGrid DockPanel.Dock="Top" ItemsSource="{Binding ActionArgs}" AutoGenerateColumns="False" CanUserAddRows="False" MaxHeight="170" Margin="0,0,0,8">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Parameter" Binding="{Binding Label}" Width="120" IsReadOnly="True" />
                             <DataGridTextColumn Header="Value" Binding="{Binding Value, UpdateSourceTrigger=PropertyChanged}" Width="*" />
                         </DataGrid.Columns>
                     </DataGrid>
-                    <TextBox Text="{Binding PluginLogsText, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="11.5" Background="#F8FAFC" />
+                    <TextBox Text="{Binding PluginLogsText, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="11.5" Background="{DynamicResource SubtleSurfaceBrush}" />
                 </DockPanel>
             </GroupBox>
 
@@ -150,7 +150,7 @@
                         <ComboBox ItemsSource="{Binding PluginOutputs}" SelectedItem="{Binding SelectedPluginOutput}" DisplayMemberPath="FileName" Width="210" Margin="0,0,8,0" />
                         <Button Content="Save Output..." Click="OnSavePluginOutputClick" />
                     </StackPanel>
-                    <TextBox Text="{Binding SelectedPluginOutput.Content, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="12" Background="#F8FAFC" />
+                    <TextBox Text="{Binding SelectedPluginOutput.Content, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="12" Background="{DynamicResource SubtleSurfaceBrush}" />
                 </DockPanel>
             </GroupBox>
         </Grid>

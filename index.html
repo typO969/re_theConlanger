@@ -7,6 +7,15 @@
     <meta name="description" content="Constructed language builder with phonology, morphology, syntax, orthography, sentence generation, inspectors, and plugin workbench." />
     <meta property="og:title" content="Conlang Builder — the.Conlanger" />
     <meta property="og:description" content="Constructed language builder with phonology, morphology, syntax, orthography, sentence generation, inspectors, and plugin workbench." />
+    <script>
+      try {
+        var saved = localStorage.getItem('conlanger.theme');
+        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var isDark = saved === 'dark' || (!saved && prefersDark);
+        document.documentElement.classList.toggle('dark', isDark);
+        document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+      } catch (e) {}
+    </script>
   </head>
   <body class="bg-slate-100 text-slate-900 antialiased">
     <div id="root"></div>

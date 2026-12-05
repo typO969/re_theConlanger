@@ -12,14 +12,14 @@
         Height="860"
         MinWidth="1024"
         MinHeight="700"
-        Background="#F8FAFC">
+        Background="{DynamicResource AppBackgroundBrush}">
     <Window.DataContext>
         <vm:MainViewModel />
     </Window.DataContext>
 
     <DockPanel LastChildFill="True">
         <!-- Top Unified Project & Persistence Toolbar -->
-        <Border DockPanel.Dock="Top" Background="White" BorderBrush="#CBD5E1" BorderThickness="0,0,0,1" Padding="12,8">
+        <Border DockPanel.Dock="Top" Background="{DynamicResource ToolbarBackgroundBrush}" BorderBrush="{DynamicResource BorderBrushPrimary}" BorderThickness="0,0,0,1" Padding="12,8">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -28,26 +28,27 @@
 
                 <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,0,0,6">
                     <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock Text="CONLANGER" FontWeight="Bold" FontSize="15" Foreground="#0F172A" VerticalAlignment="Center" Margin="0,0,14,0" />
-                        <TextBlock Text="Project:" VerticalAlignment="Center" Foreground="#475569" Margin="0,0,6,0" />
+                        <TextBlock Text="CONLANGER" FontWeight="Bold" FontSize="15" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" Margin="0,0,14,0" />
+                        <TextBlock Text="Project:" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,6,0" />
                         <TextBox Text="{Binding ProjectName, UpdateSourceTrigger=PropertyChanged}" Width="165" VerticalContentAlignment="Center" Margin="0,0,8,0" />
-                        <Border Background="#F1F5F9" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="4" Padding="7,2" Margin="0,0,12,0" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding CurrentFileName}" FontSize="11" Foreground="#334155" />
+                        <Border Background="{DynamicResource PillBackgroundBrush}" BorderBrush="{DynamicResource BorderBrushPrimary}" BorderThickness="1" CornerRadius="4" Padding="7,2" Margin="0,0,12,0" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding CurrentFileName}" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" />
                         </Border>
                         <Button Content="Open .clproj..." Click="OnOpenProjectClick" />
                         <Button Content="Save" Click="OnSaveProjectClick" />
                         <Button Content="Save As..." Click="OnSaveAsProjectClick" />
                         <Button Content="New / Reset" Command="{Binding NewProjectCommand}" />
                         <ComboBox Width="185" ItemsSource="{Binding Top10Presets}" SelectedValuePath="Id" DisplayMemberPath="Name" SelectedValue="{Binding SelectedTop10PresetId, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,4,0" VerticalAlignment="Center" />
-                        <Button Content="Load Preset" Command="{Binding LoadTop10PresetCommand}" Background="#EFF6FF" Foreground="#1D4ED8" BorderBrush="#93C5FD" />
+                        <Button Content="Load Preset" Command="{Binding LoadTop10PresetCommand}" Background="{DynamicResource InfoSoftBackgroundBrush}" Foreground="{DynamicResource InfoSoftForegroundBrush}" BorderBrush="{DynamicResource InfoSoftBorderBrush}" />
                         <Button Content="Undo" Command="{Binding UndoCommand}" />
                         <Button Content="Redo" Command="{Binding RedoCommand}" />
-                        <Button Content="Sync &amp; Validate" Command="{Binding RefreshAllCommand}" Background="#0F172A" Foreground="White" />
+                        <Button Content="Sync &amp; Validate" Command="{Binding RefreshAllCommand}" Background="{DynamicResource PrimaryButtonBackgroundBrush}" Foreground="{DynamicResource PrimaryButtonForegroundBrush}" />
                     </StackPanel>
 
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding AutosaveTime}" VerticalAlignment="Center" Foreground="#059669" FontSize="11" Margin="0,0,12,0" />
-                        <TextBlock Text="{Binding StatusMessage}" VerticalAlignment="Center" Foreground="#475569" FontSize="12" />
+                        <Button Content="{Binding ThemeToggleLabel}" Command="{Binding ToggleThemeCommand}" Background="{DynamicResource PillBackgroundBrush}" Foreground="{DynamicResource TextPrimaryBrush}" BorderBrush="{DynamicResource BorderBrushPrimary}" Margin="0,0,12,0" />
+                        <TextBlock Text="{Binding AutosaveTime}" VerticalAlignment="Center" Foreground="{DynamicResource SuccessForegroundBrush}" FontSize="11" Margin="0,0,12,0" />
+                        <TextBlock Text="{Binding StatusMessage}" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" />
                     </StackPanel>
                 </DockPanel>
 
@@ -56,14 +57,14 @@
                     <Button Content="Import Lexicon (.csv/.json)" Click="OnImportLexiconClick" FontSize="11" Padding="8,3" />
                     <Button Content="Export Lexicon CSV" Click="OnExportLexiconCsvClick" FontSize="11" Padding="8,3" />
                     <Button Content="Export Lexicon JSON" Click="OnExportLexiconJsonClick" FontSize="11" Padding="8,3" Margin="0,0,10,0" />
-                    <Button Content="Export Sketch (.md)" Click="OnExportSketchMarkdownClick" FontSize="11" Padding="8,3" Background="#EEF2FF" Foreground="#3730A3" BorderBrush="#C7D2FE" />
-                    <Button Content="Export Sketch (.html)" Click="OnExportSketchHtmlClick" FontSize="11" Padding="8,3" Background="#EEF2FF" Foreground="#3730A3" BorderBrush="#C7D2FE" Margin="0,0,14,0" />
+                    <Button Content="Export Sketch (.md)" Click="OnExportSketchMarkdownClick" FontSize="11" Padding="8,3" Background="{DynamicResource AccentSoftBackgroundBrush}" Foreground="{DynamicResource AccentSoftForegroundBrush}" BorderBrush="{DynamicResource AccentSoftBorderBrush}" />
+                    <Button Content="Export Sketch (.html)" Click="OnExportSketchHtmlClick" FontSize="11" Padding="8,3" Background="{DynamicResource AccentSoftBackgroundBrush}" Foreground="{DynamicResource AccentSoftForegroundBrush}" BorderBrush="{DynamicResource AccentSoftBorderBrush}" Margin="0,0,14,0" />
 
-                    <TextBlock Text="Recent:" VerticalAlignment="Center" FontSize="11" Foreground="#475569" Margin="0,0,5,0" />
+                    <TextBlock Text="Recent:" VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,5,0" />
                     <ComboBox x:Name="RecentProjectsCombo" ItemsSource="{Binding RecentProjects}" DisplayMemberPath="FileName" Width="170" Margin="0,0,4,0" FontSize="11" />
                     <Button Content="Open Recent" Command="{Binding OpenRecentCommand}" CommandParameter="{Binding SelectedItem, ElementName=RecentProjectsCombo}" FontSize="11" Padding="8,3" Margin="0,0,14,0" />
 
-                    <TextBlock Text="Backups:" VerticalAlignment="Center" FontSize="11" Foreground="#475569" Margin="0,0,5,0" />
+                    <TextBlock Text="Backups:" VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,5,0" />
                     <ComboBox x:Name="BackupsCombo" ItemsSource="{Binding BackupSnapshots}" DisplayMemberPath="Label" Width="210" Margin="0,0,4,0" FontSize="11" />
                     <Button Content="Restore Snapshot" Command="{Binding RestoreBackupCommand}" CommandParameter="{Binding SelectedItem, ElementName=BackupsCombo}" FontSize="11" Padding="8,3" />
                 </WrapPanel>
@@ -71,7 +72,7 @@
         </Border>
 
         <!-- Bottom Central Diagnostics Bar -->
-        <Expander DockPanel.Dock="Bottom" Header="{Binding DiagnosticsSummary}" IsExpanded="False" Background="#FFFFFF" BorderBrush="#CBD5E1" BorderThickness="0,1,0,0" Padding="8,4">
+        <Expander DockPanel.Dock="Bottom" Header="{Binding DiagnosticsSummary}" IsExpanded="False" Background="{DynamicResource ToolbarBackgroundBrush}" BorderBrush="{DynamicResource BorderBrushPrimary}" BorderThickness="0,1,0,0" Padding="8,4">
             <DataGrid ItemsSource="{Binding Diagnostics}" AutoGenerateColumns="False" IsReadOnly="True" MaxHeight="160">
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="Severity" Binding="{Binding Severity}" Width="90" />
@@ -81,8 +82,8 @@
             </DataGrid>
         </Expander>
 
-        <!-- Main Workspace Tabs (All 8 Declarative XAML UserControls) -->
-        <TabControl Margin="10" Background="White">
+        <!-- Main Workspace Tabs (All 9 Declarative XAML UserControls) -->
+        <TabControl Margin="10" Background="{DynamicResource CardBackgroundBrush}">
             <TabItem Header="Phonology &amp; Phonotactics">
                 <views:PhonologyTab />
             </TabItem>

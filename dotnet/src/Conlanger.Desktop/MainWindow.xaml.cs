@@ -12,6 +12,8 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        SourceInitialized += (_, _) =>
+            ThemeService.ApplyWindowTitleBarTheme(ThemeService.CurrentTheme, this);
     }
 
     private async void OnOpenProjectClick(object sender, RoutedEventArgs e)
