@@ -3,16 +3,16 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             mc:Ignorable="d" d:DesignHeight="650" d:DesignWidth="900">
+             mc:Ignorable="d" d:DesignHeight="680" d:DesignWidth="1060">
     <Grid Margin="12">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
+            <RowDefinition Height="*" MinHeight="240"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
         <!-- Presets and Evolution Controls Header -->
-        <Border Grid.Row="0" Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource BorderBrushPrimary}" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,0,0,12">
+        <Border Grid.Row="0" Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource BorderBrushPrimary}" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,0,0,10">
             <WrapPanel Orientation="Horizontal">
                 <TextBlock Text="Diachronic Evolution Presets:" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" Margin="0,0,8,0" FontWeight="SemiBold"/>
                 <ComboBox Width="240" ItemsSource="{Binding DiachronicPresets}" SelectedValuePath="Id" DisplayMemberPath="Name" SelectedValue="{Binding SelectedDiachronicPresetId}" Margin="0,0,12,0"/>
@@ -25,12 +25,13 @@
         <!-- Split Content: Rules List & Sandbox Tracer / Diff Tables -->
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="1*"/>
-                <ColumnDefinition Width="1.2*"/>
+                <ColumnDefinition Width="1*" MinWidth="240"/>
+                <ColumnDefinition Width="6"/>
+                <ColumnDefinition Width="1.25*" MinWidth="300"/>
             </Grid.ColumnDefinitions>
 
             <!-- Left: Diachronic Rules Sequence -->
-            <GroupBox Grid.Column="0" Header="Ordered Sound Change Laws" Margin="0,0,8,0">
+            <GroupBox Grid.Column="0" Header="Ordered Sound Change Laws" Margin="0,0,4,0">
                 <Grid Margin="4">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="*"/>
@@ -51,13 +52,13 @@
                     </DataGrid>
 
                     <!-- Add Rule Bar -->
-                    <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,8,0,4">
-                        <TextBox Width="90" Text="{Binding NewDiachronicName, UpdateSourceTrigger=PropertyChanged}" ToolTip="Rule Name" Margin="0,0,4,0"/>
-                        <TextBox Width="45" Text="{Binding NewDiachronicEra, UpdateSourceTrigger=PropertyChanged}" ToolTip="Era" Margin="0,0,4,0"/>
-                        <TextBox Width="45" Text="{Binding NewDiachronicTarget, UpdateSourceTrigger=PropertyChanged}" ToolTip="Target" Margin="0,0,4,0"/>
-                        <TextBox Width="45" Text="{Binding NewDiachronicReplacement, UpdateSourceTrigger=PropertyChanged}" ToolTip="Replacement" Margin="0,0,4,0"/>
-                        <Button Content="Add Rule" Command="{Binding AddDiachronicRuleCommand}" Padding="8,3"/>
-                    </StackPanel>
+                    <WrapPanel Grid.Row="1" Orientation="Horizontal" Margin="0,8,0,4">
+                        <TextBox Width="90" Text="{Binding NewDiachronicName, UpdateSourceTrigger=PropertyChanged}" ToolTip="Rule Name" Margin="0,0,4,2"/>
+                        <TextBox Width="45" Text="{Binding NewDiachronicEra, UpdateSourceTrigger=PropertyChanged}" ToolTip="Era" Margin="0,0,4,2"/>
+                        <TextBox Width="45" Text="{Binding NewDiachronicTarget, UpdateSourceTrigger=PropertyChanged}" ToolTip="Target" Margin="0,0,4,2"/>
+                        <TextBox Width="45" Text="{Binding NewDiachronicReplacement, UpdateSourceTrigger=PropertyChanged}" ToolTip="Replacement" Margin="0,0,4,2"/>
+                        <Button Content="Add Rule" Command="{Binding AddDiachronicRuleCommand}" Padding="8,3" Margin="0,0,0,2"/>
+                    </WrapPanel>
 
                     <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,4,0,0">
                         <Button Content="Move Up" Command="{Binding MoveDiachronicRuleUpCommand}" Margin="0,0,8,0" Padding="6,2"/>
@@ -67,30 +68,43 @@
                 </Grid>
             </GroupBox>
 
-            <!-- Right: Proto-Form Sandbox Tracer & Diffs -->
-            <TabControl Grid.Column="1">
-                <TabItem Header="Proto Sandbox Tracer">
-                    <StackPanel Margin="8">
-                        <TextBlock Text="Trace Proto-Form Sound Laws Step-by-Step:" Foreground="{DynamicResource TextPrimaryBrush}" FontWeight="SemiBold" Margin="0,0,0,4"/>
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                            <TextBox Width="220" Text="{Binding ProtoTestUr, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,8,0" ToolTip="Proto-Ur (e.g. *ˈk n iː x t)"/>
-                            <Button Content="Trace Steps" Command="{Binding TraceProtoFormCommand}" Padding="10,3" Margin="0,0,8,0"/>
-                            <Button Content="Sample Knight" Command="{Binding LoadProtoSampleKnightCommand}" Padding="6,3" Margin="0,0,4,0"/>
-                            <Button Content="Mouse" Command="{Binding LoadProtoSampleMouseCommand}" Padding="6,3"/>
-                        </StackPanel>
-                        <TextBox Height="180" IsReadOnly="True" Text="{Binding ProtoTraceOutput}" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" Background="{DynamicResource ConsoleBackgroundBrush}" Foreground="{DynamicResource ConsoleForegroundTealBrush}" FontFamily="Consolas" Padding="6"/>
+            <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Center" VerticalAlignment="Stretch" Cursor="SizeWE" />
 
-                        <TextBlock Text="Emergent &amp; Lost Phones Summary:" Foreground="{DynamicResource TextPrimaryBrush}" FontWeight="SemiBold" Margin="0,12,0,4"/>
-                        <TextBox Height="70" IsReadOnly="True" Text="{Binding EvolutionDeltaSummary}" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" Background="{DynamicResource ConsoleBackgroundBrush}" Foreground="{DynamicResource ConsoleForegroundGoldBrush}" FontFamily="Consolas" Padding="4"/>
-                    </StackPanel>
+            <!-- Right: Proto-Form Sandbox Tracer & Diffs -->
+            <TabControl Grid.Column="2" Margin="4,0,0,0">
+                <TabItem Header="Proto Sandbox Tracer">
+                    <Grid Margin="8">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*" MinHeight="110"/>
+                            <RowDefinition Height="6"/>
+                            <RowDefinition Height="95" MinHeight="60"/>
+                        </Grid.RowDefinitions>
+                        <StackPanel Grid.Row="0" Margin="0,0,0,6">
+                            <TextBlock Text="Trace Proto-Form Sound Laws Step-by-Step:" Foreground="{DynamicResource TextPrimaryBrush}" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                            <WrapPanel Orientation="Horizontal">
+                                <TextBox Width="220" Text="{Binding ProtoTestUr, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,8,4" ToolTip="Proto-Ur (e.g. *ˈk n iː x t)"/>
+                                <Button Content="Trace Steps" Command="{Binding TraceProtoFormCommand}" Padding="10,3" Margin="0,0,8,4"/>
+                                <Button Content="Sample Knight" Command="{Binding LoadProtoSampleKnightCommand}" Padding="6,3" Margin="0,0,4,4"/>
+                                <Button Content="Mouse" Command="{Binding LoadProtoSampleMouseCommand}" Padding="6,3" Margin="0,0,0,4"/>
+                            </WrapPanel>
+                        </StackPanel>
+                        <TextBox Grid.Row="1" IsReadOnly="True" Text="{Binding ProtoTraceOutput}" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" Background="{DynamicResource ConsoleBackgroundBrush}" Foreground="{DynamicResource ConsoleForegroundTealBrush}" FontFamily="Consolas" Padding="6" Margin="0,0,0,2"/>
+                        <GridSplitter Grid.Row="2" Height="6" HorizontalAlignment="Stretch" VerticalAlignment="Center" Cursor="SizeNS"/>
+                        <DockPanel Grid.Row="3" Margin="0,2,0,0">
+                            <TextBlock DockPanel.Dock="Top" Text="Emergent &amp; Lost Phones Summary:" Foreground="{DynamicResource TextPrimaryBrush}" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                            <TextBox IsReadOnly="True" Text="{Binding EvolutionDeltaSummary}" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" Background="{DynamicResource ConsoleBackgroundBrush}" Foreground="{DynamicResource ConsoleForegroundGoldBrush}" FontFamily="Consolas" Padding="4"/>
+                        </DockPanel>
+                    </Grid>
                 </TabItem>
                 <TabItem Header="Cognate &amp; Affix Diffs">
                     <Grid Margin="8">
                         <Grid.RowDefinitions>
-                            <RowDefinition Height="*"/>
-                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="*" MinHeight="90"/>
+                            <RowDefinition Height="6"/>
+                            <RowDefinition Height="*" MinHeight="90"/>
                         </Grid.RowDefinitions>
-                        <DataGrid Grid.Row="0" ItemsSource="{Binding DiachronicCognateDiffs}" AutoGenerateColumns="False" CanUserAddRows="False" Margin="0,0,0,8">
+                        <DataGrid Grid.Row="0" ItemsSource="{Binding DiachronicCognateDiffs}" AutoGenerateColumns="False" CanUserAddRows="False" Margin="0,0,0,2">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="Lemma" Binding="{Binding ProtoLemma}" Width="90"/>
                                 <DataGridTextColumn Header="Proto UR" Binding="{Binding ProtoUr}" Width="100"/>
@@ -99,7 +113,8 @@
                                 <DataGridTextColumn Header="Status" Binding="{Binding DiffStatus}" Width="75"/>
                             </DataGrid.Columns>
                         </DataGrid>
-                        <DataGrid Grid.Row="1" ItemsSource="{Binding DiachronicAffixDiffs}" AutoGenerateColumns="False" CanUserAddRows="False">
+                        <GridSplitter Grid.Row="1" Height="6" HorizontalAlignment="Stretch" VerticalAlignment="Center" Cursor="SizeNS"/>
+                        <DataGrid Grid.Row="2" ItemsSource="{Binding DiachronicAffixDiffs}" AutoGenerateColumns="False" CanUserAddRows="False" Margin="0,2,0,0">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="Affix Name" Binding="{Binding AffixName}" Width="110"/>
                                 <DataGridTextColumn Header="Proto Form" Binding="{Binding ProtoForm}" Width="110"/>
@@ -113,14 +128,16 @@
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="215" MinHeight="120"/>
+                            <RowDefinition Height="6"/>
+                            <RowDefinition Height="*" MinHeight="90"/>
                         </Grid.RowDefinitions>
                         <WrapPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,6">
-                            <Button Content="+ Sister Branch (max 3)" Command="{Binding AddComparativeBranchCommand}" Margin="0,0,6,0" Padding="8,3"/>
-                            <Button Content="Simulate Tree" Command="{Binding SimulateComparativeTreeCommand}" Background="{DynamicResource TealButtonBackgroundBrush}" Foreground="{DynamicResource PrimaryButtonForegroundBrush}" Margin="0,0,10,0" Padding="8,3"/>
-                            <Button Content="Export .md" Click="ExportComparativeMd_Click" Margin="0,0,6,0" Padding="8,3"/>
-                            <Button Content="Export .csv" Click="ExportComparativeCsv_Click" Padding="8,3"/>
+                            <Button Content="+ Sister Branch (max 3)" Command="{Binding AddComparativeBranchCommand}" Margin="0,0,6,2" Padding="8,3"/>
+                            <Button Content="Simulate Tree" Command="{Binding SimulateComparativeTreeCommand}" Background="{DynamicResource TealButtonBackgroundBrush}" Foreground="{DynamicResource PrimaryButtonForegroundBrush}" Margin="0,0,8,2" Padding="8,3"/>
+                            <Button Content="Export Tree SVG..." Click="ExportComparativeSvg_Click" Background="{DynamicResource AccentSoftBackgroundBrush}" Foreground="{DynamicResource AccentSoftForegroundBrush}" BorderBrush="{DynamicResource AccentSoftBorderBrush}" Margin="0,0,6,2" Padding="8,3"/>
+                            <Button Content="Export .md" Click="ExportComparativeMd_Click" Margin="0,0,6,2" Padding="8,3"/>
+                            <Button Content="Export .csv" Click="ExportComparativeCsv_Click" Margin="0,0,0,2" Padding="8,3"/>
                         </WrapPanel>
                         <ItemsControl Grid.Row="1" ItemsSource="{Binding ComparativeBranches}" Margin="0,0,0,6">
                             <ItemsControl.ItemTemplate>
@@ -139,8 +156,80 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <TextBox Grid.Row="2" Height="78" IsReadOnly="True" Text="{Binding ComparativeTreeText, Mode=OneWay}" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" Background="{DynamicResource ConsoleBackgroundBrush}" Foreground="{DynamicResource ConsoleForegroundTealBrush}" FontFamily="Consolas" Padding="6" Margin="0,0,0,6"/>
-                        <DataGrid Grid.Row="3" ItemsSource="{Binding ComparativeCognateRows}" AutoGenerateColumns="False" IsReadOnly="True">
+
+                        <!-- Visual Phylogeny Diagram + ASCII Comparative Tree Tabs -->
+                        <TabControl Grid.Row="2" Margin="0,0,0,2">
+                            <TabItem Header="Visual Family Tree">
+                                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Background="{DynamicResource CanvasPaperBrush}">
+                                    <Grid Width="{Binding FamilyTreeCanvasWidth}" Height="{Binding FamilyTreeCanvasHeight}" Background="{DynamicResource CanvasPaperBrush}">
+                                        <ItemsControl ItemsSource="{Binding FamilyTreeEdges}" IsHitTestVisible="False">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <Canvas Width="{Binding DataContext.FamilyTreeCanvasWidth, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                            Height="{Binding DataContext.FamilyTreeCanvasHeight, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Canvas>
+                                                        <Path Data="{Binding BezierData}" Stroke="{DynamicResource BorderBrushPrimary}" StrokeThickness="2" />
+                                                        <Border Canvas.Left="{Binding MidX}" Canvas.Top="{Binding MidY}" Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="3" Padding="4,1">
+                                                            <TextBlock Text="{Binding Label}" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                        </Border>
+                                                    </Canvas>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+
+                                        <ItemsControl ItemsSource="{Binding FamilyTreeNodes}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <Canvas Width="{Binding DataContext.FamilyTreeCanvasWidth, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                            Height="{Binding DataContext.FamilyTreeCanvasHeight, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemContainerStyle>
+                                                <Style TargetType="ContentPresenter">
+                                                    <Setter Property="Canvas.Left" Value="{Binding LeftX}" />
+                                                    <Setter Property="Canvas.Top" Value="{Binding TopY}" />
+                                                </Style>
+                                            </ItemsControl.ItemContainerStyle>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Width="{Binding Width}" Height="{Binding Height}" CornerRadius="8" BorderThickness="1.6" Padding="8,5">
+                                                        <Border.Style>
+                                                            <Style TargetType="Border">
+                                                                <Setter Property="Background" Value="{DynamicResource EvolutionTabBgBrush}" />
+                                                                <Setter Property="BorderBrush" Value="{DynamicResource EvolutionTabAccentBrush}" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsRoot}" Value="True">
+                                                                        <Setter Property="Background" Value="{DynamicResource AccentSoftBackgroundBrush}" />
+                                                                        <Setter Property="BorderBrush" Value="{DynamicResource SyntaxTabAccentBrush}" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Border.Style>
+                                                        <StackPanel VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding Title}" HorizontalAlignment="Center" FontWeight="Bold" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
+                                                            <TextBlock Text="{Binding Subtitle}" HorizontalAlignment="Center" FontSize="10" Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                                                            <TextBlock Text="{Binding StatsLine}" HorizontalAlignment="Center" FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource WarningDarkForegroundBrush}" Margin="0,2,0,0" />
+                                                            <TextBlock Text="{Binding PhonemeDiffLine}" HorizontalAlignment="Center" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource SuccessForegroundBrush}" TextTrimming="CharacterEllipsis" />
+                                                        </StackPanel>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </Grid>
+                                </ScrollViewer>
+                            </TabItem>
+                            <TabItem Header="ASCII Comparative Tree">
+                                <TextBox IsReadOnly="True" Text="{Binding ComparativeTreeText, Mode=OneWay}" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" Background="{DynamicResource ConsoleBackgroundBrush}" Foreground="{DynamicResource ConsoleForegroundTealBrush}" FontFamily="Consolas" Padding="6" BorderThickness="0"/>
+                            </TabItem>
+                        </TabControl>
+
+                        <GridSplitter Grid.Row="3" Height="6" HorizontalAlignment="Stretch" VerticalAlignment="Center" Cursor="SizeNS" />
+
+                        <DataGrid Grid.Row="4" ItemsSource="{Binding ComparativeCognateRows}" AutoGenerateColumns="False" IsReadOnly="True" Margin="0,2,0,0">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="Lemma" Binding="{Binding Lemma}" Width="74"/>
                                 <DataGridTextColumn Header="POS" Binding="{Binding Pos}" Width="40"/>
@@ -156,7 +245,7 @@
         </Grid>
 
         <!-- Bottom: Apply Evolution to Fork Project -->
-        <Border Grid.Row="2" Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource BorderBrushPrimary}" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,12,0,0">
+        <Border Grid.Row="2" Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource BorderBrushPrimary}" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,10,0,0">
             <WrapPanel Orientation="Horizontal">
                 <TextBlock Text="Daughter Language Name:" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                 <TextBox Width="180" Text="{Binding DaughterLanguageName, UpdateSourceTrigger=PropertyChanged}" VerticalAlignment="Center" Margin="0,0,16,0"/>

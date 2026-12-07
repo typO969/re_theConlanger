@@ -120,4 +120,26 @@ public partial class WritingSystemsTab : UserControl
             vm.StatusMessage = "Failed to export SVG";
         }
     }
+
+    private async void OnCompileTtfClick(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainViewModel vm) return;
+        try
+        {
+            var compiled = vm.BuildCompiledFont();
+            var dlg = new SaveFileDialog
+            {
+                Filter = "TrueType Font (*.ttf)|*.ttf",
+                FileName = compiled.FileName
+            };
+            if (dlg.ShowDialog() != true) return;
+
+            await File.WriteAllBytesAsync(dlg.FileName, compiled.Bytes);
+            vm.StatusMessage = $"Compiled .ttf font '{compiled.FamilyName}' ({compiled.GlyphCount} glyphs) → {Path.GetFileName(dlg.FileName)}";
+        }
+        catch (Exception ex)
+        {
+            vm.StatusMessage = $"Failed to compile .ttf: {ex.Message}";
+        }
+    }
 }

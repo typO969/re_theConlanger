@@ -52,4 +52,24 @@ public partial class EvolutionTab : UserControl
             vm.StatusMessage = $"Export failed: {ex.Message}";
         }
     }
+
+    private async void ExportComparativeSvg_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainViewModel vm) return;
+        try
+        {
+            var dlg = new SaveFileDialog
+            {
+                Filter = "Scalable Vector Graphics (*.svg)|*.svg",
+                FileName = $"{vm.ProjectName}-family-tree.svg"
+            };
+            if (dlg.ShowDialog() != true) return;
+            await File.WriteAllTextAsync(dlg.FileName, vm.ExportFamilyTreeSvg());
+            vm.StatusMessage = $"Exported family tree SVG to {Path.GetFileName(dlg.FileName)}";
+        }
+        catch (Exception ex)
+        {
+            vm.StatusMessage = $"SVG export failed: {ex.Message}";
+        }
+    }
 }

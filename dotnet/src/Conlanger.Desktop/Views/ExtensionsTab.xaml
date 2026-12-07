@@ -11,18 +11,20 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" MinHeight="200" />
         </Grid.RowDefinitions>
 
         <!-- Row 0: Custom Plugin Folders & Automatic Search Paths -->
         <GroupBox Grid.Row="0" Header="Plugin Discovery Folders (Auto-scans solution /plugins + bin\x64\Debug builds + Custom Folders)">
             <Grid>
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="1.2*" />
-                    <ColumnDefinition Width="1*" />
+                    <ColumnDefinition Width="1.2*" MinWidth="240" />
+                    <ColumnDefinition Width="6" />
+                    <ColumnDefinition Width="1*" MinWidth="220" />
                 </Grid.ColumnDefinitions>
 
-                <DockPanel Grid.Column="0" Margin="0,0,12,0">
+                <DockPanel Grid.Column="0" Margin="0,0,4,0">
                     <WrapPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,6">
                         <TextBox Text="{Binding NewPluginFolderPath, UpdateSourceTrigger=PropertyChanged}" Width="260" ToolTip="Custom plugin directory path" Margin="0,0,6,0" />
                         <Button Content="Browse..." Click="OnBrowsePluginFolderClick" />
@@ -37,7 +39,9 @@
                              FontSize="11.5" />
                 </DockPanel>
 
-                <DockPanel Grid.Column="1">
+                <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Center" VerticalAlignment="Stretch" Cursor="SizeWE" />
+
+                <DockPanel Grid.Column="2" Margin="4,0,0,0">
                     <TextBlock DockPanel.Dock="Top" Text="Active Search Paths (in priority order):" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" Margin="0,0,0,4" />
                     <ListBox ItemsSource="{Binding ActivePluginSearchPaths}"
                              Height="86"
@@ -94,31 +98,43 @@
             </Grid>
         </GroupBox>
 
-        <!-- Row 2: Interactive Plugin Runner & Output Viewer -->
-        <Grid Grid.Row="2">
+        <!-- Row 2: C# SDK Plugin Template CLI Quickstart -->
+        <Border Grid.Row="2" Background="{DynamicResource AccentSoftBackgroundBrush}" BorderBrush="{DynamicResource AccentSoftBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="8,5" Margin="0,0,0,8">
+            <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="Plugin SDK Template (.NET 10):" FontWeight="SemiBold" Foreground="{DynamicResource AccentSoftForegroundBrush}" Margin="0,0,10,0" VerticalAlignment="Center" />
+                <TextBox Text="dotnet new install ./dotnet/templates  &amp;&amp;  dotnet new conlanger-plugin -n MyConlangPlugin" IsReadOnly="True" FontFamily="Consolas" FontSize="11.5" BorderThickness="0" Background="Transparent" Padding="2" VerticalAlignment="Center" />
+            </WrapPanel>
+        </Border>
+
+        <!-- Row 3: Interactive Plugin Runner & Output Viewer -->
+        <Grid Grid.Row="3">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="1.15*" />
-                <ColumnDefinition Width="0.95*" />
-                <ColumnDefinition Width="1.15*" />
+                <ColumnDefinition Width="1.15*" MinWidth="220" />
+                <ColumnDefinition Width="6" />
+                <ColumnDefinition Width="0.95*" MinWidth="200" />
+                <ColumnDefinition Width="6" />
+                <ColumnDefinition Width="1.15*" MinWidth="220" />
             </Grid.ColumnDefinitions>
 
             <!-- Col 1: Plugins & Actions -->
-            <GroupBox Grid.Column="0" Header="Installed SDK Plugins &amp; Actions" Margin="0,0,10,0">
+            <GroupBox Grid.Column="0" Header="Installed SDK Plugins &amp; Actions" Margin="0,0,4,0">
                 <DockPanel>
                     <Button DockPanel.Dock="Top" Content="Rescan Plugins &amp; Local Builds" Command="{Binding RefreshPluginsCommand}" Margin="0,0,0,8" HorizontalAlignment="Left" />
                     <Grid>
                         <Grid.RowDefinitions>
-                            <RowDefinition Height="1*" />
-                            <RowDefinition Height="1.1*" />
+                            <RowDefinition Height="1*" MinHeight="80" />
+                            <RowDefinition Height="6" />
+                            <RowDefinition Height="1.1*" MinHeight="80" />
                         </Grid.RowDefinitions>
-                        <DataGrid Grid.Row="0" ItemsSource="{Binding Plugins}" SelectedItem="{Binding SelectedPlugin}" AutoGenerateColumns="False" IsReadOnly="True" Margin="0,0,0,8">
+                        <DataGrid Grid.Row="0" ItemsSource="{Binding Plugins}" SelectedItem="{Binding SelectedPlugin}" AutoGenerateColumns="False" IsReadOnly="True" Margin="0,0,0,2">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="Plugin" Binding="{Binding Manifest.Name}" Width="150" />
                                 <DataGridTextColumn Header="Ver" Binding="{Binding Manifest.Version}" Width="50" />
                                 <DataGridTextColumn Header="Resolved Build (.dll)" Binding="{Binding DllPath}" Width="*" />
                             </DataGrid.Columns>
                         </DataGrid>
-                        <DataGrid Grid.Row="1" ItemsSource="{Binding Actions}" SelectedItem="{Binding SelectedAction}" AutoGenerateColumns="False" IsReadOnly="True">
+                        <GridSplitter Grid.Row="1" Height="6" HorizontalAlignment="Stretch" VerticalAlignment="Center" Cursor="SizeNS" />
+                        <DataGrid Grid.Row="2" ItemsSource="{Binding Actions}" SelectedItem="{Binding SelectedAction}" AutoGenerateColumns="False" IsReadOnly="True" Margin="0,2,0,0">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="Action" Binding="{Binding Title}" Width="*" />
                                 <DataGridTextColumn Header="Plugin" Binding="{Binding PluginName}" Width="125" />
@@ -129,8 +145,10 @@
                 </DockPanel>
             </GroupBox>
 
+            <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Center" VerticalAlignment="Stretch" Cursor="SizeWE" />
+
             <!-- Col 2: Selected Action Parameters + Execution Log -->
-            <GroupBox Grid.Column="1" Header="Action Parameters &amp; Execution Log" Margin="0,0,10,0">
+            <GroupBox Grid.Column="2" Header="Action Parameters &amp; Execution Log" Margin="4,0,4,0">
                 <DockPanel>
                     <Button DockPanel.Dock="Top" Content="Run Selected Action (Isolated)" Command="{Binding RunActionCommand}" CommandParameter="{Binding SelectedAction}" Background="{DynamicResource PrimaryButtonBackgroundBrush}" Foreground="{DynamicResource PrimaryButtonForegroundBrush}" Margin="0,0,0,8" />
                     <DataGrid DockPanel.Dock="Top" ItemsSource="{Binding ActionArgs}" AutoGenerateColumns="False" CanUserAddRows="False" MaxHeight="170" Margin="0,0,0,8">
@@ -143,8 +161,10 @@
                 </DockPanel>
             </GroupBox>
 
+            <GridSplitter Grid.Column="3" Width="6" HorizontalAlignment="Center" VerticalAlignment="Stretch" Cursor="SizeWE" />
+
             <!-- Col 3: Generated Plugin Artifacts -->
-            <GroupBox Grid.Column="2" Header="Generated Plugin Outputs">
+            <GroupBox Grid.Column="4" Header="Generated Plugin Outputs" Margin="4,0,0,0">
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
                         <ComboBox ItemsSource="{Binding PluginOutputs}" SelectedItem="{Binding SelectedPluginOutput}" DisplayMemberPath="FileName" Width="210" Margin="0,0,8,0" />

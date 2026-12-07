@@ -10,20 +10,22 @@
     <Grid Margin="10">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" MinHeight="180" />
+            <RowDefinition Height="6" />
+            <RowDefinition Height="Auto" MinHeight="95" />
         </Grid.RowDefinitions>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="1.2*" />
-            <ColumnDefinition Width="1*" />
+            <ColumnDefinition Width="1.2*" MinWidth="220" />
+            <ColumnDefinition Width="6" />
+            <ColumnDefinition Width="1*" MinWidth="220" />
         </Grid.ColumnDefinitions>
 
-        <StackPanel Grid.Row="0" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,0,0,10">
+        <StackPanel Grid.Row="0" Grid.ColumnSpan="3" Orientation="Horizontal" Margin="0,0,0,10">
             <TextBlock Text="Capitalization:" VerticalAlignment="Center" Margin="0,0,8,0" />
             <ComboBox ItemsSource="{Binding CapitalizationModes}" SelectedItem="{Binding SelectedCapitalization}" Width="180" />
         </StackPanel>
 
-        <GroupBox Grid.Row="1" Grid.Column="0" Header="Grapheme Mapping Rules (Context-Aware)" Margin="0,0,10,10">
+        <GroupBox Grid.Row="1" Grid.Column="0" Header="Grapheme Mapping Rules (Context-Aware)" Margin="0,0,4,4">
             <DockPanel>
                 <WrapPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
                     <TextBox Text="{Binding NewOrthPhone, UpdateSourceTrigger=PropertyChanged}" Width="62" ToolTip="Phone" Margin="0,0,4,0" />
@@ -53,7 +55,9 @@
             </DockPanel>
         </GroupBox>
 
-        <GroupBox Grid.Row="1" Grid.Column="1" Header="Whole-Word Spelling Exceptions" Margin="0,0,0,10">
+        <GridSplitter Grid.Row="1" Grid.Column="1" Width="6" HorizontalAlignment="Center" VerticalAlignment="Stretch" Cursor="SizeWE" Margin="0,0,0,4" />
+
+        <GroupBox Grid.Row="1" Grid.Column="2" Header="Whole-Word Spelling Exceptions" Margin="4,0,0,4">
             <DockPanel>
                 <WrapPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
                     <TextBox Text="{Binding NewExInput, UpdateSourceTrigger=PropertyChanged}" Width="110" ToolTip="Match Word" Margin="0,0,4,0" />
@@ -78,7 +82,9 @@
             </DockPanel>
         </GroupBox>
 
-        <GroupBox Grid.Row="2" Grid.ColumnSpan="2" Header="Live Orthography &amp; Layer 1 Tokenization Preview">
+        <GridSplitter Grid.Row="2" Grid.ColumnSpan="3" Height="6" HorizontalAlignment="Stretch" VerticalAlignment="Center" Cursor="SizeNS" />
+
+        <GroupBox Grid.Row="3" Grid.ColumnSpan="3" Header="Live Orthography &amp; Layer 1 Tokenization Preview" Margin="0,4,0,0">
             <StackPanel>
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                     <TextBlock Text="Surface Input:" VerticalAlignment="Center" Margin="0,0,8,0" />

@@ -9,16 +9,18 @@
              d:DesignHeight="720" d:DesignWidth="1220">
     <Grid Margin="10">
         <Grid.RowDefinitions>
-            <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" MinHeight="180" />
+            <RowDefinition Height="6" />
+            <RowDefinition Height="Auto" MinHeight="160" />
         </Grid.RowDefinitions>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="1*" />
-            <ColumnDefinition Width="1.25*" />
+            <ColumnDefinition Width="1*" MinWidth="260" />
+            <ColumnDefinition Width="6" />
+            <ColumnDefinition Width="1.25*" MinWidth="260" />
         </Grid.ColumnDefinitions>
 
         <!-- Lexicon Editor -->
-        <GroupBox Grid.Row="0" Grid.Column="0" Header="Lexicon (Gloss, Etymology, Proto UR, Tags, Spelling &amp; Irregulars)" Margin="0,0,10,10">
+        <GroupBox Grid.Row="0" Grid.Column="0" Header="Lexicon (Gloss, Etymology, Proto UR, Tags, Spelling &amp; Irregulars)" Margin="0,0,4,4">
             <DockPanel>
                 <WrapPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
                     <TextBlock Text="Lemma:" VerticalAlignment="Center" Margin="0,0,4,4" />
@@ -75,8 +77,10 @@
             </DockPanel>
         </GroupBox>
 
+        <GridSplitter Grid.Row="0" Grid.Column="1" Width="6" HorizontalAlignment="Center" VerticalAlignment="Stretch" Cursor="SizeWE" Margin="0,0,0,4" />
+
         <!-- Affixes Editor -->
-        <GroupBox Grid.Row="0" Grid.Column="1" Header="Inflectional, Conditioned &amp; Non-Linear Morphology (Prefix/Suffix/Infix/Circumfix/Template/Ablaut)" Margin="0,0,0,10">
+        <GroupBox Grid.Row="0" Grid.Column="2" Header="Inflectional, Conditioned &amp; Non-Linear Morphology (Prefix/Suffix/Infix/Circumfix/Template/Ablaut)" Margin="4,0,0,4">
             <DockPanel>
                 <WrapPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
                     <TextBox Text="{Binding NewAffixName, UpdateSourceTrigger=PropertyChanged}" Width="76" ToolTip="Rule Name" Margin="0,0,4,4" />
@@ -128,8 +132,11 @@
             </DockPanel>
         </GroupBox>
 
+        <GridSplitter Grid.Row="1" Grid.ColumnSpan="3" Height="6" HorizontalAlignment="Stretch" VerticalAlignment="Center" Cursor="SizeNS" />
+
         <!-- Bottom: Derivational Word Formation + Live Morphology Realizer Preview -->
-        <StackPanel Grid.Row="1" Grid.ColumnSpan="2">
+        <ScrollViewer Grid.Row="2" Grid.ColumnSpan="3" VerticalScrollBarVisibility="Auto" Margin="0,4,0,0">
+            <StackPanel>
             <GroupBox Header="Derivational Word Formation &amp; Compounding" Margin="0,0,0,8">
                 <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock Text="Mode:" VerticalAlignment="Center" Margin="0,0,4,4" />
@@ -215,6 +222,7 @@
                     </DataGrid>
                 </StackPanel>
             </GroupBox>
-        </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
     </Grid>
 </UserControl>

@@ -164,6 +164,51 @@ public static class IpaAudioPlayer
         public List<double> ToneContour { get; } = new();
     }
 
+    public enum IntonationContour
+    {
+        Auto,
+        Declarative,
+        QuestionRise,
+        Imperative,
+        ListContinuation,
+        Flat
+    }
+
+    public static IntonationContour ResolveIntonationContour(IntonationContour contour, string? ipaSequence, string? contextText = null)
+    {
+        if (contour != IntonationContour.Auto) return contour;
+        var probe = $"{contextText} {ipaSequence}";
+        if (probe.Contains('?')) return IntonationContour.QuestionRise;
+        if (probe.Contains('!')) return IntonationContour.Imperative;
+        return IntonationContour.Declarative;
+    }
+
+    public static double SampleIntonationMultiplier(IntonationContour resolvedContour, double progress, bool hasLexicalTone)
+    {
+        double t = Math.Clamp(progress, 0.0, 1.0);
+        double raw = resolvedContour switch
+        {
+            IntonationContour.Flat => 1.0,
+            IntonationContour.QuestionRise => t < 0.62
+                ? 1.02 - 0.08 * (t / 0.62)
+                : 0.94 + 0.44 * SmoothStep((t - 0.62) / 0.38),
+            IntonationContour.Imperative => t < 0.18
+                ? 1.12 + 0.06 * Math.Sin(Math.PI * t / 0.18)
+                : 1.12 - 0.32 * Math.Pow((t - 0.18) / 0.82, 0.85),
+            IntonationContour.ListContinuation => t < 0.72
+                ? 1.02 - 0.05 * (t / 0.72)
+                : 0.97 + 0.17 * SmoothStep((t - 0.72) / 0.28),
+            _ => 1.04 - 0.20 * t,
+        };
+        return hasLexicalTone ? 1.0 + (raw - 1.0) * 0.5 : raw;
+    }
+
+    private static double SmoothStep(double u)
+    {
+        double c = Math.Clamp(u, 0.0, 1.0);
+        return c * c * (3.0 - 2.0 * c);
+    }
+
     private static double ChaoLevelToMultiplier(double level)
     {
         double clamped = Math.Clamp(level, 1.0, 5.0);
@@ -315,8 +360,12 @@ public static class IpaAudioPlayer
         return plan;
     }
 
-    public static byte[] SynthesizeIpaWavBytes(string ipaSequence)
+    public static byte[] SynthesizeIpaWavBytes(
+        string ipaSequence,
+        IntonationContour contour = IntonationContour.Auto,
+        string? contextText = null)
     {
+        var resolvedContour = ResolveIntonationContour(contour, ipaSequence, contextText);
         var plan = BuildPlan(ipaSequence);
         if (plan.Count == 0 || plan.All(p => p.IsPause)) return Array.Empty<byte>();
 
@@ -358,15 +407,15 @@ public static class IpaAudioPlayer
             var seg = plan[pIdx];
             var spec = seg.Spec;
             bool hasTone = seg.ToneContour.Count > 0;
-            double declScale = hasTone ? 0.08 : 0.16;
             double baseF0 = seg.Stressed ? 144.0 : 124.0;
 
             for (int n = 0; n < seg.SampleCount; n++)
             {
                 double u = n / (double)seg.SampleCount;
-                double decl = 1.0 - declScale * (globalIdx / (double)Math.Max(1, totalSamples));
+                double progress = globalIdx / (double)Math.Max(1, totalSamples);
+                double intonationMul = SampleIntonationMultiplier(resolvedContour, progress, hasTone);
                 double toneMul = hasTone ? SampleContour(seg.ToneContour, u) : 1.0;
-                double f0Target = baseF0 * decl * toneMul;
+                double f0Target = baseF0 * intonationMul * toneMul;
 
                 double tgtVoiced = 0.0;
                 double tgtNoise = 0.0;
@@ -582,14 +631,17 @@ public static class IpaAudioPlayer
         return BuildWavHeaderAndData(samples);
     }
 
-    public static void PlayIpaAsync(string? ipaSequence)
+    public static void PlayIpaAsync(
+        string? ipaSequence,
+        IntonationContour contour = IntonationContour.Auto,
+        string? contextText = null)
     {
         if (string.IsNullOrWhiteSpace(ipaSequence)) return;
         _ = Task.Run(() =>
         {
             try
             {
-                var wav = SynthesizeIpaWavBytes(ipaSequence);
+                var wav = SynthesizeIpaWavBytes(ipaSequence, contour, contextText);
                 if (wav.Length == 0) return;
                 lock (LockObj)
                 {

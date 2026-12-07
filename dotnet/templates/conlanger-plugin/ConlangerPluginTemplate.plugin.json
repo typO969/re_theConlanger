@@ -1,0 +1,12 @@
+{
+  "Id": "__PLUGIN_ID__",
+  "Name": "ConlangerPluginTemplate",
+  "Version": "2.0.0",
+  "Author": "__PLUGIN_AUTHOR__",
+  "Description": "__PLUGIN_DESCRIPTION__",
+  "Website": "https://github.com/typO969/theConlanger",
+  "IsolationMode": "InProcess",
+  "Capabilities": [ "OutputFiles", "UnifiedProjectRead", "PipelinePhonoRule", "PipelineOrthography" ],
+  "EntryAssembly": "ConlangerPluginTemplate.dll",
+  "PluginTypeName": "ConlangerPluginTemplate.Plugin"
+}

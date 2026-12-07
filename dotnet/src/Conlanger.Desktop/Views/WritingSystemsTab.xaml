@@ -13,12 +13,13 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="1.45*" />
-            <ColumnDefinition Width="1*" />
+            <ColumnDefinition Width="1.45*" MinWidth="280" />
+            <ColumnDefinition Width="6" />
+            <ColumnDefinition Width="1*" MinWidth="260" />
         </Grid.ColumnDefinitions>
 
         <!-- Layer 1 + Layer 2 Top Controls -->
-        <GroupBox Grid.Row="0" Grid.ColumnSpan="2" Header="Layer 1 Input (Sandbox vs. Engine), Layer 2 Flow Vectors &amp; Script Presets">
+        <GroupBox Grid.Row="0" Grid.ColumnSpan="3" Header="Layer 1 Input (Sandbox vs. Engine), Layer 2 Flow Vectors &amp; Script Presets">
             <StackPanel>
                 <WrapPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,6">
                     <RadioButton Content="Sandbox Mode" IsChecked="{Binding UseSandboxLayer1, Mode=OneWay}" GroupName="Layer1Mode" VerticalAlignment="Center" Margin="0,0,10,0" />
@@ -35,6 +36,7 @@
                     <Button Content="Preset: Vertical Spine" Command="{Binding ApplyVerticalPresetCommand}" />
                     <Button Content="Preset: Boustrophedon" Command="{Binding ApplyBoustrophedonPresetCommand}" />
                     <Button Content="Export SVG..." Click="OnExportSvgClick" Background="{DynamicResource PrimaryButtonBackgroundBrush}" Foreground="{DynamicResource PrimaryButtonForegroundBrush}" />
+                    <Button Content="Compile .ttf Font..." Click="OnCompileTtfClick" Background="{DynamicResource TealButtonBackgroundBrush}" Foreground="{DynamicResource PrimaryButtonForegroundBrush}" FontWeight="SemiBold" />
                 </WrapPanel>
 
                 <WrapPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,4">
@@ -61,7 +63,7 @@
         </GroupBox>
 
         <!-- Layer 3 Vector Shaping Canvas -->
-        <GroupBox Grid.Row="1" Grid.Column="0" Header="Layer 3: Agnostic Vector Shaping Canvas (Green = Entering, Amber = Exiting)" Margin="0,0,10,0">
+        <GroupBox Grid.Row="1" Grid.Column="0" Header="Layer 3: Agnostic Vector Shaping Canvas (Green = Entering, Amber = Exiting)" Margin="0,0,4,0">
             <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Background="{DynamicResource CanvasPaperBrush}">
                 <Grid Width="{Binding CanvasWidth}" Height="{Binding CanvasHeight}" Background="{DynamicResource CanvasPaperBrush}">
                     <!-- Primary & Featuric Paths -->
@@ -164,8 +166,10 @@
             </ScrollViewer>
         </GroupBox>
 
+        <GridSplitter Grid.Row="1" Grid.Column="1" Width="6" HorizontalAlignment="Center" VerticalAlignment="Stretch" Cursor="SizeWE" />
+
         <!-- Right Side: Glyph Editor, Featuric Rules & Shaping Graph Trace -->
-        <TabControl Grid.Row="1" Grid.Column="1">
+        <TabControl Grid.Row="1" Grid.Column="2" Margin="4,0,0,0">
             <TabItem Header="Glyph Matrix &amp; Anchors">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="8">
@@ -280,6 +284,27 @@
                         <DataGridTextColumn Header="Pos" Binding="{Binding Position}" Width="80" />
                     </DataGrid.Columns>
                 </DataGrid>
+            </TabItem>
+
+            <TabItem Header="TrueType (.ttf) Compiler">
+                <DockPanel Margin="6">
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                        <WrapPanel Orientation="Horizontal" Margin="0,0,0,6">
+                            <Button Content="Compile &amp; Save .ttf..." Click="OnCompileTtfClick" Background="{DynamicResource PrimaryButtonBackgroundBrush}" Foreground="{DynamicResource PrimaryButtonForegroundBrush}" FontWeight="SemiBold" />
+                        </WrapPanel>
+                        <TextBlock Text="{Binding CompiledFontSummary}" TextWrapping="Wrap" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    </StackPanel>
+                    <DataGrid ItemsSource="{Binding CompiledFontMappings}" AutoGenerateColumns="False" IsReadOnly="True" FontSize="11.5">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Glyph" Binding="{Binding GlyphId}" Width="65" />
+                            <DataGridTextColumn Header="Codepoint" Binding="{Binding UnicodeHex}" Width="80" />
+                            <DataGridTextColumn Header="Adv (EM)" Binding="{Binding AdvanceWidth}" Width="68" />
+                            <DataGridTextColumn Header="Contours" Binding="{Binding ContourCount}" Width="68" />
+                            <DataGridCheckBoxColumn Header="PUA" Binding="{Binding IsPua}" Width="46" />
+                            <DataGridTextColumn Header="Label" Binding="{Binding Label}" Width="*" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
             </TabItem>
         </TabControl>
     </Grid>

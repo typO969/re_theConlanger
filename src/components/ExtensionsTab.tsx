@@ -402,6 +402,49 @@ export const ExtensionsTab: React.FC<ExtensionsTabProps> = ({ state, onUpdate })
         rows={5}
         className="w-full p-2.5 text-xs font-mono bg-white border border-slate-300 rounded"
       />
+
+      <div className="border border-slate-300 bg-white rounded p-4 space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h4 className="text-sm font-bold text-slate-900">Third-Party Plugin SDK Starter (`dotnet new conlanger-plugin`)</h4>
+            <p className="text-xs text-slate-600">
+              Scaffold an external .NET 10 `Conlanger.SDK` plugin with `IPlugin`, `IPluginAction`, and hot-swappable `IPipelineExtensionProvider` stages.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              const snippet = [
+                'using Conlanger.SDK;',
+                '',
+                'namespace MyConlangPlugin;',
+                '',
+                'public sealed class Plugin : IPlugin, IPipelineExtensionProvider',
+                '{',
+                '    private ILabContext? _ctx;',
+                '    public string Id => "org.example.myplugin";',
+                '    public string Name => "My Conlang Plugin";',
+                '    public Version Version => new(1, 0, 0);',
+                '    public IReadOnlyList<IPluginAction> Actions => Array.Empty<IPluginAction>();',
+                '    public void Initialize(ILabContext context) => _ctx = context;',
+                '    public IReadOnlyList<ISyntaxGenerator> GetSyntaxGenerators() => Array.Empty<ISyntaxGenerator>();',
+                '    public IReadOnlyList<IMorphologyRealizer> GetMorphologyRealizers() => Array.Empty<IMorphologyRealizer>();',
+                '    public IReadOnlyList<IOrthographyRenderer> GetOrthographyRenderers() => Array.Empty<IOrthographyRenderer>();',
+                '    public IReadOnlyList<IPhonoRule> GetPhonoRules() => Array.Empty<IPhonoRule>();',
+                '}',
+              ].join('\n');
+              downloadTextFile('Plugin.cs', snippet, 'text/plain;charset=utf-8');
+            }}
+            className="px-3 py-1.5 text-xs font-medium bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-indigo-800 rounded"
+          >
+            Download Starter Plugin.cs
+          </button>
+        </div>
+        <pre className="p-2.5 text-xs font-mono bg-slate-900 text-emerald-300 rounded overflow-x-auto">
+{`dotnet new install ./dotnet/templates/conlanger-plugin
+dotnet new conlanger-plugin -n MyLinguisticsPlugin --Author "Your Name" -o ./dotnet/plugins/MyLinguisticsPlugin`}
+        </pre>
+      </div>
     </div>
   );
 };

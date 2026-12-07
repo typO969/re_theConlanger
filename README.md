@@ -32,8 +32,9 @@ A dual-platform (**React + TypeScript Web** and **.NET 10 LTS WPF Desktop**) com
   1. *Layer 1*: Context-tagged `GraphemeToken[]` stream (`isolated`, `initial`, `medial`, `final`).
   2. *Layer 2*: Script layout & shaping graph supporting `LTR`, `RTL`, `TTB_LTR`, `TTB_RTL` (Vertical Mongolian), and `Boustrophedon`, cursive `#entering`/`#exiting` anchor bonding, contextual variants, and featuric diacritic/assembly rules.
   3. *Layer 3*: Crisp SVG rendering and export + interactive visual glyph & anchor curve editor + one-click auto-generation of missing graphemes.
-- **10 Language Presets with Tailored Scripts**: General American English, Spanish, German, Mandarin Chinese (`TTB_RTL`), Modern Standard Arabic (`RTL` cursive), Japanese, Turkish, Swahili, Russian, and Indonesian—each loading matching typography and vector script presets.
-- **Diachronic Sound-Change & Comparative Family Tree**: Historical presets (e.g., Great Vowel Shift, Grimm's Law, Romance Lenition) with proto-to-daughter cognate diffs, affix shifts, emergent/lost phoneme inventories, step-by-step evolution traces, daughter project forking, and multi-branch **Comparative Tree** divergence tables (`.md` / `.csv`).
+- **11 Language Presets with Tailored Scripts**: General American English, Spanish, German, Mandarin Chinese (`TTB_RTL`), Modern Standard Arabic (`RTL` cursive), Japanese, Turkish, Swahili, Russian, Indonesian, and **Ancient Sumerian (Eme-ĝir)** (`base-60` / sub-base `10` sexagesimal numerals + cuneiform logograms), each loading matching typography and vector script presets.
+- **Direct `.ttf` Font Compiler**: Binary TrueType SFNT compiler (`FontCompiler`) generating installable `.ttf` desktop/web fonts straight from Layer 2/3 vector stroke paths (`.notdef`, space, BMP Unicode characters, ASCII uppercase fallback, and Private Use Area `U+E000+` codepoints for multi-character logograms/digraphs).
+- **Diachronic Sound-Change & Visual Comparative Tree**: Historical presets (e.g., Great Vowel Shift, Grimm's Law, Romance Lenition) with proto-to-daughter cognate diffs, affix shifts, emergent/lost phoneme inventories, step-by-step evolution traces, daughter project forking, multi-branch **Comparative Tree** divergence tables (`.md` / `.csv`), and interactive **Visual Family Tree** SVG node graphs.
 
 ---
 
@@ -41,18 +42,18 @@ A dual-platform (**React + TypeScript Web** and **.NET 10 LTS WPF Desktop**) com
 
 ### 9-Tab Color-Coded Studio (Web & WPF Desktop)
 1. **Phonology** *(Sky)*: Phoneme feature editor, syllable templates, phonotactics, stress pattern, and ordered rewrite rules.
-2. **Morphology** *(Emerald)*: Lexicon table (with glosses, etymology, & tags), Swadesh starter generator, derivational compounding/affixation, **Numeral & Counting System Generator**, inflectional/non-linear affix rules, and live realization preview with audio playback.
-3. **Syntax** *(Indigo)*: Typological alignment/CFG/clause parameters, live sentence preview, and the **Interactive Phrase / Gloss Composer** with IGT & tree inspection.
+2. **Morphology** *(Emerald)*: Lexicon table (with glosses, etymology, & tags), Swadesh starter generator, derivational compounding/affixation, **Numeral & Counting System Generator** (with arbitrary custom typed bases plus Base-60 / Sub-base 10 sexagesimal support), inflectional/non-linear affix rules, and live realization preview with audio playback.
+3. **Syntax** *(Indigo)*: Typological alignment/CFG/clause parameters, **Intonation Contour** selector (`Auto`, `Declarative`, `QuestionRise`, `Imperative`, `ListContinuation`, `Flat`), **Visual CFG Graph** canvas with SVG export, live sentence preview, and the **Interactive Phrase / Gloss Composer** with IGT & tree inspection.
 4. **Orthography** *(Amber)*: Context-sensitive grapheme rules, exceptions, and capitalization controls.
-5. **Writing Systems** *(Rose)*: Visual SVG glyph & anchor drawer, shaping trace inspector, flow-direction presets, auto-fill missing glyphs, and SVG export.
-6. **Evolution** *(Orange)*: Historical sound-law editor, proto-form tracer, cognate/affix diffs, daughter project forking, and multi-branch **Comparative Family Tree** simulator.
-7. **Output** *(Cobalt)*: Seeded `WordGenerator` (with syllable hyphenation & uniqueness), batch `N`-sentence corpus generation with feature constraints, discourse paragraph synthesis, live embedded **Writing System script preview**, TXT/CSV/SVG export, and audio playback.
+5. **Writing Systems** *(Rose)*: Visual SVG glyph & anchor drawer, shaping trace inspector, flow-direction presets, auto-fill missing glyphs, SVG export, and direct **TrueType (`.ttf`) Font Compiler** with live preview & codepoint mapping table.
+6. **Evolution** *(Orange)*: Historical sound-law editor, proto-form tracer, cognate/affix diffs, daughter project forking, and multi-branch **Comparative Family Tree** simulator with interactive **Visual Family Tree** canvas & SVG export.
+7. **Output** *(Cobalt)*: Seeded `WordGenerator` (with syllable hyphenation & uniqueness), batch `N`-sentence corpus generation with feature constraints, **Corpus & Lexicon Analytics** dashboard (Zipf rank table, TTR/Guiraud R, POS/phoneme/syllable distributions, unused-phone audit, homophone collision detector, Markdown `.md` export), discourse paragraph synthesis, live embedded **Writing System script preview**, TXT/CSV/SVG export, and intonation-aware audio playback.
 8. **Inspectors** *(Teal)*: Per-lexeme UR → SR → Orthography breakdown, full auto-generated **Inflectional Paradigm Matrix** (`.md` / `.csv` export), syntax trees, Leipzig IGT, and syllabified bracket traces.
-9. **Extensions** *(Plum)*: Runtime pipeline switcher (syntax, morphology, orthography, phonology plugins) + out-of-process `.NET` plugin discovery & action runner (`Conlanger.PluginHost`).
+9. **Extensions** *(Plum)*: Runtime pipeline switcher (syntax, morphology, orthography, phonology plugins), out-of-process `.NET` plugin discovery & action runner (`Conlanger.PluginHost`), and `dotnet new conlanger-plugin` template pack quickstart.
 
-### Export, Audio Preview, Themes & Project Safety
-- **Light & Dark Modes + Semantic Tab Tints**: System-aware Light/Dark theme toggle across both Web (`localStorage` + CSS dark mode) and Windows Desktop (swappable WPF `ResourceDictionary` themes + native Win32 `DwmSetWindowAttribute` immersive dark title bar persisted in `%LocalAppData%\Conlanger\settings.json`), with matching per-tab linguistic color hints across all 9 tabs.
-- **Klatt-Style IPA Pronunciation Preview**: Zero-dependency source-filter vocal tract synthesizer (Rosenberg glottal pulses, lip radiation, 4-stage cascaded formant resonators with smooth coarticulation, softened stop release bursts, place-shaped fricative noise, split-band de-esser, and tone/diacritic filtering) running via Web Audio API in the browser and in-memory PCM WAV playback (`System.Media.SoundPlayer`) on Windows.
+### Export, Audio Preview, Resizable WPF Panels & Project Safety
+- **Light & Dark Modes + Semantic Tab Tints + Runtime GridSplitters**: System-aware Light/Dark theme toggle across both Web (`localStorage` + CSS dark mode) and Windows Desktop (swappable WPF `ResourceDictionary` themes including themed dark dropdown menus + native Win32 `DwmSetWindowAttribute` immersive dark title bar persisted in `%LocalAppData%\Conlanger\settings.json`), matching per-tab color hints, and Windows-only themed runtime `GridSplitter` handles across every tab and the Diagnostics drawer so users can drag-resize any area interactively.
+- **Klatt-Style IPA Pronunciation Preview with Intonation Contours**: Zero-dependency source-filter vocal tract synthesizer (Rosenberg glottal pulses, lip radiation, 4-stage cascaded formant resonators with smooth coarticulation, softened stop release bursts, place-shaped fricative noise, split-band de-esser, tone/diacritic filtering, and sentence-level intonation pitch envelopes) running via Web Audio API in the browser and in-memory PCM WAV playback (`System.Media.SoundPlayer`) on Windows.
 - **Unified Grammar & Dictionary Sketch Export**: One-click export of a complete language reference grammar as **Markdown (`.md`)** or **self-contained printable HTML (`.html`)** including typology, phonology tables, morphology, orthography, Leipzig IGT samples, embedded vector script `<svg>`, and the full alphabetical lexicon with glosses and etymology.
 - **Project Persistence & Diagnostics**: Schema v2 `.clproj.json` save/load, Undo/Redo history, recent projects, automatic autosave (`localStorage` on web; `%LocalAppData%\Conlanger\autosave.clproj.json` on Windows), versioned backup snapshots, CSV/JSON lexicon import/export, and a live collapsible diagnostics bar (`ProjectValidator`).
 
@@ -60,13 +61,13 @@ A dual-platform (**React + TypeScript Web** and **.NET 10 LTS WPF Desktop**) com
 
 ## Architecture & Repository Layout
 
-- **`/src`** — Web workspace (React 18, TypeScript, Vite, Tailwind CSS v4) with shared core engine (`src/core/languageEngine.ts`, `writingSystem.ts`, `sketchExporter.ts`, `audioPreview.ts`, `projectHistory.ts`).
+- **`/src`** — Web workspace (React 18, TypeScript, Vite, Tailwind CSS v4) with shared core engine (`src/core/languageEngine.ts`, `writingSystem.ts`, `treeDiagrams.ts`, `fontCompiler.ts`, `corpusAnalytics.ts`, `sketchExporter.ts`, `audioPreview.ts`, `projectHistory.ts`).
 - **`/dotnet/src/Conlanger.SDK`** (`net10.0`) — Plugin contracts (`IPlugin`, `IPluginAction`, `ILabContext`), pipeline interfaces (`ISyntaxGenerator`, `IPhonoRule`, `IMorphologyRealizer`, `IOrthographyRenderer`), and Schema v2 `LanguageProject` DTOs.
-- **`/dotnet/src/Conlanger.Core`** (`net10.0`) — Complete C# linguistics engine (`PhonologyEngine`, `MorphologyAndSyntax`, `OrthographyAndGenerator`, `WritingSystemEngine`, `LinguisticTools`, `SketchExporter`, `ProjectFactory`).
+- **`/dotnet/src/Conlanger.Core`** (`net10.0`) — Complete C# linguistics engine (`PhonologyEngine`, `MorphologyAndSyntax`, `OrthographyAndGenerator`, `WritingSystemEngine`, `TreeDiagramEngine`, `FontCompiler`, `CorpusAnalyticsEngine`, `LinguisticTools`, `SketchExporter`, `ProjectFactory`).
 - **`/dotnet/src/Conlanger.PluginHost`** (`net10.0`) — Isolated collectible `AssemblyLoadContext` runner executing plugins out-of-process with timeout protection.
-- **`/dotnet/src/Conlanger.Desktop`** (`net10.0-windows`, WPF) — MVVM desktop application (`MainViewModel`, `IpaAudioPlayer`, `ProjectServices`, `ThemeService` with Win32 DWM interop, Light/Dark `ResourceDictionary` themes, and 9 Visual Studio XAML Designer-compatible tab views).
-- **`/dotnet/plugins/`** — First-party `EvolutionSimPlugin` and `GraphvizPlugin` targeting `Conlanger.SDK`.
-- **`/dotnet/tests/Conlanger.Tests`** (`net10.0`, xUnit) — Automated unit test suite covering phonology/harmony/tone sandhi, non-linear morphology, alignment/polypersonal/CFG syntax, diachronic/comparative tree/discourse engines, numeral systems, writing-system shaping & presets, derivational tools, phrase composer, paradigm matrices, and sketch export.
+- **`/dotnet/src/Conlanger.Desktop`** (`net10.0-windows`, WPF) — MVVM desktop application (`MainViewModel`, `IpaAudioPlayer`, `ProjectServices`, `ThemeService` with Win32 DWM interop, Light/Dark `ResourceDictionary` themes, runtime `GridSplitter` panels across all 9 Visual Studio XAML Designer-compatible tab views).
+- **`/dotnet/plugins/`** & **`/dotnet/templates/`** — First-party `EvolutionSimPlugin` and `GraphvizPlugin` targeting `Conlanger.SDK`, plus the `dotnet new conlanger-plugin` template pack.
+- **`/dotnet/tests/Conlanger.Tests`** (`net10.0`, xUnit) — Automated unit test suite covering phonology/harmony/tone sandhi, non-linear morphology, alignment/polypersonal/CFG syntax, diachronic/comparative tree/discourse engines, numeral systems (including Sumerian base-60), writing-system shaping & `.ttf` font compilation, corpus & lexicon analytics, visual tree layout & SVG export, derivational tools, phrase composer, paradigm matrices, and sketch export.
 
 ---
 
@@ -75,10 +76,10 @@ A dual-platform (**React + TypeScript Web** and **.NET 10 LTS WPF Desktop**) com
 - [x] **Unified Schema v2 Core**: Feature-driven phonology, prosody/tone sandhi, linear & non-linear morphology, alignment/CFG syntax, and context-aware orthography across C# and TypeScript.
 - [x] **Authoring & Analytical Tools**: Swadesh seeder, derivational word formation, Numeral & Counting System generator, Interactive Phrase / Gloss Composer, Discourse engine, Diachronic Evolution & Comparative Family Tree, and full Paradigm Matrix export.
 - [x] **Custom Writing Systems & IPA Speech**: 3-layer vector script shaping engine (LTR/RTL/vertical/boustrophedon + SVG export) and real-time Klatt-style articulatory IPA speech synthesis with de-essed fricatives and softened stops.
-- [x] **Dual-Strain UX & Extensibility**: 9-tab studio on Web and WPF Desktop, Light/Dark themes with Win32 title-bar sync and per-tab color hints, grammar sketch exports (`.md`/`.html`), and isolated `.NET` SDK plugins.
-- [ ] **Visual Syntax & Family Tree Diagrams**: Interactive node-graph canvas for CFG syntax trees and diachronic family trees alongside text trees.
-- [ ] **Font Compiler & Corpus Analytics**: Direct `.ttf`/`.otf` font compilation from Layer 2/3 vector glyphs and lexicon/corpus frequency & homophone diagnostics.
-- [ ] **Intonation Contours & Plugin Templates**: Sentence-level pitch/prosody envelopes in the IPA synthesizer and `dotnet new` starter templates for third-party plugins.
+- [x] **Dual-Strain UX & Extensibility**: 9-tab studio on Web and WPF Desktop, Light/Dark themes with Win32 title-bar sync, runtime WPF `GridSplitter` panel resizing, per-tab color hints, grammar sketch exports (`.md`/`.html`), and isolated `.NET` SDK plugins.
+- [x] **Visual Syntax & Family Tree Diagrams**: Interactive node-graph canvas for CFG syntax trees and diachronic family trees alongside text trees with SVG export.
+- [x] **Font Compiler & Corpus Analytics**: Direct binary `.ttf` font compilation from Layer 2/3 vector glyphs and lexicon/corpus Zipf frequency, distribution, & homophone diagnostics.
+- [x] **Intonation Contours & Plugin Templates**: Sentence-level pitch/prosody envelopes in the IPA synthesizer and `dotnet new conlanger-plugin` starter templates for third-party plugins.
 
 ---
 

@@ -6238,6 +6238,7 @@ export function composePhrase(
     igt: formatInterlinearGloss(engine, tree),
     treeText: formatSyntaxTree(tree.root, 0, false),
     resolvedSlotsSummary: `Subj=${subjLemma} (${subjNumber}), Verb=${verbLemma} (${tense}/${mood}/${voice}), Obj=${objLemma ?? '(none)'}`,
+    treeRoot: tree.root,
   };
 }
 

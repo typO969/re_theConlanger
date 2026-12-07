@@ -248,6 +248,37 @@
                 <Setter Property="BorderBrush" Value="{DynamicResource BorderBrushPrimary}" />
             </Style>
 
+            <Style TargetType="GridSplitter">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="ResizeBehavior" Value="PreviousAndNext" />
+                <Setter Property="ShowsPreview" Value="False" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="GridSplitter">
+                            <Border x:Name="Bd"
+                                    Background="{TemplateBinding Background}"
+                                    SnapsToDevicePixels="True">
+                                <Border x:Name="Grip"
+                                        Background="{DynamicResource BorderBrushPrimary}"
+                                        CornerRadius="2"
+                                        Margin="1"
+                                        Opacity="0.65" />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Grip" Property="Background" Value="{DynamicResource AccentSoftBorderBrush}" />
+                                    <Setter TargetName="Grip" Property="Opacity" Value="1.0" />
+                                </Trigger>
+                                <Trigger Property="IsDragging" Value="True">
+                                    <Setter TargetName="Grip" Property="Background" Value="{DynamicResource AccentSoftBorderBrush}" />
+                                    <Setter TargetName="Grip" Property="Opacity" Value="1.0" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
             <Style TargetType="TabControl">
                 <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
                 <Setter Property="BorderBrush" Value="{DynamicResource BorderBrushPrimary}" />

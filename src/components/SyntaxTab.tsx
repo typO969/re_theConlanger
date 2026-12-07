@@ -19,7 +19,8 @@ import {
   normalizeSyntaxConfig,
 } from '../core/languageEngine';
 import { RNG } from '../core/rng';
-import { speakIpaSequence } from '../core/audioPreview';
+import { IntonationContour, speakIpaSequence } from '../core/audioPreview';
+import { SyntaxTreeGraph } from './SyntaxTreeGraph';
 
 interface SyntaxTabProps {
   state: LanguageProjectState;
@@ -42,6 +43,8 @@ export const SyntaxTab: React.FC<SyntaxTabProps> = ({ state, onUpdate }) => {
   const [previewMood, setPreviewMood] = useState<SentenceMood>('Decl');
   const [previewVoice, setPreviewVoice] = useState<'Auto' | 'Active' | 'Passive'>('Auto');
   const [previewTense, setPreviewTense] = useState<'Pres' | 'Past' | 'Fut'>('Past');
+  const [intonation, setIntonation] = useState<IntonationContour>('Auto');
+  const [treeViewMode, setTreeViewMode] = useState<'split' | 'visual' | 'text'>('split');
 
   const nominalLemmas = useMemo(
     () => state.Lexemes.filter((l) => l.Pos === 'N' || l.Pos === 'PRON').map((l) => l.Lemma),
@@ -126,7 +129,7 @@ export const SyntaxTab: React.FC<SyntaxTabProps> = ({ state, onUpdate }) => {
     );
   };
 
-  const { writtenPreview, surfacePreview, linearPreview, igtPreview, treePreview } = useMemo(() => {
+  const { writtenPreview, surfacePreview, linearPreview, igtPreview, treePreview, treeRootPreview } = useMemo(() => {
     const engine = buildEngineFromState(state);
     const constraints: Record<string, string> = {
       Tense: previewTense,
@@ -152,6 +155,7 @@ export const SyntaxTab: React.FC<SyntaxTabProps> = ({ state, onUpdate }) => {
       linearPreview: linear,
       igtPreview: igt,
       treePreview: treeText,
+      treeRootPreview: generated.tree.root,
     };
   }, [state, previewSeed, approxWords, previewMood, previewVoice, previewTense]);
 
@@ -468,6 +472,22 @@ export const SyntaxTab: React.FC<SyntaxTabProps> = ({ state, onUpdate }) => {
           </select>
         </label>
 
+        <label className="flex items-center gap-1.5">
+          <span className="font-medium text-slate-700">Intonation</span>
+          <select
+            value={intonation}
+            onChange={(e) => setIntonation(e.target.value as IntonationContour)}
+            className="px-2 py-1 bg-white border border-slate-300 rounded"
+          >
+            <option value="Auto">Auto (Mood)</option>
+            <option value="Declarative">Declarative (↘)</option>
+            <option value="QuestionRise">Question Rise (↗)</option>
+            <option value="Imperative">Imperative (⚡↘)</option>
+            <option value="ListContinuation">List Continuation (→↗)</option>
+            <option value="Flat">Flat (→)</option>
+          </select>
+        </label>
+
         <button
           type="button"
           onClick={() => setPreviewSeed((s) => s + 1)}
@@ -477,7 +497,7 @@ export const SyntaxTab: React.FC<SyntaxTabProps> = ({ state, onUpdate }) => {
         </button>
         <button
           type="button"
-          onClick={() => speakIpaSequence(surfacePreview, writtenPreview)}
+          onClick={() => speakIpaSequence(surfacePreview, writtenPreview, intonation)}
           disabled={!surfacePreview && !writtenPreview}
           className="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-indigo-800 rounded whitespace-nowrap shrink-0 disabled:opacity-40"
         >
@@ -517,13 +537,43 @@ export const SyntaxTab: React.FC<SyntaxTabProps> = ({ state, onUpdate }) => {
       </div>
 
       <div className="space-y-2">
-        <div className="text-sm font-semibold text-slate-800">Syntax Tree Hierarchy</div>
-        <textarea
-          readOnly
-          value={treePreview}
-          rows={10}
-          className="w-full p-2.5 text-sm font-mono bg-white border border-slate-300 rounded"
-        />
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="text-sm font-semibold text-slate-800">Syntax Tree Hierarchy</div>
+          <div className="flex items-center gap-1 text-xs">
+            {(['split', 'visual', 'text'] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => setTreeViewMode(m)}
+                className={`px-2.5 py-1 border rounded capitalize ${
+                  treeViewMode === m
+                    ? 'bg-slate-800 text-white border-slate-800'
+                    : 'bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200'
+                }`}
+              >
+                {m}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className={treeViewMode === 'split' ? 'grid grid-cols-1 lg:grid-cols-2 gap-3' : 'space-y-3'}>
+          {treeViewMode !== 'text' && (
+            <SyntaxTreeGraph
+              root={treeRootPreview}
+              title={`CFG Phrase Structure — ${writtenPreview || state.Name}`}
+              filePrefix={`${(state.Name || 'conlang').toLowerCase().replace(/[^a-z0-9]+/g, '-')}-syntax-seed-${previewSeed}`}
+            />
+          )}
+          {treeViewMode !== 'visual' && (
+            <textarea
+              readOnly
+              value={treePreview}
+              rows={12}
+              className="w-full p-2.5 text-sm font-mono bg-white border border-slate-300 rounded"
+            />
+          )}
+        </div>
       </div>
 
       {/* Interactive Phrase / Gloss Composer */}
@@ -546,7 +596,7 @@ export const SyntaxTab: React.FC<SyntaxTabProps> = ({ state, onUpdate }) => {
           </label>
           <button
             type="button"
-            onClick={() => speakIpaSequence(composedResult.surface, composedResult.written)}
+            onClick={() => speakIpaSequence(composedResult.surface, composedResult.written, intonation)}
             className="px-3 py-1.5 text-xs font-medium bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-indigo-800 rounded"
           >
             🔊 Pronounce Phrase
@@ -638,6 +688,14 @@ export const SyntaxTab: React.FC<SyntaxTabProps> = ({ state, onUpdate }) => {
             className="w-full p-2 text-xs font-mono bg-slate-50 border border-slate-200 rounded whitespace-pre overflow-x-auto"
           />
         </div>
+
+        {composedResult.treeRoot && (
+          <SyntaxTreeGraph
+            root={composedResult.treeRoot}
+            title={`Composed Phrase Structure — ${composedResult.written || '(empty)'}`}
+            filePrefix={`${(state.Name || 'conlang').toLowerCase().replace(/[^a-z0-9]+/g, '-')}-composed-tree`}
+          />
+        )}
       </div>
     </div>
   );

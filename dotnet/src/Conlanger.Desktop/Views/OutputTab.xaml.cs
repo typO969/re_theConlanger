@@ -57,4 +57,24 @@ public partial class OutputTab : UserControl
             vm.StatusMessage = "Failed to export CSV corpus";
         }
     }
+
+    private async void OnExportAnalyticsMdClick(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainViewModel vm) return;
+        try
+        {
+            var dlg = new SaveFileDialog
+            {
+                Filter = "Markdown Report (*.md)|*.md",
+                FileName = $"{vm.ProjectName}-analytics.md"
+            };
+            if (dlg.ShowDialog() != true) return;
+            await File.WriteAllTextAsync(dlg.FileName, vm.ExportAnalyticsMarkdown());
+            vm.StatusMessage = $"Exported analytics report to {Path.GetFileName(dlg.FileName)}";
+        }
+        catch (Exception ex)
+        {
+            vm.StatusMessage = $"Failed to export analytics: {ex.Message}";
+        }
+    }
 }

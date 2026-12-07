@@ -311,6 +311,23 @@ public sealed class MainViewModel : ViewModelBase
     private string _inspectorSyntaxTreeText = "";
     private string _inspectorPhonologyTraceText = "";
 
+    // Visual Syntax & Comparative Phylogeny state
+    private double _syntaxTreeCanvasWidth = 420;
+    private double _syntaxTreeCanvasHeight = 260;
+    private string _syntaxTreeVisualSource = "Syntax Preview Tree";
+    private VisualSyntaxTreeLayout? _latestSyntaxTreeLayout;
+    private double _familyTreeCanvasWidth = 520;
+    private double _familyTreeCanvasHeight = 230;
+    private FamilyTreeDiagramLayout? _latestFamilyTreeLayout;
+
+    // Intonation Contour & Compiled Font & Corpus Analytics state
+    private IpaAudioPlayer.IntonationContour _selectedIntonationContour = IpaAudioPlayer.IntonationContour.Auto;
+    private string _compiledFontSummary = "Compile glyph contours to an installable .ttf file (Single chars → Unicode, multi-char → PUA U+E000+).";
+    private readonly List<(string Written, string Surface)> _lastBatchCorpus = new();
+    private CorpusAnalyticsReport? _latestAnalytics;
+    private string _analyticsOverviewText = "";
+    private string _analyticsUnusedText = "(none)";
+
     // Extensions tab state
     private DiscoveredPlugin? _selectedPlugin;
     private DiscoveredAction? _selectedAction;
@@ -365,9 +382,9 @@ public sealed class MainViewModel : ViewModelBase
         PronounceNumeralRowCommand = new RelayCommand(p => { if (p is NumeralEntryResult n) IpaAudioPlayer.PlayIpaAsync(n.SurfaceForm); });
 
         SampleSyntaxSeedCommand = new RelayCommand(() => { SyntaxPreviewSeed++; RefreshSyntaxPreview(); });
-        PronounceSyntaxCommand = new RelayCommand(() => IpaAudioPlayer.PlayIpaAsync(SyntaxSurfacePreview));
-        ComposePhraseCommand = new RelayCommand(ComposePhraseFromUi);
-        PronounceComposerCommand = new RelayCommand(() => IpaAudioPlayer.PlayIpaAsync(ComposerSurfaceOutput));
+        PronounceSyntaxCommand = new RelayCommand(() => IpaAudioPlayer.PlayIpaAsync(SyntaxSurfacePreview, SelectedIntonationContour, SyntaxWrittenPreview));
+        ComposePhraseCommand = new RelayCommand(() => ComposePhraseFromUi(focusVisualTree: true));
+        PronounceComposerCommand = new RelayCommand(() => IpaAudioPlayer.PlayIpaAsync(ComposerSurfaceOutput, SelectedIntonationContour, ComposerWrittenOutput));
 
         AddOrthRuleCommand = new RelayCommand(AddOrthRule, () => !string.IsNullOrWhiteSpace(NewOrthPhone));
         RemoveOrthRuleCommand = new RelayCommand(p => RemoveOrthRule(p as OrthRuleEntry));
@@ -389,6 +406,7 @@ public sealed class MainViewModel : ViewModelBase
 
         GenerateBatchCommand = new RelayCommand(GenerateBatchSentences);
         PronounceCorpusCommand = new RelayCommand(PronounceFirstCorpusSentence);
+        AnalyzeCorpusCommand = new RelayCommand(RunCorpusAnalytics);
         GenerateWordsCommand = new RelayCommand(GenerateWords);
         RefreshInspectorsCommand = new RelayCommand(RefreshInspectors);
         PronounceInspectorCommand = new RelayCommand(PronounceInspectorLexeme);
@@ -518,6 +536,16 @@ public sealed class MainViewModel : ViewModelBase
     public ObservableCollection<string> ComposerAdjOptions { get; } = new();
     public ObservableCollection<string> ComposerVerbOptions { get; } = new();
     public ObservableCollection<string> ComposerObjectOptions { get; } = new();
+    public ObservableCollection<VisualSyntaxNodeLayout> SyntaxTreeNodes { get; } = new();
+    public ObservableCollection<VisualTreeEdgeLayout> SyntaxTreeEdges { get; } = new();
+    public ObservableCollection<FamilyBranchNodeLayout> FamilyTreeNodes { get; } = new();
+    public ObservableCollection<VisualTreeEdgeLayout> FamilyTreeEdges { get; } = new();
+    public ObservableCollection<CompiledGlyphMapping> CompiledFontMappings { get; } = new();
+    public ObservableCollection<PosCountEntry> AnalyticsPosRows { get; } = new();
+    public ObservableCollection<ZipfWordEntry> AnalyticsZipfRows { get; } = new();
+    public ObservableCollection<PhonemeFreqEntry> AnalyticsPhoneRows { get; } = new();
+    public ObservableCollection<SyllablePatternEntry> AnalyticsSyllableRows { get; } = new();
+    public ObservableCollection<HomophoneCollisionEntry> AnalyticsCollisions { get; } = new();
 
     public IReadOnlyList<DiachronicPresetSpec> DiachronicPresets => _diachronicPresets;
     public string SelectedDiachronicPresetId { get => _selectedDiachronicPresetId; set => SetField(ref _selectedDiachronicPresetId, value); }
@@ -599,6 +627,21 @@ public sealed class MainViewModel : ViewModelBase
     public IReadOnlyList<int> NumeralBaseOptions { get; } = [2, 5, 8, 10, 12, 16, 20, 60];
     public IReadOnlyList<int> NumeralSubBaseOptions { get; } = [0, 5, 10, 20];
     public Array NumeralOrders => Enum.GetValues(typeof(NumeralOrder));
+    public Array IntonationContourOptions => Enum.GetValues(typeof(IpaAudioPlayer.IntonationContour));
+
+    public IpaAudioPlayer.IntonationContour SelectedIntonationContour
+    {
+        get => _selectedIntonationContour;
+        set => SetField(ref _selectedIntonationContour, value);
+    }
+    public double SyntaxTreeCanvasWidth { get => _syntaxTreeCanvasWidth; set => SetField(ref _syntaxTreeCanvasWidth, value); }
+    public double SyntaxTreeCanvasHeight { get => _syntaxTreeCanvasHeight; set => SetField(ref _syntaxTreeCanvasHeight, value); }
+    public string SyntaxTreeVisualSource { get => _syntaxTreeVisualSource; set => SetField(ref _syntaxTreeVisualSource, value); }
+    public double FamilyTreeCanvasWidth { get => _familyTreeCanvasWidth; set => SetField(ref _familyTreeCanvasWidth, value); }
+    public double FamilyTreeCanvasHeight { get => _familyTreeCanvasHeight; set => SetField(ref _familyTreeCanvasHeight, value); }
+    public string CompiledFontSummary { get => _compiledFontSummary; set => SetField(ref _compiledFontSummary, value); }
+    public string AnalyticsOverviewText { get => _analyticsOverviewText; set => SetField(ref _analyticsOverviewText, value); }
+    public string AnalyticsUnusedText { get => _analyticsUnusedText; set => SetField(ref _analyticsUnusedText, value); }
 
     // Toolbar properties
     public string ProjectName
@@ -1333,6 +1376,7 @@ public sealed class MainViewModel : ViewModelBase
     public RelayCommand RemoveFeaturicRuleCommand { get; }
     public RelayCommand GenerateBatchCommand { get; }
     public RelayCommand PronounceCorpusCommand { get; }
+    public RelayCommand AnalyzeCorpusCommand { get; }
     public RelayCommand GenerateWordsCommand { get; }
     public RelayCommand RefreshInspectorsCommand { get; }
     public RelayCommand PronounceInspectorCommand { get; }
@@ -1528,7 +1572,7 @@ public sealed class MainViewModel : ViewModelBase
         try
         {
             if (GeneratedSentences.Count == 0) GenerateBatchSentences();
-            else RefreshOutputScriptPreview();
+            else { RefreshOutputScriptPreview(); RunCorpusAnalytics(); }
         }
         catch
         {
@@ -1778,10 +1822,29 @@ public sealed class MainViewModel : ViewModelBase
         SyntaxLinearPreview = string.Join(" ", res.Tree.Leaves().Select(l => $"{l.Lemma}/{l.Category}"));
         SyntaxIgtPreview = LangEngine.FormatInterlinearGloss(_engine, res.Tree, _project);
         SyntaxTreeSummary = ConfigurableSyntaxGenerator.FormatSyntaxTree(res.Tree.Root, 0, false);
-        ComposePhraseFromUi();
+        ApplyVisualSyntaxTreeLayout(res.Tree.Root, $"Syntax Preview: {res.Written}");
+        ComposePhraseFromUi(focusVisualTree: false);
     }
 
-    private void ComposePhraseFromUi()
+    private void ApplyVisualSyntaxTreeLayout(SyntaxNode root, string sourceLabel)
+    {
+        try
+        {
+            var layout = TreeDiagramEngine.BuildSyntaxTreeLayout(root);
+            _latestSyntaxTreeLayout = layout;
+            SyntaxTreeCanvasWidth = layout.Width;
+            SyntaxTreeCanvasHeight = layout.Height;
+            SyntaxTreeVisualSource = sourceLabel;
+            ReplaceCollection(SyntaxTreeNodes, layout.Nodes);
+            ReplaceCollection(SyntaxTreeEdges, layout.Edges);
+        }
+        catch
+        {
+            // Keep UI resilient
+        }
+    }
+
+    private void ComposePhraseFromUi(bool focusVisualTree = false)
     {
         try
         {
@@ -1805,6 +1868,10 @@ public sealed class MainViewModel : ViewModelBase
             ComposerIgtOutput = comp.InterlinearGloss;
             ComposerTreeOutput = comp.SyntaxTreeText;
             ComposerStatus = comp.ResolvedSlotsSummary;
+            if (focusVisualTree)
+            {
+                ApplyVisualSyntaxTreeLayout(comp.Sentence.Tree.Root, $"Composed Phrase: {comp.Sentence.Written}");
+            }
         }
         catch (Exception ex)
         {
@@ -2129,16 +2196,63 @@ public sealed class MainViewModel : ViewModelBase
 
         int baseSeed = int.TryParse(OutputSeedText, out var parsed) ? parsed : Environment.TickCount;
         var list = new List<string>(SampleCount);
+        _lastBatchCorpus.Clear();
         for (int i = 0; i < SampleCount; i++)
         {
             var res = _engine.GenerateSentence(_project, baseSeed + i, OutputApproxWords, constraints);
             list.Add(res.Written);
+            _lastBatchCorpus.Add((res.Written, string.Join(" ", res.SurfaceWords.Select(w => string.Concat(w)))));
         }
 
         ReplaceCollection(GeneratedSentences, list);
         BatchOutputText = string.Join(Environment.NewLine, list.Select((s, idx) => $"{idx + 1}. {s}"));
         RefreshOutputScriptPreview(list.FirstOrDefault());
+        RunCorpusAnalytics();
         StatusMessage = $"Generated {list.Count} sentence(s)";
+    }
+
+    public CompiledFontResult BuildCompiledFont()
+    {
+        PushCollectionsBackToProject();
+        var res = FontCompiler.CompileToTrueType(_project.WritingSystem, _project.Name);
+        ReplaceCollection(CompiledFontMappings, res.Mappings);
+        int puaCount = res.Mappings.Count(m => m.IsPua);
+        CompiledFontSummary = $"Compiled '{res.FamilyName}' ({res.FileName}): {res.GlyphCount} glyphs, {res.MappedCount} mapped ({puaCount} PUA), {res.Bytes.Length:N0} bytes.";
+        return res;
+    }
+
+    private void RunCorpusAnalytics()
+    {
+        try
+        {
+            PushCollectionsBackToProject();
+            var report = CorpusAnalyticsEngine.Analyze(
+                _project,
+                _engine,
+                _lastBatchCorpus.Count > 0 ? _lastBatchCorpus : null);
+            _latestAnalytics = report;
+            AnalyticsOverviewText =
+                $"Lexemes: {report.LexiconCount}  |  Sentences: {report.SentenceCount}  |  Tokens/Types: {report.TokenCount}/{report.TypeCount}  |  TTR: {report.Ttr:F3}  |  Guiraud R: {report.GuiraudR:F2}  |  Means: {report.MeanWordsPerSentence:F1} w/sent, {report.MeanSyllablesPerWord:F2} syl/w, {report.MeanWordLengthChars:F1} ch/w  |  C/V: {report.ConsonantSharePercent:F1}% / {report.VowelSharePercent:F1}%";
+            AnalyticsUnusedText = report.UnusedInventoryText;
+            ReplaceCollection(AnalyticsPosRows, report.PosCounts);
+            ReplaceCollection(AnalyticsZipfRows, report.ZipfTopWords);
+            ReplaceCollection(AnalyticsPhoneRows, report.PhonemeFrequencies);
+            ReplaceCollection(AnalyticsSyllableRows, report.SyllablePatterns);
+            ReplaceCollection(AnalyticsCollisions, report.Collisions);
+        }
+        catch (Exception ex)
+        {
+            AnalyticsOverviewText = $"Analytics error: {ex.Message}";
+        }
+    }
+
+    public string ExportAnalyticsMarkdown()
+    {
+        var report = _latestAnalytics ?? CorpusAnalyticsEngine.Analyze(
+            _project,
+            _engine,
+            _lastBatchCorpus.Count > 0 ? _lastBatchCorpus : null);
+        return CorpusAnalyticsEngine.FormatMarkdown(report, _project.Name);
     }
 
     private void GenerateWords()
@@ -2253,7 +2367,7 @@ public sealed class MainViewModel : ViewModelBase
         if (!constraints.ContainsKey("Mood")) constraints["Mood"] = OutputMoodFilter;
         if (OutputVoiceFilter is "Active" or "Passive" && !constraints.ContainsKey("Voice")) constraints["Voice"] = OutputVoiceFilter;
         var res = _engine.GenerateSentence(_project, baseSeed, OutputApproxWords, constraints);
-        IpaAudioPlayer.PlayIpaAsync(string.Join(" ", res.SurfaceWords.Select(w => string.Concat(w))));
+        IpaAudioPlayer.PlayIpaAsync(string.Join(" ", res.SurfaceWords.Select(w => string.Concat(w))), SelectedIntonationContour, res.Written);
     }
 
     private void RefreshDiagnostics()
@@ -2686,11 +2800,33 @@ public sealed class MainViewModel : ViewModelBase
                 c.Branches.Count > 1 ? $"/{c.Branches[1].DaughterUr}/ ({c.Branches[1].DaughterWritten})" : "",
                 c.Branches.Count > 2 ? $"/{c.Branches[2].DaughterUr}/ ({c.Branches[2].DaughterWritten})" : ""));
             ReplaceCollection(ComparativeCognateRows, rows);
+            var diagram = TreeDiagramEngine.BuildFamilyTreeLayout(_project.Name, _project.Lexemes.Count, res);
+            _latestFamilyTreeLayout = diagram;
+            FamilyTreeCanvasWidth = diagram.Width;
+            FamilyTreeCanvasHeight = diagram.Height;
+            ReplaceCollection(FamilyTreeNodes, diagram.Nodes);
+            ReplaceCollection(FamilyTreeEdges, diagram.Edges);
         }
         catch (Exception ex)
         {
             ComparativeTreeText = $"Comparative tree error: {ex.Message}";
         }
+    }
+
+    public string ExportSyntaxTreeSvg()
+    {
+        if (_latestSyntaxTreeLayout is null) RefreshSyntaxPreview();
+        return _latestSyntaxTreeLayout is null
+            ? "<svg xmlns=\"http://www.w3.org/2000/svg\"/>"
+            : TreeDiagramEngine.ExportSyntaxTreeSvg(_latestSyntaxTreeLayout, SyntaxTreeVisualSource);
+    }
+
+    public string ExportFamilyTreeSvg()
+    {
+        if (_latestFamilyTreeLayout is null) SimulateComparativeTree();
+        return _latestFamilyTreeLayout is null
+            ? "<svg xmlns=\"http://www.w3.org/2000/svg\"/>"
+            : TreeDiagramEngine.ExportFamilyTreeSvg(_latestFamilyTreeLayout);
     }
 
     public string ExportSelectedLexemeParadigmMarkdown()

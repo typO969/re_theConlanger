@@ -9,7 +9,8 @@ import {
   runShapingGraph,
   tokenizeRawInput,
 } from '../core/writingSystem';
-import { speakIpaSequence } from '../core/audioPreview';
+import { IntonationContour, speakIpaSequence } from '../core/audioPreview';
+import { analyzeCorpusAndLexicon, formatAnalyticsMarkdown } from '../core/corpusAnalytics';
 
 interface OutputTabProps {
   state: LanguageProjectState;
@@ -55,6 +56,8 @@ export const OutputTab: React.FC<OutputTabProps> = ({ state }) => {
   const [discourseResult, setDiscourseResult] = useState<DiscourseResult | null>(null);
   const [renderInScript, setRenderInScript] = useState(true);
   const [selectedSampleIdx, setSelectedSampleIdx] = useState(0);
+  const [intonation, setIntonation] = useState<IntonationContour>('Auto');
+  const [analyticsAutoSize, setAnalyticsAutoSize] = useState(40);
 
   const projectKey = `${state.Name}::${state.WritingSystem.name}`;
   const prevProjectKeyRef = useRef(projectKey);
@@ -139,6 +142,20 @@ export const OutputTab: React.FC<OutputTabProps> = ({ state }) => {
     });
     setDiscourseResult(res);
   };
+
+  const analyticsReport = useMemo(() => {
+    const provided =
+      samples.length > 0
+        ? samples.map((w, i) => ({ written: w, surface: sampleSurfaces[i] ?? '' }))
+        : discourseResult
+          ? discourseResult.sentences.map((s) => ({ written: s.written, surface: s.surface }))
+          : undefined;
+    return analyzeCorpusAndLexicon(state, {
+      sentences: provided,
+      autoCorpusSize: analyticsAutoSize,
+      seed: Number.parseInt(seed, 10) || 42,
+    });
+  }, [state, samples, sampleSurfaces, discourseResult, analyticsAutoSize, seed]);
 
   const exportFile = (kind: 'txt' | 'csv') => {
     if (samples.length === 0) return;
@@ -232,6 +249,22 @@ export const OutputTab: React.FC<OutputTabProps> = ({ state }) => {
             />
           </label>
 
+          <label className="flex items-center gap-1.5">
+            <span className="text-slate-700">Intonation</span>
+            <select
+              value={intonation}
+              onChange={(e) => setIntonation(e.target.value as IntonationContour)}
+              className="px-2 py-1 bg-white border border-slate-300 rounded"
+            >
+              <option value="Auto">Auto</option>
+              <option value="Declarative">Declarative (↘)</option>
+              <option value="QuestionRise">Question (↗)</option>
+              <option value="Imperative">Imperative (⚡)</option>
+              <option value="ListContinuation">List (→↗)</option>
+              <option value="Flat">Flat (→)</option>
+            </select>
+          </label>
+
           <button
             type="button"
             onClick={generate}
@@ -245,7 +278,7 @@ export const OutputTab: React.FC<OutputTabProps> = ({ state }) => {
               const idx = Math.min(selectedSampleIdx, Math.max(0, samples.length - 1));
               const surf = sampleSurfaces[idx] ?? discourseResult?.sentences[0]?.surface ?? '';
               const fallback = samples[idx] ?? discourseResult?.sentences[0]?.written ?? scriptPreviewText;
-              speakIpaSequence(surf, fallback);
+              speakIpaSequence(surf, fallback, intonation);
             }}
             disabled={!scriptPreviewText.trim()}
             className="px-3 py-1 bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-indigo-800 rounded disabled:opacity-40 whitespace-nowrap shrink-0"
@@ -489,6 +522,176 @@ export const OutputTab: React.FC<OutputTabProps> = ({ state }) => {
             </div>
           </div>
         )}
+      </div>
+
+      {/* Corpus & Lexicon Analytics Dashboard */}
+      <div className="bg-white border border-slate-300 rounded p-4 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-bold text-slate-900">Corpus &amp; Lexicon Analytics</h3>
+            <p className="text-xs text-slate-600">
+              {samples.length > 0
+                ? `Analyzing your ${samples.length} generated sample sentence(s) + ${state.Lexemes.length} lexicon entries.`
+                : discourseResult
+                  ? `Analyzing your ${discourseResult.sentences.length} discourse sentence(s) + ${state.Lexemes.length} lexicon entries.`
+                  : `Auto-benchmarking a ${analyticsAutoSize}-sentence synthetic corpus + ${state.Lexemes.length} lexicon entries.`}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            {samples.length === 0 && !discourseResult && (
+              <label className="flex items-center gap-1.5">
+                <span className="text-slate-600">Benchmark Sentences:</span>
+                <input
+                  type="number"
+                  min={12}
+                  max={80}
+                  value={analyticsAutoSize}
+                  onChange={(e) => setAnalyticsAutoSize(Math.max(12, Math.min(80, Number(e.target.value) || 40)))}
+                  className="w-16 px-2 py-1 font-mono bg-white border border-slate-300 rounded"
+                />
+              </label>
+            )}
+            <button
+              type="button"
+              onClick={() =>
+                downloadTextFile(
+                  `${(state.Name || 'conlang').toLowerCase().replace(/[^a-z0-9]+/g, '-')}-analytics.md`,
+                  formatAnalyticsMarkdown(analyticsReport, state.Name),
+                  'text/markdown;charset=utf-8'
+                )
+              }
+              className="px-3 py-1 bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-indigo-800 rounded font-medium"
+            >
+              Export Report (.md)
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs">
+          <div className="p-2.5 bg-slate-50 border border-slate-200 rounded">
+            <div className="text-slate-500">Lexicon Entries</div>
+            <div className="text-lg font-bold font-mono text-slate-900">{analyticsReport.lexiconCount}</div>
+          </div>
+          <div className="p-2.5 bg-slate-50 border border-slate-200 rounded">
+            <div className="text-slate-500">Tokens / Types</div>
+            <div className="text-lg font-bold font-mono text-slate-900">
+              {analyticsReport.tokenCount} / {analyticsReport.typeCount}
+            </div>
+          </div>
+          <div className="p-2.5 bg-slate-50 border border-slate-200 rounded">
+            <div className="text-slate-500">TTR / Guiraud R</div>
+            <div className="text-lg font-bold font-mono text-indigo-700">
+              {analyticsReport.ttr.toFixed(2)} / {analyticsReport.guiraudR.toFixed(1)}
+            </div>
+          </div>
+          <div className="p-2.5 bg-slate-50 border border-slate-200 rounded">
+            <div className="text-slate-500">Mean Len / Syls</div>
+            <div className="text-lg font-bold font-mono text-slate-900">
+              {analyticsReport.meanWordLengthChars}ch / {analyticsReport.meanSyllablesPerWord}σ
+            </div>
+          </div>
+          <div className="p-2.5 bg-slate-50 border border-slate-200 rounded">
+            <div className="text-slate-500">C / V Balance</div>
+            <div className="text-lg font-bold font-mono text-emerald-700">
+              {analyticsReport.consonantSharePercent.toFixed(0)}% / {analyticsReport.vowelSharePercent.toFixed(0)}%
+            </div>
+          </div>
+          <div className="p-2.5 bg-slate-50 border border-slate-200 rounded">
+            <div className="text-slate-500">Homophone Collisions</div>
+            <div className={`text-lg font-bold font-mono ${analyticsReport.collisions.length > 0 ? 'text-amber-700' : 'text-emerald-700'}`}>
+              {analyticsReport.collisions.length}
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs">
+          {/* Top Phoneme & Syllable Frequencies */}
+          <div className="border border-slate-200 rounded p-2.5 space-y-2">
+            <div className="font-semibold text-slate-800">Top Phonemes &amp; Syllable Shapes</div>
+            <div className="space-y-1 max-h-44 overflow-y-auto pr-1">
+              {analyticsReport.phonemeFrequencies.slice(0, 14).map((p) => (
+                <div key={p.symbol} className="flex items-center gap-2 font-mono">
+                  <span className={`w-8 text-center rounded px-1 ${p.type === 'V' ? 'bg-amber-50 text-amber-800' : 'bg-blue-50 text-blue-800'}`}>
+                    {p.symbol}
+                  </span>
+                  <div className="flex-1 h-2 bg-slate-100 rounded overflow-hidden">
+                    <div
+                      className={p.type === 'V' ? 'h-full bg-amber-500' : 'h-full bg-blue-600'}
+                      style={{ width: `${Math.min(100, p.sharePercent * 3)}%` }}
+                    />
+                  </div>
+                  <span className="w-12 text-right text-slate-600">{p.sharePercent.toFixed(1)}%</span>
+                </div>
+              ))}
+            </div>
+            <div className="pt-1 border-t border-slate-100 flex flex-wrap gap-1">
+              {analyticsReport.syllablePatterns.slice(0, 8).map((s) => (
+                <span key={s.pattern} className="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded font-mono">
+                  {s.pattern}: {s.sharePercent.toFixed(0)}%
+                </span>
+              ))}
+            </div>
+            {analyticsReport.unusedInventoryPhones.length > 0 && (
+              <div className="text-[11px] text-amber-700 font-mono">
+                Unused inventory: {analyticsReport.unusedInventoryPhones.join(', ')}
+              </div>
+            )}
+          </div>
+
+          {/* Zipf Word Rank-Frequency Table */}
+          <div className="border border-slate-200 rounded p-2.5 space-y-2">
+            <div className="font-semibold text-slate-800">Zipf Word Rank Distribution</div>
+            <div className="max-h-56 overflow-y-auto">
+              <table className="w-full text-left border-collapse font-mono text-[11px]">
+                <thead className="bg-slate-100 border-b border-slate-200 text-slate-700 sticky top-0">
+                  <tr>
+                    <th className="px-1.5 py-1">#</th>
+                    <th className="px-1.5 py-1">Word</th>
+                    <th className="px-1.5 py-1">Cnt</th>
+                    <th className="px-1.5 py-1">Zipf</th>
+                    <th className="px-1.5 py-1">%</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {analyticsReport.zipfTopWords.map((z) => (
+                    <tr key={z.rank}>
+                      <td className="px-1.5 py-1 text-slate-500">{z.rank}</td>
+                      <td className="px-1.5 py-1 font-semibold">{z.word}</td>
+                      <td className="px-1.5 py-1">{z.count}</td>
+                      <td className="px-1.5 py-1 text-slate-500">{z.expectedZipfCount.toFixed(1)}</td>
+                      <td className="px-1.5 py-1">{z.sharePercent.toFixed(1)}%</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* POS Breakdown & Homophone Collisions */}
+          <div className="border border-slate-200 rounded p-2.5 space-y-2">
+            <div className="font-semibold text-slate-800">POS Balance &amp; Collisions</div>
+            <div className="flex flex-wrap gap-1.5">
+              {analyticsReport.posCounts.map((pos) => (
+                <span key={pos.pos} className="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded font-mono">
+                  {pos.pos}: {pos.count} ({pos.sharePercent.toFixed(0)}%)
+                </span>
+              ))}
+            </div>
+            <div className="pt-1 border-t border-slate-100 space-y-1 max-h-40 overflow-y-auto">
+              <div className="font-medium text-slate-700">UR → SR / Orthography Collisions:</div>
+              {analyticsReport.collisions.length === 0 ? (
+                <div className="text-emerald-700">No homophone or homograph collisions in lexicon.</div>
+              ) : (
+                analyticsReport.collisions.map((c, idx) => (
+                  <div key={idx} className="p-1.5 bg-amber-50 border border-amber-200 rounded font-mono text-[11px]">
+                    <span className="font-semibold text-amber-800">[{c.kind}] {c.form}:</span>{' '}
+                    <span className="text-slate-700">{c.lemmas.join(', ')}</span>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );

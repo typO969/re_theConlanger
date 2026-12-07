@@ -257,6 +257,13 @@ export interface PhraseComposerRequest {
   objectNumber?: 'Sing' | 'Pl';
 }
 
+export interface SyntaxNodeLike {
+  pos: string;
+  lemmaId: string;
+  features: { items: readonly Feat[] };
+  children: readonly SyntaxNodeLike[];
+}
+
 export interface PhraseCompositionResult {
   written: string;
   surface: string;
@@ -264,6 +271,7 @@ export interface PhraseCompositionResult {
   igt: string;
   treeText: string;
   resolvedSlotsSummary: string;
+  treeRoot?: SyntaxNodeLike;
 }
 
 export interface AffixState {

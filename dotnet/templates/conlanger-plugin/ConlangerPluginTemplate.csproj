@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>ConlangerPluginTemplate</RootNamespace>
+    <AssemblyName>ConlangerPluginTemplate</AssemblyName>
+    <Platforms>AnyCPU;x64</Platforms>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Adjust path or replace with Conlanger.SDK package reference -->
+    <ProjectReference Include="..\..\src\Conlanger.SDK\Conlanger.SDK.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="ConlangerPluginTemplate.plugin.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+</Project>

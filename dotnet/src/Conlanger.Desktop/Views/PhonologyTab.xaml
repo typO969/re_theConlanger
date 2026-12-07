@@ -9,16 +9,18 @@
              d:DesignHeight="760" d:DesignWidth="1280">
     <Grid Margin="10">
         <Grid.RowDefinitions>
-            <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" MinHeight="220" />
+            <RowDefinition Height="6" />
+            <RowDefinition Height="125" MinHeight="85" />
         </Grid.RowDefinitions>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="1.15*" />
-            <ColumnDefinition Width="1.15*" />
+            <ColumnDefinition Width="1.15*" MinWidth="260" />
+            <ColumnDefinition Width="6" />
+            <ColumnDefinition Width="1.15*" MinWidth="260" />
         </Grid.ColumnDefinitions>
 
         <!-- Left Column: Phoneme Inventory & Distinctive Features -->
-        <GroupBox Grid.Row="0" Grid.Column="0" Header="Phoneme Inventory &amp; Distinctive Features" Margin="0,0,10,10">
+        <GroupBox Grid.Row="0" Grid.Column="0" Header="Phoneme Inventory &amp; Distinctive Features" Margin="0,0,4,4">
             <DockPanel>
                 <WrapPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
                     <TextBlock Text="Symbol:" VerticalAlignment="Center" Margin="0,0,4,0" />
@@ -56,11 +58,12 @@
                 <!-- Consonants & Vowels Split Grids -->
                 <Grid>
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="1.2*" />
-                        <ColumnDefinition Width="1*" />
+                        <ColumnDefinition Width="1.2*" MinWidth="120" />
+                        <ColumnDefinition Width="6" />
+                        <ColumnDefinition Width="1*" MinWidth="100" />
                     </Grid.ColumnDefinitions>
 
-                    <DataGrid Grid.Column="0" ItemsSource="{Binding Consonants}" AutoGenerateColumns="False" CanUserAddRows="False" Margin="0,0,6,0">
+                    <DataGrid Grid.Column="0" ItemsSource="{Binding Consonants}" AutoGenerateColumns="False" CanUserAddRows="False" Margin="0,0,2,0">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Cons" Binding="{Binding Symbol}" Width="55" />
                             <DataGridTextColumn Header="Wt" Binding="{Binding Weight}" Width="40" />
@@ -79,7 +82,9 @@
                         </DataGrid.Columns>
                     </DataGrid>
 
-                    <DataGrid Grid.Column="1" ItemsSource="{Binding Vowels}" AutoGenerateColumns="False" CanUserAddRows="False">
+                    <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Center" VerticalAlignment="Stretch" Cursor="SizeWE" />
+
+                    <DataGrid Grid.Column="2" ItemsSource="{Binding Vowels}" AutoGenerateColumns="False" CanUserAddRows="False" Margin="2,0,0,0">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Vowel" Binding="{Binding Symbol}" Width="55" />
                             <DataGridTextColumn Header="Wt" Binding="{Binding Weight}" Width="40" />
@@ -99,13 +104,16 @@
             </DockPanel>
         </GroupBox>
 
+        <GridSplitter Grid.Row="0" Grid.Column="1" Width="6" HorizontalAlignment="Center" VerticalAlignment="Stretch" Cursor="SizeWE" Margin="0,0,0,4" />
+
         <!-- Right Column: Syllables, Phonotactics, Primary Stress, Ordered Rules -->
-        <Grid Grid.Row="0" Grid.Column="1" Margin="0,0,0,10">
+        <Grid Grid.Row="0" Grid.Column="2" Margin="4,0,0,4">
             <Grid.RowDefinitions>
-                <RowDefinition Height="280" MinHeight="180" />
+                <RowDefinition Height="240" MinHeight="120" />
                 <RowDefinition Height="6" />
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="*" MinHeight="160" />
+                <RowDefinition Height="Auto" MinHeight="90" />
+                <RowDefinition Height="6" />
+                <RowDefinition Height="*" MinHeight="140" />
             </Grid.RowDefinitions>
 
             <GroupBox Grid.Row="0" Header="Syllable Templates (Weighted)">
@@ -135,7 +143,7 @@
                 </DockPanel>
             </GroupBox>
 
-            <GridSplitter Grid.Row="1" Height="6" HorizontalAlignment="Stretch" VerticalAlignment="Center" Background="{DynamicResource BorderBrushSubtle}" ShowsPreview="True" />
+            <GridSplitter Grid.Row="1" Height="6" HorizontalAlignment="Stretch" VerticalAlignment="Center" Cursor="SizeNS" />
 
             <GroupBox Grid.Row="2" Header="Phonotactics &amp; Primary Stress (Step 3)">
                 <Grid>
@@ -168,7 +176,9 @@
                 </Grid>
             </GroupBox>
 
-            <GroupBox Grid.Row="3" Header="Ordered Rules (∅, V, C, #, $, [αplace], [αback, αround], [tone=LHL], [+voice], [-stressed])">
+            <GridSplitter Grid.Row="3" Height="6" HorizontalAlignment="Stretch" VerticalAlignment="Center" Cursor="SizeNS" />
+
+            <GroupBox Grid.Row="4" Header="Ordered Rules (∅, V, C, #, $, [αplace], [αback, αround], [tone=LHL], [+voice], [-stressed])">
                 <DockPanel>
                     <WrapPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,6">
                         <TextBox Text="{Binding NewRuleName, UpdateSourceTrigger=PropertyChanged}" Width="115" ToolTip="Rule Name" Margin="0,0,4,4" />
@@ -211,15 +221,17 @@
             </GroupBox>
         </Grid>
 
+        <GridSplitter Grid.Row="1" Grid.ColumnSpan="3" Height="6" HorizontalAlignment="Stretch" VerticalAlignment="Center" Cursor="SizeNS" />
+
         <!-- Bottom: Live Phonology & Stress Syllabifier Trace -->
-        <GroupBox Grid.Row="1" Grid.ColumnSpan="2" Header="Live Phonology, Stress &amp; Maximal-Onset Syllabifier Derivation">
+        <GroupBox Grid.Row="2" Grid.ColumnSpan="3" Header="Live Phonology, Stress &amp; Maximal-Onset Syllabifier Derivation" Margin="0,4,0,0">
             <DockPanel LastChildFill="True">
                 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Top">
                     <TextBlock Text="Space-separated UR:" VerticalAlignment="Center" Margin="0,0,8,0" />
                     <TextBox Text="{Binding TestWordUr, UpdateSourceTrigger=PropertyChanged}" Width="190" Margin="0,0,8,0" VerticalContentAlignment="Center" />
                     <Button Content="Derive" Command="{Binding TestDerivationCommand}" />
                 </StackPanel>
-                <TextBox Text="{Binding DerivationResult, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" Height="74" FontFamily="Consolas" Background="{DynamicResource SubtleSurfaceBrush}" BorderThickness="0" />
+                <TextBox Text="{Binding DerivationResult, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" MinHeight="48" FontFamily="Consolas" Background="{DynamicResource SubtleSurfaceBrush}" BorderThickness="0" />
             </DockPanel>
         </GroupBox>
     </Grid>

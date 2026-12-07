@@ -1,0 +1,41 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Conlanger Studio",
+  "classifications": [ "Conlanger", "Plugin", "Linguistics", "SDK" ],
+  "identity": "Conlanger.Plugin.Template.CSharp",
+  "name": "Conlanger Studio Plugin (IPlugin + Pipeline Extension)",
+  "shortName": "conlanger-plugin",
+  "sourceName": "ConlangerPluginTemplate",
+  "preferNameDirectory": true,
+  "tags": {
+    "language": "C#",
+    "type": "project"
+  },
+  "symbols": {
+    "Author": {
+      "type": "parameter",
+      "datatype": "string",
+      "defaultValue": "Conlanger Author",
+      "replaces": "__PLUGIN_AUTHOR__",
+      "description": "Plugin author displayed in Extensions Manager."
+    },
+    "PluginId": {
+      "type": "parameter",
+      "datatype": "string",
+      "defaultValue": "conlanger.custom.plugin",
+      "replaces": "__PLUGIN_ID__",
+      "description": "Unique reverse-DNS plugin identifier."
+    },
+    "Description": {
+      "type": "parameter",
+      "datatype": "string",
+      "defaultValue": "Custom linguistics exporter and pipeline extension for Conlanger Studio.",
+      "replaces": "__PLUGIN_DESCRIPTION__",
+      "description": "Short plugin description."
+    }
+  },
+  "primaryOutputs": [
+    { "path": "ConlangerPluginTemplate.csproj" },
+    { "path": "Plugin.cs" }
+  ]
+}

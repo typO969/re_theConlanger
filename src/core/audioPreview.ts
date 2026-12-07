@@ -147,6 +147,69 @@ class Resonator {
   }
 }
 
+export type IntonationContour =
+  | 'Auto'
+  | 'Declarative'
+  | 'QuestionRise'
+  | 'Imperative'
+  | 'ListContinuation'
+  | 'Flat';
+
+export function resolveIntonationContour(
+  contour: IntonationContour | undefined,
+  ipaInput: string,
+  fallbackText?: string
+): Exclude<IntonationContour, 'Auto'> {
+  if (contour && contour !== 'Auto') return contour;
+  const probe = `${fallbackText ?? ''} ${ipaInput}`.trim();
+  if (probe.includes('?')) return 'QuestionRise';
+  if (probe.includes('!')) return 'Imperative';
+  return 'Declarative';
+}
+
+export function sampleIntonationMultiplier(
+  contour: Exclude<IntonationContour, 'Auto'>,
+  progress: number,
+  hasLexicalTone: boolean
+): number {
+  const t = Math.max(0, Math.min(1, progress));
+  let raw = 1.0;
+  switch (contour) {
+    case 'Flat':
+      raw = 1.0;
+      break;
+    case 'QuestionRise':
+      if (t < 0.62) {
+        raw = 1.02 - 0.08 * (t / 0.62);
+      } else {
+        const u = (t - 0.62) / 0.38;
+        raw = 0.94 + 0.44 * (u * u * (3 - 2 * u));
+      }
+      break;
+    case 'Imperative':
+      if (t < 0.18) {
+        raw = 1.12 + 0.06 * Math.sin((Math.PI * t) / 0.18);
+      } else {
+        const u = (t - 0.18) / 0.82;
+        raw = 1.12 - 0.32 * Math.pow(u, 0.85);
+      }
+      break;
+    case 'ListContinuation':
+      if (t < 0.72) {
+        raw = 1.02 - 0.05 * (t / 0.72);
+      } else {
+        const u = (t - 0.72) / 0.28;
+        raw = 0.97 + 0.17 * (u * u * (3 - 2 * u));
+      }
+      break;
+    case 'Declarative':
+    default:
+      raw = 1.04 - 0.20 * t;
+      break;
+  }
+  return hasLexicalTone ? 1 + (raw - 1) * 0.5 : raw;
+}
+
 function chaoLevelToMultiplier(level: number): number {
   const clamped = Math.max(1, Math.min(5, level));
   return 0.78 + ((clamped - 1) / 4) * 0.60; // 1 -> 0.78x, 3 -> 1.08x, 5 -> 1.38x
@@ -301,8 +364,13 @@ export function stopAudioPreview(): void {
   }
 }
 
-export function speakIpaSequence(ipaInput: string, fallbackText?: string): void {
+export function speakIpaSequence(
+  ipaInput: string,
+  fallbackText?: string,
+  contour: IntonationContour = 'Auto'
+): void {
   try {
+    const resolvedContour = resolveIntonationContour(contour, ipaInput, fallbackText);
     const frames = buildIpaPlaybackFrames(ipaInput);
     const hasSpeech = frames.some((f) => f.phone !== ' ');
     if (!hasSpeech) {
@@ -369,13 +437,13 @@ export function speakIpaSequence(ipaInput: string, fallbackText?: string): void 
       const spec = frame.spec;
       const isPause = frame.phone === ' ';
       const hasTone = Boolean(frame.toneContour && frame.toneContour.length > 0);
-      const declScale = hasTone ? 0.08 : 0.16;
 
       for (let n = 0; n < len; n++) {
         const u = n / len;
-        const decl = 1 - declScale * (globalIdx / Math.max(1, totalSamples));
+        const progress = globalIdx / Math.max(1, totalSamples);
+        const intonationMul = sampleIntonationMultiplier(resolvedContour, progress, hasTone);
         const toneMul = hasTone ? sampleContour(frame.toneContour, u) : 1;
-        const f0Target = frame.f0 * decl * toneMul;
+        const f0Target = frame.f0 * intonationMul * toneMul;
 
         let tgtVoiced = 0;
         let tgtNoise = 0;

@@ -10,6 +10,7 @@ import {
   simulateDiachronicEvolution,
   traceProtoForm,
 } from '../core/languageEngine';
+import { FamilyTreeGraph } from './FamilyTreeGraph';
 
 function downloadTextFile(filename: string, content: string, mimeType: string) {
   const blob = new Blob([content], { type: mimeType });
@@ -600,6 +601,12 @@ export const EvolutionTab: React.FC<EvolutionTabProps> = ({ state, onUpdate }) =
             </div>
           ))}
         </div>
+
+        <FamilyTreeGraph
+          protoName={state.Name}
+          lexemeCount={state.Lexemes.length}
+          treeResult={comparativeTree}
+        />
 
         <pre className="p-3 text-xs font-mono bg-slate-900 text-emerald-300 rounded overflow-x-auto">
           {comparativeTree.treeAscii}

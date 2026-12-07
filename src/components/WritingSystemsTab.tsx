@@ -15,7 +15,8 @@ import {
   runShapingGraph,
   tokenizeRawInput,
 } from '../core/writingSystem';
-import { downloadTextFile } from '../core/download';
+import { downloadBinaryFile, downloadTextFile } from '../core/download';
+import { CompiledFontResult, compileWritingSystemToTtf } from '../core/fontCompiler';
 
 interface WritingSystemsTabProps {
   state: LanguageProjectState;
@@ -85,6 +86,10 @@ export const WritingSystemsTab: React.FC<WritingSystemsTabProps> = ({ state, onU
   const [newRuleTarget, setNewRuleTarget] = useState('*');
   const [newRuleCtx, setNewRuleCtx] = useState<'any' | 'initial' | 'medial' | 'final'>('initial');
   const [newRulePath, setNewRulePath] = useState('M 48 8 A 3 3 0 1 0 54 8 A 3 3 0 1 0 48 8');
+  const [compiledFont, setCompiledFont] = useState<CompiledFontResult | null>(null);
+  const [loadedFontFamily, setLoadedFontFamily] = useState<string>('');
+  const [ttfPreviewText, setTtfPreviewText] = useState('shika taka person');
+  const [fontCompileStatus, setFontCompileStatus] = useState<string>('');
 
   const layer1Tokens = useMemo(() => {
     if (inputMode === 'engine') {
@@ -300,6 +305,36 @@ export const WritingSystemsTab: React.FC<WritingSystemsTabProps> = ({ state, onU
       }),
       'Removed featuric rule'
     );
+  };
+
+  const handleCompileFont = async (downloadAfter: boolean) => {
+    try {
+      const result = compileWritingSystemToTtf(ws, state.Name);
+      setCompiledFont(result);
+      if (downloadAfter) {
+        downloadBinaryFile(result.fileName, result.bytes, 'font/ttf');
+      }
+      if (typeof FontFace !== 'undefined' && typeof document !== 'undefined' && 'fonts' in document) {
+        const previewFamily = `ConlangerPreview_${Date.now()}`;
+        const copy = new Uint8Array(result.bytes.byteLength);
+        copy.set(result.bytes);
+        const face = new FontFace(previewFamily, copy.buffer);
+        await face.load();
+        document.fonts.add(face);
+        setLoadedFontFamily(previewFamily);
+      }
+      const mappedPua = result.mappings.filter((m) => m.isPua).slice(0, 4).map((m) => m.previewChar).join(' ');
+      if (mappedPua && rawInput.trim()) {
+        setTtfPreviewText(`${rawInput.trim()} ${mappedPua}`.trim());
+      } else if (rawInput.trim()) {
+        setTtfPreviewText(rawInput.trim());
+      }
+      setFontCompileStatus(
+        `Compiled ${result.fileName} (${result.glyphCount} glyphs, ${(result.bytes.length / 1024).toFixed(1)} KB).`
+      );
+    } catch (err) {
+      setFontCompileStatus(`Compile error: ${err instanceof Error ? err.message : String(err)}`);
+    }
   };
 
   const scale = ws.glyphScale || 0.72;
@@ -1066,6 +1101,89 @@ export const WritingSystemsTab: React.FC<WritingSystemsTabProps> = ({ state, onU
                 </tbody>
               </table>
             </div>
+          </div>
+
+          {/* OpenType / TrueType (.ttf) Binary Font Compiler */}
+          <div className="border border-slate-300 bg-white rounded p-3 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div className="text-xs font-bold uppercase tracking-wide text-slate-700">
+                  TrueType Font Compiler (.ttf Binary SFNT Export)
+                </div>
+                <div className="text-[11px] text-slate-500">
+                  Expands centerline SVG paths into closed TrueType contours with Unicode + PUA cmap mappings.
+                </div>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => void handleCompileFont(false)}
+                  className="px-2.5 py-1 text-xs bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-indigo-800 rounded font-medium"
+                >
+                  Compile &amp; Preview
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleCompileFont(true)}
+                  className="px-2.5 py-1 text-xs bg-slate-800 hover:bg-slate-700 text-white rounded font-medium"
+                >
+                  Download .ttf
+                </button>
+              </div>
+            </div>
+
+            {fontCompileStatus && (
+              <div className="text-xs font-mono text-emerald-700">{fontCompileStatus}</div>
+            )}
+
+            {compiledFont && (
+              <div className="space-y-2">
+                <div className="space-y-1">
+                  <div className="text-[11px] font-medium text-slate-600">
+                    Live Compiled Font Specimen ({compiledFont.familyName}):
+                  </div>
+                  <input
+                    type="text"
+                    value={ttfPreviewText}
+                    onChange={(e) => setTtfPreviewText(e.target.value)}
+                    style={loadedFontFamily ? { fontFamily: `"${loadedFontFamily}", monospace`, fontSize: '26px', lineHeight: '1.4' } : undefined}
+                    className="w-full px-3 py-2 border border-slate-300 rounded bg-slate-50"
+                  />
+                </div>
+
+                <div className="max-h-36 overflow-y-auto border border-slate-200 rounded">
+                  <table className="w-full text-[11px] text-left border-collapse">
+                    <thead className="bg-slate-100 border-b border-slate-200 text-slate-700 sticky top-0">
+                      <tr>
+                        <th className="px-2 py-1">Glyph ID</th>
+                        <th className="px-2 py-1">Codepoint</th>
+                        <th className="px-2 py-1">Preview</th>
+                        <th className="px-2 py-1">Adv</th>
+                        <th className="px-2 py-1">Contours</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 font-mono">
+                      {compiledFont.mappings.map((m) => (
+                        <tr key={m.glyphId}>
+                          <td className="px-2 py-1 font-semibold">{m.glyphId}</td>
+                          <td className="px-2 py-1">
+                            {m.unicodeHex}{m.isPua ? ' (PUA)' : ''}
+                          </td>
+                          <td
+                            className="px-2 py-1 text-base"
+                            style={loadedFontFamily ? { fontFamily: `"${loadedFontFamily}", monospace` } : undefined}
+                          >
+                            {m.previewChar}
+                          </td>
+                          <td className="px-2 py-1">{m.advanceWidth}</td>
+                          <td className="px-2 py-1">{m.contourCount}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
