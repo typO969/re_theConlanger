@@ -18,6 +18,14 @@
     <SolidColorBrush x:Key="InputBackgroundBrush" Color="#0F172A" />
     <SolidColorBrush x:Key="PillBackgroundBrush" Color="#1E293B" />
 
+    <!-- Menus & ToolTips (explicit dark chrome for WPF Popups) -->
+    <SolidColorBrush x:Key="MenuBarBackgroundBrush" Color="#0F172A" />
+    <SolidColorBrush x:Key="MenuPopupBackgroundBrush" Color="#162032" />
+    <SolidColorBrush x:Key="MenuItemHoverBackgroundBrush" Color="#273549" />
+    <SolidColorBrush x:Key="MenuItemHighlightBorderBrush" Color="#475569" />
+    <SolidColorBrush x:Key="ToolTipBackgroundBrush" Color="#1E293B" />
+    <SolidColorBrush x:Key="ToolTipForegroundBrush" Color="#F8FAFC" />
+
     <!-- Tabs & Interactive Controls -->
     <SolidColorBrush x:Key="TabStripBackgroundBrush" Color="#0F172A" />
     <SolidColorBrush x:Key="TabItemBackgroundBrush" Color="#162032" />

@@ -5,11 +5,19 @@ import { buildEngineFromState } from '../core/languageEngine';
 interface OrthographyTabProps {
   state: LanguageProjectState;
   onUpdate: (updater: (prev: LanguageProjectState) => LanguageProjectState, label: string) => void;
+  isAdvancedMode?: boolean;
+  showTooltips?: boolean;
 }
 
 const CAP_MODES: CapitalizationMode[] = ['None', 'SentenceInitial', 'AllWords'];
 
-export const OrthographyTab: React.FC<OrthographyTabProps> = ({ state, onUpdate }) => {
+export const OrthographyTab: React.FC<OrthographyTabProps> = ({
+  state,
+  onUpdate,
+  isAdvancedMode = true,
+  showTooltips = true,
+}) => {
+  const tip = (text: string): string | undefined => (showTooltips ? text : undefined);
   const [newPhone, setNewPhone] = useState('');
   const [newGrapheme, setNewGrapheme] = useState('');
   const [newPrevContext, setNewPrevContext] = useState('');
@@ -114,6 +122,7 @@ export const OrthographyTab: React.FC<OrthographyTabProps> = ({ state, onUpdate 
               'Capitalization updated'
             )
           }
+          title={tip('Choose whether generated sentences capitalize every word, sentence starts, or stay lowercase')}
           className="px-2.5 py-1.5 text-sm bg-white border border-slate-300 rounded"
         >
           {CAP_MODES.map((m) => (
@@ -172,6 +181,7 @@ export const OrthographyTab: React.FC<OrthographyTabProps> = ({ state, onUpdate 
             value={newPhone}
             onChange={(e) => setNewPhone(e.target.value)}
             placeholder="Phone"
+            title={tip('IPA sound symbol to spell differently (e.g. ʃ or θ)')}
             className="w-24 px-2.5 py-1 text-sm bg-white border border-slate-300 rounded font-mono"
           />
           <input
@@ -179,26 +189,34 @@ export const OrthographyTab: React.FC<OrthographyTabProps> = ({ state, onUpdate 
             value={newGrapheme}
             onChange={(e) => setNewGrapheme(e.target.value)}
             placeholder="Grapheme"
+            title={tip('Written letters to output for this sound (e.g. sh or th)')}
             className="w-28 px-2.5 py-1 text-sm bg-white border border-slate-300 rounded font-mono"
           />
-          <input
-            type="text"
-            value={newPrevContext}
-            onChange={(e) => setNewPrevContext(e.target.value)}
-            placeholder="Prev"
-            className="w-24 px-2.5 py-1 text-sm bg-white border border-slate-300 rounded font-mono"
-          />
-          <input
-            type="text"
-            value={newNextContext}
-            onChange={(e) => setNewNextContext(e.target.value)}
-            placeholder="Next"
-            className="w-24 px-2.5 py-1 text-sm bg-white border border-slate-300 rounded font-mono"
-          />
+          {isAdvancedMode && (
+            <>
+              <input
+                type="text"
+                value={newPrevContext}
+                onChange={(e) => setNewPrevContext(e.target.value)}
+                placeholder="Prev"
+                title={tip('Optional sound required immediately before this phoneme')}
+                className="w-24 px-2.5 py-1 text-sm bg-white border border-slate-300 rounded font-mono"
+              />
+              <input
+                type="text"
+                value={newNextContext}
+                onChange={(e) => setNewNextContext(e.target.value)}
+                placeholder="Next"
+                title={tip('Optional sound required immediately after this phoneme')}
+                className="w-24 px-2.5 py-1 text-sm bg-white border border-slate-300 rounded font-mono"
+              />
+            </>
+          )}
           <button
             type="button"
             onClick={addRule}
             disabled={!newPhone.trim()}
+            title={tip('Add this sound-to-spelling conversion rule')}
             className="px-3 py-1 text-sm bg-slate-800 text-white rounded hover:bg-slate-700 disabled:opacity-40"
           >
             Add Mapping
@@ -272,17 +290,21 @@ export const OrthographyTab: React.FC<OrthographyTabProps> = ({ state, onUpdate 
       </div>
 
       <div className="space-y-2">
-        <div className="text-sm font-semibold text-slate-800">Preview & Layer 1 Abstract Tokens</div>
+        <div className="text-sm font-semibold text-slate-800">
+          {isAdvancedMode ? 'Preview & Layer 1 Abstract Tokens' : 'Spelling Preview'}
+        </div>
         <div className="flex flex-wrap items-center gap-2">
           <input
             type="text"
             value={previewInput}
             onChange={(e) => setPreviewInput(e.target.value)}
+            title={tip('Type spoken IPA sounds to see how your spelling rules write them')}
             className="w-64 px-2.5 py-1 text-sm bg-white border border-slate-300 rounded font-mono"
           />
           <button
             type="button"
             onClick={() => setPreviewTick((n) => n + 1)}
+            title={tip('Re-run spelling conversion on the sample text')}
             className="px-3 py-1 text-sm bg-slate-200 hover:bg-slate-300 border border-slate-300 rounded"
           >
             Render
@@ -294,12 +316,14 @@ export const OrthographyTab: React.FC<OrthographyTabProps> = ({ state, onUpdate 
           value={previewResult.text}
           className="w-full px-2.5 py-1.5 text-sm font-mono bg-white border border-slate-300 rounded"
         />
-        <div className="text-xs font-mono bg-slate-50 border border-slate-300 rounded p-2 text-slate-700">
-          Layer 1 Tokens:{' '}
-          {previewResult.tokens
-            .map((t) => `[${t.id}:${t.positionInWord}]`)
-            .join(' ')}
-        </div>
+        {isAdvancedMode && (
+          <div className="text-xs font-mono bg-slate-50 border border-slate-300 rounded p-2 text-slate-700">
+            Layer 1 Tokens:{' '}
+            {previewResult.tokens
+              .map((t) => `[${t.id}:${t.positionInWord}]`)
+              .join(' ')}
+          </div>
+        )}
       </div>
     </div>
   );

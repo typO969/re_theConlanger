@@ -20,48 +20,58 @@
         </Grid.ColumnDefinitions>
 
         <!-- Left Top: Phonotactic Word Generator -->
-        <GroupBox Grid.Row="0" Grid.Column="0" Header="Phonotactic Word Generator" Margin="0,0,4,4">
+        <GroupBox Grid.Row="0" Grid.Column="0" Header="Random Word Generator" Margin="0,0,4,4">
             <DockPanel>
                 <WrapPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
                     <TextBlock Text="Count:" VerticalAlignment="Center" Margin="0,0,4,4" />
-                    <TextBox Text="{Binding WordCount, UpdateSourceTrigger=PropertyChanged}" Width="52" Margin="0,0,10,4" />
+                    <TextBox Text="{Binding WordCount, UpdateSourceTrigger=PropertyChanged}" Width="52" Margin="0,0,10,4"
+                             ToolTip="How many new words to generate obeying your phonotactics." />
                     <TextBlock Text="Syllables:" VerticalAlignment="Center" Margin="0,0,4,4" />
-                    <TextBox Text="{Binding SyllablesPerWord, UpdateSourceTrigger=PropertyChanged}" Width="46" Margin="0,0,10,4" />
-                    <CheckBox Content="Hyphenate" IsChecked="{Binding HyphenateSyllables}" VerticalAlignment="Center" Margin="0,0,10,4" />
-                    <CheckBox Content="Allow Duplicates" IsChecked="{Binding AllowDuplicates}" VerticalAlignment="Center" Margin="0,0,10,4" />
-                    <Button Content="Generate Words" Command="{Binding GenerateWordsCommand}" Margin="0,0,0,4" />
+                    <TextBox Text="{Binding SyllablesPerWord, UpdateSourceTrigger=PropertyChanged}" Width="46" Margin="0,0,10,4"
+                             ToolTip="Number of syllables per generated word." />
+                    <CheckBox Content="Hyphenate" IsChecked="{Binding HyphenateSyllables}" VerticalAlignment="Center" Margin="0,0,10,4"
+                              ToolTip="Show syllable breaks with hyphens (e.g. ka-la) in the output list." />
+                    <CheckBox Content="Allow Duplicates" IsChecked="{Binding AllowDuplicates}" VerticalAlignment="Center" Margin="0,0,10,4"
+                              ToolTip="Permit identical generated words in the same batch." />
+                    <Button Content="Generate Words" Command="{Binding GenerateWordsCommand}" Margin="0,0,0,4"
+                            ToolTip="Create a fresh batch of candidate words matching your consonants, vowels, and syllable templates." />
                 </WrapPanel>
-                <TextBox Text="{Binding GeneratedWordsText, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="14" Background="{DynamicResource SubtleSurfaceBrush}" />
+                <TextBox Text="{Binding GeneratedWordsText, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="14" Background="{DynamicResource SubtleSurfaceBrush}"
+                         ToolTip="Generated word candidates ready to copy or add into your dictionary." />
             </DockPanel>
         </GroupBox>
 
-        <GridSplitter Grid.Row="0" Grid.Column="1" Width="6" HorizontalAlignment="Center" VerticalAlignment="Stretch" Cursor="SizeWE" Margin="0,0,0,4" />
+        <GridSplitter Grid.Row="0" Grid.Column="1" Width="6" HorizontalAlignment="Center" VerticalAlignment="Stretch" Cursor="SizeWE" Margin="0,0,0,4"
+                      ToolTip="Drag horizontally to resize Word Generator and Sentence Corpus panels" />
 
         <!-- Right Top: Batch Sentence Corpus & Export -->
-        <GroupBox Grid.Row="0" Grid.Column="2" Header="Full Pipeline Batch Sentence Corpus &amp; Export" Margin="4,0,0,4">
+        <GroupBox Grid.Row="0" Grid.Column="2" Header="Sentence Corpus Generator &amp; Audio Export" Margin="4,0,0,4">
             <DockPanel>
                 <WrapPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
                     <TextBlock Text="Samples:" VerticalAlignment="Center" Margin="0,0,4,4" />
-                    <TextBox Text="{Binding SampleCount, UpdateSourceTrigger=PropertyChanged}" Width="46" Margin="0,0,8,4" />
+                    <TextBox Text="{Binding SampleCount, UpdateSourceTrigger=PropertyChanged}" Width="46" Margin="0,0,8,4" ToolTip="Number of example sentences to generate." />
                     <TextBlock Text="Words:" VerticalAlignment="Center" Margin="0,0,4,4" />
-                    <TextBox Text="{Binding OutputApproxWords, UpdateSourceTrigger=PropertyChanged}" Width="44" Margin="0,0,8,4" />
-                    <TextBlock Text="Seed:" VerticalAlignment="Center" Margin="0,0,4,4" />
-                    <TextBox Text="{Binding OutputSeedText, UpdateSourceTrigger=PropertyChanged}" Width="64" Margin="0,0,8,4" />
-                    <TextBlock Text="Constraint:" VerticalAlignment="Center" Margin="0,0,4,4" />
-                    <TextBox Text="{Binding ConstraintFeatName, UpdateSourceTrigger=PropertyChanged}" Width="62" ToolTip="Feature Name" Margin="0,0,4,4" />
-                    <TextBlock Text="=" VerticalAlignment="Center" Margin="0,0,4,4" />
-                    <TextBox Text="{Binding ConstraintFeatVal, UpdateSourceTrigger=PropertyChanged}" Width="58" ToolTip="Feature Value" Margin="0,0,8,4" />
+                    <TextBox Text="{Binding OutputApproxWords, UpdateSourceTrigger=PropertyChanged}" Width="44" Margin="0,0,8,4" ToolTip="Approximate target sentence length." />
+                    <StackPanel Orientation="Horizontal" Visibility="{Binding IsAdvancedMode, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="Seed:" VerticalAlignment="Center" Margin="0,0,4,4" />
+                        <TextBox Text="{Binding OutputSeedText, UpdateSourceTrigger=PropertyChanged}" Width="64" Margin="0,0,8,4" ToolTip="Deterministic RNG seed for reproducible corpora." />
+                        <TextBlock Text="Constraint:" VerticalAlignment="Center" Margin="0,0,4,4" />
+                        <TextBox Text="{Binding ConstraintFeatName, UpdateSourceTrigger=PropertyChanged}" Width="62" ToolTip="Require grammatical feature name (e.g. Tense)" Margin="0,0,4,4" />
+                        <TextBlock Text="=" VerticalAlignment="Center" Margin="0,0,4,4" />
+                        <TextBox Text="{Binding ConstraintFeatVal, UpdateSourceTrigger=PropertyChanged}" Width="58" ToolTip="Require grammatical feature value (e.g. Past)" Margin="0,0,8,4" />
+                        <TextBlock Text="Voice:" VerticalAlignment="Center" Margin="0,0,4,4" />
+                        <ComboBox ItemsSource="{Binding SyntaxVoiceOptions}" SelectedItem="{Binding OutputVoiceFilter}" Width="82" Margin="0,0,8,4" ToolTip="Filter voice (Active vs. Passive)." />
+                    </StackPanel>
                     <TextBlock Text="Mood:" VerticalAlignment="Center" Margin="0,0,4,4" />
-                    <ComboBox ItemsSource="{Binding SyntaxMoodOptions}" SelectedItem="{Binding OutputMoodFilter}" Width="96" Margin="0,0,8,4" />
-                    <TextBlock Text="Voice:" VerticalAlignment="Center" Margin="0,0,4,4" />
-                    <ComboBox ItemsSource="{Binding SyntaxVoiceOptions}" SelectedItem="{Binding OutputVoiceFilter}" Width="82" Margin="0,0,8,4" />
+                    <ComboBox ItemsSource="{Binding SyntaxMoodOptions}" SelectedItem="{Binding OutputMoodFilter}" Width="96" Margin="0,0,8,4" ToolTip="Statement, Question, or Command mood." />
                     <TextBlock Text="Intonation:" VerticalAlignment="Center" Margin="0,0,4,4" />
-                    <ComboBox ItemsSource="{Binding IntonationContourOptions}" SelectedItem="{Binding SelectedIntonationContour}" Width="116" ToolTip="Prosody contour for Pronounce" Margin="0,0,8,4" />
-                    <Button Content="Generate Corpus" Command="{Binding GenerateBatchCommand}" Background="{DynamicResource PrimaryButtonBackgroundBrush}" Foreground="{DynamicResource PrimaryButtonForegroundBrush}" Margin="0,0,6,4" />
-                    <Button Content="Pronounce" Command="{Binding PronounceCorpusCommand}" Margin="0,0,6,4" />
-                    <Button Content="Export .wav..." Click="OnExportCorpusWavClick" Margin="0,0,6,4" />
-                    <Button Content="Export TXT..." Click="OnExportTxtClick" Margin="0,0,6,4" />
-                    <Button Content="Export CSV..." Click="OnExportCsvClick" Margin="0,0,0,4" />
+                    <ComboBox ItemsSource="{Binding IntonationContourOptions}" SelectedItem="{Binding SelectedIntonationContour}" Width="116" ToolTip="Prosody pitch contour used when speaking the corpus aloud." Margin="0,0,8,4" />
+                    <Button Content="Generate Corpus" Command="{Binding GenerateBatchCommand}" Background="{DynamicResource PrimaryButtonBackgroundBrush}" Foreground="{DynamicResource PrimaryButtonForegroundBrush}" Margin="0,0,6,4"
+                            ToolTip="Generate complete sample sentences through Morphology, Syntax, Phonology, Orthography, and Script." />
+                    <Button Content="Pronounce" Command="{Binding PronounceCorpusCommand}" Margin="0,0,6,4" ToolTip="Speak the generated sentences aloud via IPA audio." />
+                    <Button Content="Export .wav..." Click="OnExportCorpusWavClick" Margin="0,0,6,4" ToolTip="Export synthesized spoken audio to a .wav file." />
+                    <Button Content="Export TXT..." Click="OnExportTxtClick" Margin="0,0,6,4" ToolTip="Save corpus sentences as plain text." />
+                    <Button Content="Export CSV..." Click="OnExportCsvClick" Margin="0,0,0,4" ToolTip="Save corpus sentences with IPA and English gloss columns as CSV." />
                 </WrapPanel>
                 <Grid>
                     <Grid.RowDefinitions>
@@ -70,7 +80,7 @@
                         <RowDefinition Height="120" MinHeight="70" />
                     </Grid.RowDefinitions>
                     <TextBox Grid.Row="0" Text="{Binding BatchOutputText, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" FontSize="15" TextWrapping="Wrap" Padding="10" Background="{DynamicResource SubtleSurfaceBrush}" Margin="0,0,0,2" />
-                    <GridSplitter Grid.Row="1" Height="6" HorizontalAlignment="Stretch" VerticalAlignment="Center" Cursor="SizeNS" />
+                    <GridSplitter Grid.Row="1" Height="6" HorizontalAlignment="Stretch" VerticalAlignment="Center" Cursor="SizeNS" ToolTip="Drag vertically to resize sentence text vs. script preview" />
                     <Border Grid.Row="2" BorderBrush="{DynamicResource BorderBrushPrimary}" BorderThickness="1" CornerRadius="4" Background="{DynamicResource CanvasPaperBrush}" Padding="6" Margin="0,2,0,0">
                         <DockPanel>
                             <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,4">
@@ -136,16 +146,18 @@
             </DockPanel>
         </GroupBox>
 
-        <GridSplitter Grid.Row="1" Grid.ColumnSpan="3" Height="6" HorizontalAlignment="Stretch" VerticalAlignment="Center" Cursor="SizeNS" />
+        <GridSplitter Grid.Row="1" Grid.ColumnSpan="3" Height="6" HorizontalAlignment="Stretch" VerticalAlignment="Center" Cursor="SizeNS"
+                      ToolTip="Drag vertically to resize bottom Analytics and Discourse drawer" />
 
         <!-- Bottom Full Width: Discourse Generator + Corpus & Lexicon Analytics -->
         <TabControl Grid.Row="2" Grid.ColumnSpan="3" Margin="0,4,0,0">
-            <TabItem Header="Corpus &amp; Lexicon Analytics (Zipf, TTR, Phoneme Freq &amp; Collisions)">
+            <TabItem Header="Corpus &amp; Lexicon Analytics (Zipf, TTR, Phoneme Freq &amp; Collisions)"
+                     ToolTip="Check how realistic your vocabulary diversity, sound frequencies, and homophone rates are.">
                 <DockPanel Margin="8">
                     <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
                         <WrapPanel Orientation="Horizontal" Margin="0,0,0,4">
-                            <Button Content="Analyze Corpus" Command="{Binding AnalyzeCorpusCommand}" Background="{DynamicResource PrimaryButtonBackgroundBrush}" Foreground="{DynamicResource PrimaryButtonForegroundBrush}" Margin="0,0,8,2" />
-                            <Button Content="Export Analytics (.md)..." Click="OnExportAnalyticsMdClick" Background="{DynamicResource AccentSoftBackgroundBrush}" Foreground="{DynamicResource AccentSoftForegroundBrush}" BorderBrush="{DynamicResource AccentSoftBorderBrush}" Margin="0,0,12,2" />
+                            <Button Content="Analyze Corpus" Command="{Binding AnalyzeCorpusCommand}" Background="{DynamicResource PrimaryButtonBackgroundBrush}" Foreground="{DynamicResource PrimaryButtonForegroundBrush}" Margin="0,0,8,2" ToolTip="Run statistical Zipf and phoneme balance checks over the generated corpus." />
+                            <Button Content="Export Analytics (.md)..." Click="OnExportAnalyticsMdClick" Background="{DynamicResource AccentSoftBackgroundBrush}" Foreground="{DynamicResource AccentSoftForegroundBrush}" BorderBrush="{DynamicResource AccentSoftBorderBrush}" Margin="0,0,12,2" ToolTip="Save corpus analytics report as Markdown." />
                             <TextBlock Text="Unused Inventory:" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,6,2" Foreground="{DynamicResource WarningDarkForegroundBrush}" />
                             <TextBlock Text="{Binding AnalyticsUnusedText}" VerticalAlignment="Center" FontFamily="Consolas" Margin="0,0,0,2" Foreground="{DynamicResource TextPrimaryBrush}" />
                         </WrapPanel>
@@ -229,7 +241,9 @@
                 </DockPanel>
             </TabItem>
 
-            <TabItem Header="Discourse &amp; Narrative Paragraph Generator">
+            <TabItem Header="Discourse &amp; Narrative Paragraph Generator"
+                     Visibility="{Binding IsAdvancedMode, Converter={StaticResource BoolToVis}}"
+                     ToolTip="Generate coherent multi-sentence paragraphs tracking subjects, definiteness, and pronouns.">
                 <Grid Margin="8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="280" MinWidth="180" />

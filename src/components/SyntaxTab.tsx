@@ -26,6 +26,8 @@ import { SyntaxTreeGraph } from './SyntaxTreeGraph';
 interface SyntaxTabProps {
   state: LanguageProjectState;
   onUpdate: (updater: (prev: LanguageProjectState) => LanguageProjectState, label: string) => void;
+  isAdvancedMode?: boolean;
+  showTooltips?: boolean;
 }
 
 const WORD_ORDERS: WordOrder[] = ['SVO', 'SOV', 'VSO', 'VOS', 'OVS', 'OSV'];
@@ -38,7 +40,13 @@ const MOOD_OPTIONS: SentenceMood[] = ['Decl', 'YNQuestion', 'Imp'];
 const VOICE_OPTIONS = ['Auto', 'Active', 'Passive'] as const;
 const TENSE_OPTIONS = ['Pres', 'Past', 'Fut'] as const;
 
-export const SyntaxTab: React.FC<SyntaxTabProps> = ({ state, onUpdate }) => {
+export const SyntaxTab: React.FC<SyntaxTabProps> = ({
+  state,
+  onUpdate,
+  isAdvancedMode = true,
+  showTooltips = true,
+}) => {
+  const tip = (text: string): string | undefined => (showTooltips ? text : undefined);
   const [previewSeed, setPreviewSeed] = useState(1);
   const [approxWords, setApproxWords] = useState(6);
   const [previewMood, setPreviewMood] = useState<SentenceMood>('Decl');
@@ -172,7 +180,7 @@ export const SyntaxTab: React.FC<SyntaxTabProps> = ({ state, onUpdate }) => {
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3 text-sm">
-          <label className="flex flex-col gap-1">
+          <label className="flex flex-col gap-1" title={tip('Default sentence word order: Subject, Verb, and Object placement')}>
             <span className="text-xs font-medium text-slate-600">Word Order</span>
             <select
               value={state.WordOrder}
@@ -192,42 +200,46 @@ export const SyntaxTab: React.FC<SyntaxTabProps> = ({ state, onUpdate }) => {
             </select>
           </label>
 
-          <label className="flex flex-col gap-1">
-            <span className="text-xs font-medium text-slate-600">Clause</span>
-            <select
-              value={state.ClauseTemplate}
-              onChange={(e) =>
-                onUpdate(
-                  (prev) => ({ ...prev, ClauseTemplate: e.target.value as ClauseTemplate }),
-                  'Clause template updated'
-                )
-              }
-              className="px-2 py-1.5 text-sm bg-white border border-slate-300 rounded"
-            >
-              {CLAUSE_TEMPLATES.map((ct) => (
-                <option key={ct} value={ct}>
-                  {ct}
-                </option>
-              ))}
-            </select>
-          </label>
+          {isAdvancedMode && (
+            <>
+              <label className="flex flex-col gap-1" title={tip('Default clause template used when sampling sentences')}>
+                <span className="text-xs font-medium text-slate-600">Clause</span>
+                <select
+                  value={state.ClauseTemplate}
+                  onChange={(e) =>
+                    onUpdate(
+                      (prev) => ({ ...prev, ClauseTemplate: e.target.value as ClauseTemplate }),
+                      'Clause template updated'
+                    )
+                  }
+                  className="px-2 py-1.5 text-sm bg-white border border-slate-300 rounded"
+                >
+                  {CLAUSE_TEMPLATES.map((ct) => (
+                    <option key={ct} value={ct}>
+                      {ct}
+                    </option>
+                  ))}
+                </select>
+              </label>
 
-          <label className="flex flex-col gap-1">
-            <span className="text-xs font-medium text-slate-600">Alignment</span>
-            <select
-              value={syntaxCfg.alignment}
-              onChange={(e) =>
-                updateSyntaxConfig({ alignment: e.target.value as AlignmentSystem }, 'Alignment updated')
-              }
-              className="px-2 py-1.5 text-sm bg-white border border-slate-300 rounded"
-            >
-              {ALIGNMENTS.map((al) => (
-                <option key={al} value={al}>
-                  {al}
-                </option>
-              ))}
-            </select>
-          </label>
+              <label className="flex flex-col gap-1" title={tip('Grammatical case alignment: Nominative-Accusative vs. Ergative-Absolutive')}>
+                <span className="text-xs font-medium text-slate-600">Alignment</span>
+                <select
+                  value={syntaxCfg.alignment}
+                  onChange={(e) =>
+                    updateSyntaxConfig({ alignment: e.target.value as AlignmentSystem }, 'Alignment updated')
+                  }
+                  className="px-2 py-1.5 text-sm bg-white border border-slate-300 rounded"
+                >
+                  {ALIGNMENTS.map((al) => (
+                    <option key={al} value={al}>
+                      {al}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </>
+          )}
 
           <label className="flex flex-col gap-1">
             <span className="text-xs font-medium text-slate-600">Adjective Order</span>
@@ -310,8 +322,10 @@ export const SyntaxTab: React.FC<SyntaxTabProps> = ({ state, onUpdate }) => {
           </label>
         </div>
 
+        {isAdvancedMode && (
+        <>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1 border-t border-slate-200 text-sm">
-          <label className="flex items-center gap-1.5 cursor-pointer">
+          <label className="flex items-center gap-1.5 cursor-pointer" title={tip('Allow sentences to omit explicit subject pronouns when understood')}>
             <input
               type="checkbox"
               checked={syntaxCfg.proDrop}
@@ -320,7 +334,7 @@ export const SyntaxTab: React.FC<SyntaxTabProps> = ({ state, onUpdate }) => {
             <span className="text-slate-700">Pro-Drop</span>
           </label>
 
-          <label className="flex items-center gap-1.5 cursor-pointer">
+          <label className="flex items-center gap-1.5 cursor-pointer" title={tip('Allow verbs to carry agreement markers for both subject and object')}>
             <input
               type="checkbox"
               checked={syntaxCfg.polypersonalAgreement}
@@ -334,7 +348,7 @@ export const SyntaxTab: React.FC<SyntaxTabProps> = ({ state, onUpdate }) => {
             <span className="text-slate-700">Polypersonal Agreement</span>
           </label>
 
-          <label className="flex items-center gap-1.5 cursor-pointer">
+          <label className="flex items-center gap-1.5 cursor-pointer" title={tip('Allow nested complement clauses inside verbs like "say" or "know"')}>
             <input
               type="checkbox"
               checked={syntaxCfg.allowEmbeddedClauses}
@@ -348,7 +362,7 @@ export const SyntaxTab: React.FC<SyntaxTabProps> = ({ state, onUpdate }) => {
             <span className="text-slate-700">Complement Clauses (COMP)</span>
           </label>
 
-          <label className="flex items-center gap-1.5 cursor-pointer">
+          <label className="flex items-center gap-1.5 cursor-pointer" title={tip('Allow relative clauses describing nouns (e.g. "person who saw...")')}>
             <input
               type="checkbox"
               checked={syntaxCfg.allowRelativeClauses}
@@ -362,7 +376,7 @@ export const SyntaxTab: React.FC<SyntaxTabProps> = ({ state, onUpdate }) => {
             <span className="text-slate-700">Relative Clauses (REL)</span>
           </label>
 
-          <label className="flex items-center gap-1.5 cursor-pointer">
+          <label className="flex items-center gap-1.5 cursor-pointer" title={tip('Enable passive voice clauses alongside active voice')}>
             <input
               type="checkbox"
               checked={syntaxCfg.allowPassive}
@@ -373,7 +387,7 @@ export const SyntaxTab: React.FC<SyntaxTabProps> = ({ state, onUpdate }) => {
             <span className="text-slate-700">Passive Voice</span>
           </label>
 
-          <label className="flex items-center gap-1.5">
+          <label className="flex items-center gap-1.5" title={tip('Maximum nesting depth for recursive subordinate clauses')}>
             <span className="text-xs font-medium text-slate-600">Max Depth:</span>
             <input
               type="number"
@@ -412,6 +426,8 @@ export const SyntaxTab: React.FC<SyntaxTabProps> = ({ state, onUpdate }) => {
             className="w-full px-2.5 py-1.5 text-xs font-mono bg-slate-50 border border-slate-300 rounded"
           />
         </label>
+        </>
+        )}
       </div>
 
       {/* Live Clause Preview Controls */}
@@ -443,7 +459,8 @@ export const SyntaxTab: React.FC<SyntaxTabProps> = ({ state, onUpdate }) => {
           </select>
         </label>
 
-        <label className="flex items-center gap-1.5">
+        {isAdvancedMode && (
+        <label className="flex items-center gap-1.5" title={tip('Filter previewed clauses between Active and Passive voice')}>
           <span className="font-medium text-slate-700">Voice</span>
           <select
             value={previewVoice}
@@ -457,6 +474,7 @@ export const SyntaxTab: React.FC<SyntaxTabProps> = ({ state, onUpdate }) => {
             ))}
           </select>
         </label>
+        )}
 
         <label className="flex items-center gap-1.5">
           <span className="font-medium text-slate-700">Tense</span>

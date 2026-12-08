@@ -14,6 +14,8 @@ import { analyzeCorpusAndLexicon, formatAnalyticsMarkdown } from '../core/corpus
 
 interface OutputTabProps {
   state: LanguageProjectState;
+  isAdvancedMode?: boolean;
+  showTooltips?: boolean;
 }
 
 function inferPresetIdFromOutputState(state: LanguageProjectState): string {
@@ -34,7 +36,12 @@ function inferPresetIdFromOutputState(state: LanguageProjectState): string {
   return 'default';
 }
 
-export const OutputTab: React.FC<OutputTabProps> = ({ state }) => {
+export const OutputTab: React.FC<OutputTabProps> = ({
+  state,
+  isAdvancedMode = true,
+  showTooltips = true,
+}) => {
+  const tip = (text: string): string | undefined => (showTooltips ? text : undefined);
   const [sampleCount, setSampleCount] = useState(5);
   const [approxWords, setApproxWords] = useState(6);
   const [seed, setSeed] = useState('');
@@ -196,18 +203,22 @@ export const OutputTab: React.FC<OutputTabProps> = ({ state }) => {
             />
           </label>
 
-          <label className="flex items-center gap-1.5">
-            <span className="text-slate-700">Seed</span>
-            <input
-              type="text"
-              value={seed}
-              onChange={(e) => setSeed(e.target.value)}
-              placeholder="auto"
-              className="w-20 px-2 py-1 font-mono tabular-nums bg-white border border-slate-300 rounded"
-            />
-          </label>
+          {isAdvancedMode && (
+            <>
+              <label className="flex items-center gap-1.5" title={tip('Optional random seed to generate the exact same sentences repeatedly')}>
+                <span className="text-slate-700">Seed</span>
+                <input
+                  type="text"
+                  value={seed}
+                  onChange={(e) => setSeed(e.target.value)}
+                  placeholder="auto"
+                  className="w-20 px-2 py-1 font-mono tabular-nums bg-white border border-slate-300 rounded"
+                />
+              </label>
+            </>
+          )}
 
-          <label className="flex items-center gap-1.5">
+          <label className="flex items-center gap-1.5" title={tip('Generate statements (Decl), yes/no questions, or commands (Imp)')}>
             <span className="text-slate-700">Mood</span>
             <select
               value={moodFilter}
@@ -220,36 +231,40 @@ export const OutputTab: React.FC<OutputTabProps> = ({ state }) => {
             </select>
           </label>
 
-          <label className="flex items-center gap-1.5">
-            <span className="text-slate-700">Voice</span>
-            <select
-              value={voiceFilter}
-              onChange={(e) => setVoiceFilter(e.target.value as 'Auto' | 'Active' | 'Passive')}
-              className="px-2 py-1 bg-white border border-slate-300 rounded"
-            >
-              <option value="Auto">Auto</option>
-              <option value="Active">Active</option>
-              <option value="Passive">Passive</option>
-            </select>
-          </label>
+          {isAdvancedMode && (
+            <>
+              <label className="flex items-center gap-1.5" title={tip('Filter generated sentences by Active or Passive grammatical voice')}>
+                <span className="text-slate-700">Voice</span>
+                <select
+                  value={voiceFilter}
+                  onChange={(e) => setVoiceFilter(e.target.value as 'Auto' | 'Active' | 'Passive')}
+                  className="px-2 py-1 bg-white border border-slate-300 rounded"
+                >
+                  <option value="Auto">Auto</option>
+                  <option value="Active">Active</option>
+                  <option value="Passive">Passive</option>
+                </select>
+              </label>
 
-          <label className="flex items-center gap-1.5">
-            <span className="text-slate-700">Feature</span>
-            <input
-              type="text"
-              value={featureName}
-              onChange={(e) => setFeatureName(e.target.value)}
-              className="w-20 px-2 py-1 bg-white border border-slate-300 rounded"
-            />
-            <input
-              type="text"
-              value={featureValue}
-              onChange={(e) => setFeatureValue(e.target.value)}
-              className="w-20 px-2 py-1 bg-white border border-slate-300 rounded"
-            />
-          </label>
+              <label className="flex items-center gap-1.5" title={tip('Force a grammatical feature such as Tense=Past on generated sentences')}>
+                <span className="text-slate-700">Feature</span>
+                <input
+                  type="text"
+                  value={featureName}
+                  onChange={(e) => setFeatureName(e.target.value)}
+                  className="w-20 px-2 py-1 bg-white border border-slate-300 rounded"
+                />
+                <input
+                  type="text"
+                  value={featureValue}
+                  onChange={(e) => setFeatureValue(e.target.value)}
+                  className="w-20 px-2 py-1 bg-white border border-slate-300 rounded"
+                />
+              </label>
+            </>
+          )}
 
-          <label className="flex items-center gap-1.5">
+          <label className="flex items-center gap-1.5" title={tip('Pitch contour used when speaking generated sentences aloud')}>
             <span className="text-slate-700">Intonation</span>
             <select
               value={intonation}
@@ -425,6 +440,7 @@ export const OutputTab: React.FC<OutputTabProps> = ({ state }) => {
         </div>
       </div>
 
+      {isAdvancedMode && (
       <div className="bg-white border border-slate-300 rounded p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -537,6 +553,7 @@ export const OutputTab: React.FC<OutputTabProps> = ({ state }) => {
           </div>
         )}
       </div>
+      )}
 
       {/* Corpus & Lexicon Analytics Dashboard */}
       <div className="bg-white border border-slate-300 rounded p-4 space-y-4">

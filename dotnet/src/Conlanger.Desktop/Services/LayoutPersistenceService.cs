@@ -22,11 +22,12 @@ public static class LayoutPersistenceService
         try
         {
             var settings = ThemeService.LoadSettingsSnapshot();
-            _cachedSplits = settings.SplitLayouts is not null
+            bool persistEnabled = settings.Preferences?.PersistWindowAndSplitLayouts ?? true;
+            _cachedSplits = persistEnabled && settings.SplitLayouts is not null
                 ? new Dictionary<string, SavedGridSplitState>(settings.SplitLayouts, StringComparer.Ordinal)
                 : new Dictionary<string, SavedGridSplitState>(StringComparer.Ordinal);
 
-            if (settings.WindowPlacement is { } wp)
+            if (persistEnabled && settings.WindowPlacement is { } wp)
                 ApplyWindowPlacement(window, wp);
 
             window.Loaded += (_, _) => RegisterTree(window);
@@ -34,6 +35,8 @@ public static class LayoutPersistenceService
             {
                 try
                 {
+                    if (!(ThemeService.LoadSettingsSnapshot().Preferences?.PersistWindowAndSplitLayouts ?? true))
+                        return;
                     CaptureAllLiveGrids();
                     var snapshot = CaptureWindowPlacement(window);
                     var splitsCopy = CloneSplits(_cachedSplits);
@@ -174,6 +177,8 @@ public static class LayoutPersistenceService
     {
         try
         {
+            if (!(ThemeService.LoadSettingsSnapshot().Preferences?.PersistWindowAndSplitLayouts ?? true))
+                return;
             CaptureAllLiveGrids();
             ScheduleDebouncedSave();
         }

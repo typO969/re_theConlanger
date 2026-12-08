@@ -40,7 +40,12 @@ A dual-platform (**React + TypeScript Web** and **.NET 10 LTS WPF Desktop**) com
 
 ## Software & Workbench Features
 
-### 9-Tab Color-Coded Studio (Web & WPF Desktop)
+### Shell, Guided Express Modes & 9-Tab Color-Coded Studio (Web & WPF Desktop)
+- **Unified Menu Bar + Minimal 4-Icon Quick Strip**: Organized top menu (`File`, `Edit`, `Project`, `Mode`, `View`, `Help`) paired with a toggleable compact toolbar showing the active project name and crisp SVG icons (**Open**, **Save**, **Undo**, **Settings**) plus a `Basic | Advanced` workspace switch.
+- **Express Creation Wizard & Preset Blender**: Build a valid Schema v2 language from plain-English sound, syllable, grammar, and script choices—or remix Sound × Grammar × Writing System presets from any three built-in languages—even with zero linguistics background.
+- **Basic vs. Advanced Workspace Mode & Bottom Stepper**: Toggle `Basic` mode to focus every tab on everyday essentials with plain-English tooltips, and enable the optional bottom `← Previous · Step N of 9 · Next →` stepper bar for guided linear workflows.
+- **Preferences / Settings Dialog**: Toggle toolbar visibility/labels, bottom stepper, detailed plain-English tooltips, autosave, backup snapshots, destructive-reset confirmations, Klatt audio de-esser & default intonation contour, live diagnostics, and embedded fonts in HTML sketch exports.
+
 1. **Phonology** *(Sky)*: Phoneme feature editor, syllable templates, phonotactics, stress pattern, and ordered rewrite rules.
 2. **Morphology** *(Emerald)*: Lexicon table (with glosses, etymology, & tags), Swadesh starter generator, derivational compounding/affixation, **Numeral & Counting System Generator** (with arbitrary custom typed bases plus Base-60 / Sub-base 10 sexagesimal support), inflectional/non-linear affix rules, and live realization preview with audio playback.
 3. **Syntax** *(Indigo)*: Typological alignment/CFG/clause parameters, **Intonation Contour** selector (`Auto`, `Declarative`, `QuestionRise`, `Imperative`, `ListContinuation`, `Flat`), **Visual CFG Graph** canvas with SVG export, live sentence preview, and the **Interactive Phrase / Gloss Composer** with IGT & tree inspection.
@@ -80,6 +85,7 @@ A dual-platform (**React + TypeScript Web** and **.NET 10 LTS WPF Desktop**) com
 - [x] **Visual Syntax & Family Tree Diagrams**: Interactive node-graph canvas for CFG syntax trees and diachronic family trees alongside text trees with SVG export.
 - [x] **Font Compiler & Corpus Analytics**: Direct binary `.ttf` font compilation from Layer 2/3 vector glyphs and lexicon/corpus Zipf frequency, distribution, & homophone diagnostics.
 - [x] **Intonation Contours & Plugin Templates**: Sentence-level pitch/prosody envelopes in the IPA synthesizer and `dotnet new conlanger-plugin` starter templates for third-party plugins.
+- [x] **Structured Menu Bar, Preferences, Express Wizard & Basic Mode**: Top application menus, 4-icon quick toolbar, configurable Preferences, guided Express Wizard + Preset Blender, Basic/Advanced tab filtering, toggleable Bottom Stepper, plain-English tooltips, and themed Dark Mode WPF menus/popups.
 
 ---
 

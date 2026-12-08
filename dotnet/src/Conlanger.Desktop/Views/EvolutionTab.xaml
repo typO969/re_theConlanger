@@ -14,11 +14,15 @@
         <!-- Presets and Evolution Controls Header -->
         <Border Grid.Row="0" Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource BorderBrushPrimary}" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,0,0,10">
             <WrapPanel Orientation="Horizontal">
-                <TextBlock Text="Diachronic Evolution Presets:" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" Margin="0,0,8,0" FontWeight="SemiBold"/>
-                <ComboBox Width="240" ItemsSource="{Binding DiachronicPresets}" SelectedValuePath="Id" DisplayMemberPath="Name" SelectedValue="{Binding SelectedDiachronicPresetId}" Margin="0,0,12,0"/>
-                <Button Content="Load (Replace)" Command="{Binding LoadDiachronicPresetReplaceCommand}" Margin="0,0,8,0" Padding="8,4"/>
-                <Button Content="Load (Append)" Command="{Binding LoadDiachronicPresetAppendCommand}" Margin="0,0,24,0" Padding="8,4"/>
-                <Button Content="Simulate Evolution" Command="{Binding SimulateEvolutionCommand}" Background="{DynamicResource TealButtonBackgroundBrush}" Foreground="{DynamicResource PrimaryButtonForegroundBrush}" Padding="10,5" FontWeight="Bold"/>
+                <TextBlock Text="Historical Sound Change Presets:" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" Margin="0,0,8,0" FontWeight="SemiBold"/>
+                <ComboBox Width="240" ItemsSource="{Binding DiachronicPresets}" SelectedValuePath="Id" DisplayMemberPath="Name" SelectedValue="{Binding SelectedDiachronicPresetId}" Margin="0,0,12,0"
+                          ToolTip="Choose a classic historical sound shift chain (e.g. Great Vowel Shift, Romance Lenition, Grimm's Law)." />
+                <Button Content="Load (Replace)" Command="{Binding LoadDiachronicPresetReplaceCommand}" Margin="0,0,8,0" Padding="8,4"
+                        ToolTip="Replace your current sound change rules with this preset." />
+                <Button Content="Load (Append)" Command="{Binding LoadDiachronicPresetAppendCommand}" Margin="0,0,24,0" Padding="8,4"
+                        ToolTip="Append these historical shifts after your existing sound change laws." />
+                <Button Content="Simulate Evolution" Command="{Binding SimulateEvolutionCommand}" Background="{DynamicResource TealButtonBackgroundBrush}" Foreground="{DynamicResource PrimaryButtonForegroundBrush}" Padding="10,5" FontWeight="Bold"
+                        ToolTip="Preview how your vocabulary and affixes evolve under these sound change rules without changing the active project yet." />
             </WrapPanel>
         </Border>
 
@@ -39,7 +43,8 @@
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
 
-                    <DataGrid Grid.Row="0" ItemsSource="{Binding DiachronicRulesCollection}" AutoGenerateColumns="False" CanUserAddRows="False">
+                    <DataGrid Grid.Row="0" ItemsSource="{Binding DiachronicRulesCollection}" AutoGenerateColumns="False" CanUserAddRows="False"
+                              ToolTip="Historical sound shifts executed chronologically from top to bottom.">
                         <DataGrid.Columns>
                             <DataGridCheckBoxColumn Header="En" Binding="{Binding Enabled}"/>
                             <DataGridTextColumn Header="Rule Name" Binding="{Binding Name}" Width="120"/>
@@ -53,26 +58,27 @@
 
                     <!-- Add Rule Bar -->
                     <WrapPanel Grid.Row="1" Orientation="Horizontal" Margin="0,8,0,4">
-                        <TextBox Width="90" Text="{Binding NewDiachronicName, UpdateSourceTrigger=PropertyChanged}" ToolTip="Rule Name" Margin="0,0,4,2"/>
-                        <TextBox Width="45" Text="{Binding NewDiachronicEra, UpdateSourceTrigger=PropertyChanged}" ToolTip="Era" Margin="0,0,4,2"/>
-                        <TextBox Width="45" Text="{Binding NewDiachronicTarget, UpdateSourceTrigger=PropertyChanged}" ToolTip="Target" Margin="0,0,4,2"/>
-                        <TextBox Width="45" Text="{Binding NewDiachronicReplacement, UpdateSourceTrigger=PropertyChanged}" ToolTip="Replacement" Margin="0,0,4,2"/>
-                        <Button Content="Add Rule" Command="{Binding AddDiachronicRuleCommand}" Padding="8,3" Margin="0,0,0,2"/>
+                        <TextBox Width="90" Text="{Binding NewDiachronicName, UpdateSourceTrigger=PropertyChanged}" ToolTip="Descriptive shift name (e.g. Vowel Shift)" Margin="0,0,4,2"/>
+                        <TextBox Width="45" Text="{Binding NewDiachronicEra, UpdateSourceTrigger=PropertyChanged}" Visibility="{Binding IsAdvancedMode, Converter={StaticResource BoolToVis}}" ToolTip="Historical era number (e.g. 100)" Margin="0,0,4,2"/>
+                        <TextBox Width="45" Text="{Binding NewDiachronicTarget, UpdateSourceTrigger=PropertyChanged}" ToolTip="Sound to replace (e.g. k, iː)" Margin="0,0,4,2"/>
+                        <TextBox Width="45" Text="{Binding NewDiachronicReplacement, UpdateSourceTrigger=PropertyChanged}" ToolTip="Resulting sound (e.g. x, aɪ, or ∅ to drop)" Margin="0,0,4,2"/>
+                        <Button Content="Add Rule" Command="{Binding AddDiachronicRuleCommand}" Padding="8,3" Margin="0,0,0,2" ToolTip="Append this sound change law" />
                     </WrapPanel>
 
                     <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,4,0,0">
-                        <Button Content="Move Up" Command="{Binding MoveDiachronicRuleUpCommand}" Margin="0,0,8,0" Padding="6,2"/>
-                        <Button Content="Move Down" Command="{Binding MoveDiachronicRuleDownCommand}" Margin="0,0,8,0" Padding="6,2"/>
-                        <Button Content="Remove" Command="{Binding RemoveDiachronicRuleCommand}" Foreground="{DynamicResource DangerForegroundBrush}" Padding="6,2"/>
+                        <Button Content="Move Up" Command="{Binding MoveDiachronicRuleUpCommand}" Margin="0,0,8,0" Padding="6,2" ToolTip="Apply shift earlier in history" />
+                        <Button Content="Move Down" Command="{Binding MoveDiachronicRuleDownCommand}" Margin="0,0,8,0" Padding="6,2" ToolTip="Apply shift later in history" />
+                        <Button Content="Remove" Command="{Binding RemoveDiachronicRuleCommand}" Foreground="{DynamicResource DangerForegroundBrush}" Padding="6,2" ToolTip="Delete selected shift" />
                     </StackPanel>
                 </Grid>
             </GroupBox>
 
-            <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Center" VerticalAlignment="Stretch" Cursor="SizeWE" />
+            <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Center" VerticalAlignment="Stretch" Cursor="SizeWE"
+                          ToolTip="Drag horizontally to resize Sound Laws and Sandbox/Diff panes" />
 
             <!-- Right: Proto-Form Sandbox Tracer & Diffs -->
             <TabControl Grid.Column="2" Margin="4,0,0,0">
-                <TabItem Header="Proto Sandbox Tracer">
+                <TabItem Header="Proto Sandbox Tracer" ToolTip="Test any ancestor root word through every chronological sound law step-by-step.">
                     <Grid Margin="8">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
@@ -81,12 +87,12 @@
                             <RowDefinition Height="95" MinHeight="60"/>
                         </Grid.RowDefinitions>
                         <StackPanel Grid.Row="0" Margin="0,0,0,6">
-                            <TextBlock Text="Trace Proto-Form Sound Laws Step-by-Step:" Foreground="{DynamicResource TextPrimaryBrush}" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                            <TextBlock Text="Trace Ancestor Root Through Time:" Foreground="{DynamicResource TextPrimaryBrush}" FontWeight="SemiBold" Margin="0,0,0,4"/>
                             <WrapPanel Orientation="Horizontal">
-                                <TextBox Width="220" Text="{Binding ProtoTestUr, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,8,4" ToolTip="Proto-Ur (e.g. *ˈk n iː x t)"/>
-                                <Button Content="Trace Steps" Command="{Binding TraceProtoFormCommand}" Padding="10,3" Margin="0,0,8,4"/>
-                                <Button Content="Sample Knight" Command="{Binding LoadProtoSampleKnightCommand}" Padding="6,3" Margin="0,0,4,4"/>
-                                <Button Content="Mouse" Command="{Binding LoadProtoSampleMouseCommand}" Padding="6,3" Margin="0,0,0,4"/>
+                                <TextBox Width="220" Text="{Binding ProtoTestUr, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,8,4" ToolTip="Space-separated ancestor phones (e.g. *ˈk n iː x t)"/>
+                                <Button Content="Trace Steps" Command="{Binding TraceProtoFormCommand}" Padding="10,3" Margin="0,0,8,4" ToolTip="Compute each historical step from Proto form to Daughter form."/>
+                                <Button Content="Sample Knight" Command="{Binding LoadProtoSampleKnightCommand}" Padding="6,3" Margin="0,0,4,4" ToolTip="Load Middle English ancestor *kniːxt sample."/>
+                                <Button Content="Mouse" Command="{Binding LoadProtoSampleMouseCommand}" Padding="6,3" Margin="0,0,0,4" ToolTip="Load ancestor *muːs sample."/>
                             </WrapPanel>
                         </StackPanel>
                         <TextBox Grid.Row="1" IsReadOnly="True" Text="{Binding ProtoTraceOutput}" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" Background="{DynamicResource ConsoleBackgroundBrush}" Foreground="{DynamicResource ConsoleForegroundTealBrush}" FontFamily="Consolas" Padding="6" Margin="0,0,0,2"/>
@@ -97,7 +103,7 @@
                         </DockPanel>
                     </Grid>
                 </TabItem>
-                <TabItem Header="Cognate &amp; Affix Diffs">
+                <TabItem Header="Cognate &amp; Affix Diffs" ToolTip="See how every dictionary word and affix looks before and after sound changes.">
                     <Grid Margin="8">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="*" MinHeight="90"/>
@@ -123,7 +129,8 @@
                         </DataGrid>
                     </Grid>
                 </TabItem>
-                <TabItem Header="Comparative Tree">
+                <TabItem Header="Comparative Tree" Visibility="{Binding IsAdvancedMode, Converter={StaticResource BoolToVis}}"
+                         ToolTip="Split up to 3 diverging sister languages simultaneously and render a phylogeny SVG tree.">
                     <Grid Margin="8">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
@@ -248,9 +255,9 @@
         <Border Grid.Row="2" Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource BorderBrushPrimary}" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,10,0,0">
             <WrapPanel Orientation="Horizontal">
                 <TextBlock Text="Daughter Language Name:" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                <TextBox Width="180" Text="{Binding DaughterLanguageName, UpdateSourceTrigger=PropertyChanged}" VerticalAlignment="Center" Margin="0,0,16,0"/>
-                <CheckBox Content="Preserve historical pre-shift spellings (Morphophonemic)" IsChecked="{Binding PreserveHistoricalSpelling}" VerticalAlignment="Center" Margin="0,0,24,0"/>
-                <Button Content="Apply Evolution (Fork Project)" Command="{Binding ApplyEvolutionCommand}" Background="{DynamicResource BlueButtonBackgroundBrush}" Foreground="{DynamicResource PrimaryButtonForegroundBrush}" FontWeight="Bold" Padding="12,6"/>
+                <TextBox Width="180" Text="{Binding DaughterLanguageName, UpdateSourceTrigger=PropertyChanged}" VerticalAlignment="Center" Margin="0,0,16,0" ToolTip="Name for the evolved daughter language fork."/>
+                <CheckBox Content="Preserve historical pre-shift spellings (Morphophonemic)" IsChecked="{Binding PreserveHistoricalSpelling}" Visibility="{Binding IsAdvancedMode, Converter={StaticResource BoolToVis}}" VerticalAlignment="Center" Margin="0,0,24,0" ToolTip="Keep ancient written spellings even though spoken pronunciations have shifted (like English 'knight')."/>
+                <Button Content="Apply Evolution (Fork Project)" Command="{Binding ApplyEvolutionCommand}" Background="{DynamicResource BlueButtonBackgroundBrush}" Foreground="{DynamicResource PrimaryButtonForegroundBrush}" FontWeight="Bold" Padding="12,6" ToolTip="Commit these evolved forms into the workspace as a named daughter language."/>
             </WrapPanel>
         </Border>
     </Grid>

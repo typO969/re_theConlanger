@@ -22,19 +22,21 @@
 
         <StackPanel Grid.Row="0" Grid.ColumnSpan="3" Orientation="Horizontal" Margin="0,0,0,10">
             <TextBlock Text="Capitalization:" VerticalAlignment="Center" Margin="0,0,8,0" />
-            <ComboBox ItemsSource="{Binding CapitalizationModes}" SelectedItem="{Binding SelectedCapitalization}" Width="180" />
+            <ComboBox ItemsSource="{Binding CapitalizationModes}" SelectedItem="{Binding SelectedCapitalization}" Width="180"
+                      ToolTip="Controls how sentences and words are capitalized when rendered into writing." />
         </StackPanel>
 
-        <GroupBox Grid.Row="1" Grid.Column="0" Header="Grapheme Mapping Rules (Context-Aware)" Margin="0,0,4,4">
+        <GroupBox Grid.Row="1" Grid.Column="0" Header="Grapheme Mapping Rules (IPA Sound → Written Spelling)" Margin="0,0,4,4">
             <DockPanel>
                 <WrapPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
-                    <TextBox Text="{Binding NewOrthPhone, UpdateSourceTrigger=PropertyChanged}" Width="62" ToolTip="Phone" Margin="0,0,4,0" />
-                    <TextBox Text="{Binding NewOrthGrapheme, UpdateSourceTrigger=PropertyChanged}" Width="68" ToolTip="Grapheme" Margin="0,0,4,0" />
-                    <TextBox Text="{Binding NewOrthPrev, UpdateSourceTrigger=PropertyChanged}" Width="55" ToolTip="Prev Context" Margin="0,0,4,0" />
-                    <TextBox Text="{Binding NewOrthNext, UpdateSourceTrigger=PropertyChanged}" Width="55" ToolTip="Next Context" Margin="0,0,6,0" />
-                    <Button Content="+ Mapping" Command="{Binding AddOrthRuleCommand}" />
+                    <TextBox Text="{Binding NewOrthPhone, UpdateSourceTrigger=PropertyChanged}" Width="62" ToolTip="Spoken IPA phone (e.g., ʃ, tʃ, x, kʰ)" Margin="0,0,4,0" />
+                    <TextBox Text="{Binding NewOrthGrapheme, UpdateSourceTrigger=PropertyChanged}" Width="68" ToolTip="Written letters / digraph (e.g., sh, ch, kh)" Margin="0,0,4,0" />
+                    <TextBox Text="{Binding NewOrthPrev, UpdateSourceTrigger=PropertyChanged}" Width="55" Visibility="{Binding IsAdvancedMode, Converter={StaticResource BoolToVis}}" ToolTip="Optional preceding sound context (# for word start)" Margin="0,0,4,0" />
+                    <TextBox Text="{Binding NewOrthNext, UpdateSourceTrigger=PropertyChanged}" Width="55" Visibility="{Binding IsAdvancedMode, Converter={StaticResource BoolToVis}}" ToolTip="Optional following sound context (# for word end)" Margin="0,0,6,0" />
+                    <Button Content="+ Mapping" Command="{Binding AddOrthRuleCommand}" ToolTip="Add spelling rule to map an IPA sound into written text." />
                 </WrapPanel>
-                <DataGrid ItemsSource="{Binding OrthographyRules}" AutoGenerateColumns="False" CanUserAddRows="False">
+                <DataGrid ItemsSource="{Binding OrthographyRules}" AutoGenerateColumns="False" CanUserAddRows="False"
+                          ToolTip="Spelling rules checked from top to bottom during text rendering.">
                     <DataGrid.Columns>
                         <DataGridCheckBoxColumn Header="On" Binding="{Binding Enabled}" Width="40" />
                         <DataGridTextColumn Header="Phone" Binding="{Binding Phone}" Width="75" />
@@ -44,7 +46,7 @@
                         <DataGridTemplateColumn Width="36">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <Button Content="×" Padding="4,1" Margin="0"
+                                    <Button Content="×" Padding="4,1" Margin="0" ToolTip="Delete spelling mapping"
                                             Command="{Binding DataContext.RemoveOrthRuleCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                             CommandParameter="{Binding}" />
                                 </DataTemplate>
@@ -55,23 +57,25 @@
             </DockPanel>
         </GroupBox>
 
-        <GridSplitter Grid.Row="1" Grid.Column="1" Width="6" HorizontalAlignment="Center" VerticalAlignment="Stretch" Cursor="SizeWE" Margin="0,0,0,4" />
+        <GridSplitter Grid.Row="1" Grid.Column="1" Width="6" HorizontalAlignment="Center" VerticalAlignment="Stretch" Cursor="SizeWE" Margin="0,0,0,4"
+                      ToolTip="Drag horizontally to resize Spelling Rules and Exceptions panels" />
 
         <GroupBox Grid.Row="1" Grid.Column="2" Header="Whole-Word Spelling Exceptions" Margin="4,0,0,4">
             <DockPanel>
                 <WrapPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
-                    <TextBox Text="{Binding NewExInput, UpdateSourceTrigger=PropertyChanged}" Width="110" ToolTip="Match Word" Margin="0,0,4,0" />
-                    <TextBox Text="{Binding NewExOutput, UpdateSourceTrigger=PropertyChanged}" Width="110" ToolTip="Replace With" Margin="0,0,6,0" />
-                    <Button Content="+ Exception" Command="{Binding AddOrthExceptionCommand}" />
+                    <TextBox Text="{Binding NewExInput, UpdateSourceTrigger=PropertyChanged}" Width="110" ToolTip="Exact surface word to override" Margin="0,0,4,0" />
+                    <TextBox Text="{Binding NewExOutput, UpdateSourceTrigger=PropertyChanged}" Width="110" ToolTip="Irregular written spelling replacement" Margin="0,0,6,0" />
+                    <Button Content="+ Exception" Command="{Binding AddOrthExceptionCommand}" ToolTip="Add an irregular spelling exception" />
                 </WrapPanel>
-                <DataGrid ItemsSource="{Binding OrthographyExceptions}" AutoGenerateColumns="False" CanUserAddRows="False">
+                <DataGrid ItemsSource="{Binding OrthographyExceptions}" AutoGenerateColumns="False" CanUserAddRows="False"
+                          ToolTip="Whole-word spelling exceptions override automatic grapheme rules.">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="Match Input" Binding="{Binding Input}" Width="*" />
                         <DataGridTextColumn Header="Replace With" Binding="{Binding Output}" Width="*" />
                         <DataGridTemplateColumn Width="36">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <Button Content="×" Padding="4,1" Margin="0"
+                                    <Button Content="×" Padding="4,1" Margin="0" ToolTip="Delete exception"
                                             Command="{Binding DataContext.RemoveOrthExceptionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                             CommandParameter="{Binding}" />
                                 </DataTemplate>
@@ -82,18 +86,22 @@
             </DockPanel>
         </GroupBox>
 
-        <GridSplitter Grid.Row="2" Grid.ColumnSpan="3" Height="6" HorizontalAlignment="Stretch" VerticalAlignment="Center" Cursor="SizeNS" />
+        <GridSplitter Grid.Row="2" Grid.ColumnSpan="3" Height="6" HorizontalAlignment="Stretch" VerticalAlignment="Center" Cursor="SizeNS"
+                      ToolTip="Drag vertically to resize Live Orthography Preview" />
 
-        <GroupBox Grid.Row="3" Grid.ColumnSpan="3" Header="Live Orthography &amp; Layer 1 Tokenization Preview" Margin="0,4,0,0">
+        <GroupBox Grid.Row="3" Grid.ColumnSpan="3" Header="Live Orthography Preview" Margin="0,4,0,0">
             <StackPanel>
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                     <TextBlock Text="Surface Input:" VerticalAlignment="Center" Margin="0,0,8,0" />
-                    <TextBox Text="{Binding OrthPreviewInput, UpdateSourceTrigger=PropertyChanged}" Width="260" Margin="0,0,8,0" />
-                    <Button Content="Render" Command="{Binding RefreshOrthPreviewCommand}" />
+                    <TextBox Text="{Binding OrthPreviewInput, UpdateSourceTrigger=PropertyChanged}" Width="260" Margin="0,0,8,0"
+                             ToolTip="Space-separated IPA pronunciation to test through your spelling rules." />
+                    <Button Content="Render" Command="{Binding RefreshOrthPreviewCommand}" ToolTip="Apply spelling rules now" />
                     <TextBlock Text="Rendered:" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" Margin="12,0,6,0" />
                     <TextBlock Text="{Binding OrthPreviewOutput}" VerticalAlignment="Center" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
                 </StackPanel>
-                <TextBlock Text="{Binding OrthPreviewTokens}" FontFamily="Consolas" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding OrthPreviewTokens}" FontFamily="Consolas" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"
+                           Visibility="{Binding IsAdvancedMode, Converter={StaticResource BoolToVis}}"
+                           ToolTip="Layer 1 grapheme token breakdown passed into the vector writing system." />
             </StackPanel>
         </GroupBox>
     </Grid>

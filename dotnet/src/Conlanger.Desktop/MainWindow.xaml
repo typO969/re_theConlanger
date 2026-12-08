@@ -17,103 +17,318 @@
         <vm:MainViewModel />
     </Window.DataContext>
 
-    <Grid>
+    <Window.InputBindings>
+        <KeyBinding Key="Z" Modifiers="Control" Command="{Binding UndoCommand}" />
+        <KeyBinding Key="Y" Modifiers="Control" Command="{Binding RedoCommand}" />
+        <KeyBinding Key="F5" Command="{Binding RefreshAllCommand}" />
+    </Window.InputBindings>
+
+    <Window.Resources>
+        <Style x:Key="RecentMenuItemStyle" TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
+            <Setter Property="Header" Value="{Binding FileName}" />
+            <Setter Property="ToolTip" Value="{Binding FilePath}" />
+            <Setter Property="Command" Value="{Binding DataContext.OpenRecentCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
+            <Setter Property="CommandParameter" Value="{Binding}" />
+        </Style>
+        <Style x:Key="BackupMenuItemStyle" TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
+            <Setter Property="Header" Value="{Binding Label}" />
+            <Setter Property="ToolTip" Value="{Binding FilePath}" />
+            <Setter Property="Command" Value="{Binding DataContext.RestoreBackupCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
+            <Setter Property="CommandParameter" Value="{Binding}" />
+        </Style>
+        <Style x:Key="PresetMenuItemStyle" TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
+            <Setter Property="Header" Value="{Binding Name}" />
+            <Setter Property="ToolTip" Value="{Binding Description}" />
+            <Setter Property="Command" Value="{Binding DataContext.LoadPresetByIdCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
+            <Setter Property="CommandParameter" Value="{Binding Id}" />
+        </Style>
+    </Window.Resources>
+
+    <Grid ToolTipService.IsEnabled="{Binding ShowDetailedTooltips}">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" MinHeight="180" />
             <RowDefinition Height="6" />
             <RowDefinition Height="Auto" MinHeight="28" />
         </Grid.RowDefinitions>
 
-        <!-- Top Unified Project & Persistence Toolbar -->
-        <Border Grid.Row="0" Background="{DynamicResource ToolbarBackgroundBrush}" BorderBrush="{DynamicResource BorderBrushPrimary}" BorderThickness="0,0,0,1" Padding="12,8">
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
+        <!-- Row 0: Native Theme-Aware Top Menu Bar -->
+        <Menu Grid.Row="0">
+            <MenuItem Header="_File">
+                <MenuItem Header="New / _Express Wizard..." Click="OnOpenExpressWizardClick" InputGestureText="Ctrl+E" ToolTip="Launch the step-by-step Express Language Wizard or Preset Blender." />
+                <MenuItem Header="New _Blank / Reset Project" Click="OnNewResetClick" InputGestureText="Ctrl+N" ToolTip="Reset the current workspace back to clean starter defaults." />
+                <Separator />
+                <MenuItem Header="_Open Project (.clproj.json)..." Click="OnOpenProjectClick" InputGestureText="Ctrl+O" ToolTip="Open a saved Conlanger language project file from disk." />
+                <MenuItem Header="Open _Recent" ItemsSource="{Binding RecentProjects}" ItemContainerStyle="{StaticResource RecentMenuItemStyle}" ToolTip="Reopen recently saved or opened language projects." />
+                <MenuItem Header="Restore _Backup Snapshot" ItemsSource="{Binding BackupSnapshots}" ItemContainerStyle="{StaticResource BackupMenuItemStyle}" ToolTip="Restore a versioned automatic recovery snapshot." />
+                <Separator />
+                <MenuItem Header="_Save Project" Click="OnSaveProjectClick" InputGestureText="Ctrl+S" ToolTip="Save the active language project to its current file path." />
+                <MenuItem Header="Save Project _As..." Click="OnSaveAsProjectClick" InputGestureText="Ctrl+Shift+S" ToolTip="Save a copy of the active project under a new file name." />
+                <Separator />
+                <MenuItem Header="_Import Lexicon (.csv / .json)..." Click="OnImportLexiconClick" ToolTip="Merge dictionary words from an external CSV or JSON file." />
+                <MenuItem Header="Export _Lexicon CSV..." Click="OnExportLexiconCsvClick" ToolTip="Export your vocabulary table as spreadsheet-ready CSV." />
+                <MenuItem Header="Export Lexicon _JSON..." Click="OnExportLexiconJsonClick" ToolTip="Export your dictionary entries as UTF-8 JSON." />
+                <MenuItem Header="Export Grammar Sketch (_Markdown)..." Click="OnExportSketchMarkdownClick" ToolTip="Export an annotated reference grammar document in Markdown." />
+                <MenuItem Header="Export Grammar Sketch (_HTML Printable)..." Click="OnExportSketchHtmlClick" ToolTip="Export a formatted printable HTML reference sketch." />
+                <Separator />
+                <MenuItem Header="E_xit" Click="OnExitClick" InputGestureText="Alt+F4" ToolTip="Close the Conlanger desktop studio." />
+            </MenuItem>
 
-                <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,0,0,6">
-                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock Text="CONLANGER" FontWeight="Bold" FontSize="15" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" Margin="0,0,14,0" />
-                        <TextBlock Text="Project:" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,6,0" />
-                        <TextBox Text="{Binding ProjectName, UpdateSourceTrigger=PropertyChanged}" Width="165" VerticalContentAlignment="Center" Margin="0,0,8,0" />
-                        <Border Background="{DynamicResource PillBackgroundBrush}" BorderBrush="{DynamicResource BorderBrushPrimary}" BorderThickness="1" CornerRadius="4" Padding="7,2" Margin="0,0,12,0" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding CurrentFileName}" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" />
-                        </Border>
-                        <Button Content="Open .clproj..." Click="OnOpenProjectClick" />
-                        <Button Content="Save" Click="OnSaveProjectClick" />
-                        <Button Content="Save As..." Click="OnSaveAsProjectClick" />
-                        <Button Content="New / Reset" Command="{Binding NewProjectCommand}" />
-                        <ComboBox Width="185" ItemsSource="{Binding Top10Presets}" SelectedValuePath="Id" DisplayMemberPath="Name" SelectedValue="{Binding SelectedTop10PresetId, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,4,0" VerticalAlignment="Center" />
-                        <Button Content="Load Preset" Command="{Binding LoadTop10PresetCommand}" Background="{DynamicResource InfoSoftBackgroundBrush}" Foreground="{DynamicResource InfoSoftForegroundBrush}" BorderBrush="{DynamicResource InfoSoftBorderBrush}" />
-                        <Button Content="Undo" Command="{Binding UndoCommand}" />
-                        <Button Content="Redo" Command="{Binding RedoCommand}" />
-                        <Button Content="Sync &amp; Validate" Command="{Binding RefreshAllCommand}" Background="{DynamicResource PrimaryButtonBackgroundBrush}" Foreground="{DynamicResource PrimaryButtonForegroundBrush}" />
-                    </StackPanel>
+            <MenuItem Header="_Edit">
+                <MenuItem Header="_Undo" Command="{Binding UndoCommand}" InputGestureText="Ctrl+Z" ToolTip="Undo the previous project change." />
+                <MenuItem Header="_Redo" Command="{Binding RedoCommand}" InputGestureText="Ctrl+Y" ToolTip="Redo a previously undone project change." />
+                <Separator />
+                <MenuItem Header="_Preferences..." Click="OnOpenPreferencesClick" InputGestureText="Ctrl+," ToolTip="Configure workspace mode, tooltips, backups, audio, and export options." />
+            </MenuItem>
 
-                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button Content="Reset Layout" Click="OnResetLayoutClick" ToolTip="Restore default panel proportions across all tabs" Margin="0,0,6,0" />
-                        <Button Content="{Binding ThemeToggleLabel}" Command="{Binding ToggleThemeCommand}" Background="{DynamicResource PillBackgroundBrush}" Foreground="{DynamicResource TextPrimaryBrush}" BorderBrush="{DynamicResource BorderBrushPrimary}" Margin="0,0,12,0" />
-                        <TextBlock Text="{Binding AutosaveTime}" VerticalAlignment="Center" Foreground="{DynamicResource SuccessForegroundBrush}" FontSize="11" Margin="0,0,12,0" />
-                        <TextBlock Text="{Binding StatusMessage}" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" />
-                    </StackPanel>
-                </DockPanel>
+            <MenuItem Header="_Project">
+                <MenuItem Header="Express _Wizard &amp; Preset Blender..." Click="OnOpenExpressWizardClick" ToolTip="Create a fresh language from plain-English choices or blend two presets." />
+                <MenuItem Header="Load Showcase _Preset" ItemsSource="{Binding Top10Presets}" ItemContainerStyle="{StaticResource PresetMenuItemStyle}" ToolTip="Load one of the built-in showcase reference languages." />
+                <Separator />
+                <MenuItem Header="_Sync &amp; Validate All" Command="{Binding RefreshAllCommand}" InputGestureText="F5" ToolTip="Recompute all phonology, morphology, syntax, orthography, script, and validation checks." />
+            </MenuItem>
 
-                <!-- Secondary Bar: Lexicon Import/Export, Recent Projects & Versioned Backups -->
-                <WrapPanel Grid.Row="1" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button Content="Import Lexicon (.csv/.json)" Click="OnImportLexiconClick" FontSize="11" Padding="8,3" />
-                    <Button Content="Export Lexicon CSV" Click="OnExportLexiconCsvClick" FontSize="11" Padding="8,3" />
-                    <Button Content="Export Lexicon JSON" Click="OnExportLexiconJsonClick" FontSize="11" Padding="8,3" Margin="0,0,10,0" />
-                    <Button Content="Export Sketch (.md)" Click="OnExportSketchMarkdownClick" FontSize="11" Padding="8,3" Background="{DynamicResource AccentSoftBackgroundBrush}" Foreground="{DynamicResource AccentSoftForegroundBrush}" BorderBrush="{DynamicResource AccentSoftBorderBrush}" />
-                    <Button Content="Export Sketch (.html)" Click="OnExportSketchHtmlClick" FontSize="11" Padding="8,3" Background="{DynamicResource AccentSoftBackgroundBrush}" Foreground="{DynamicResource AccentSoftForegroundBrush}" BorderBrush="{DynamicResource AccentSoftBorderBrush}" Margin="0,0,14,0" />
+            <MenuItem Header="_Mode">
+                <MenuItem Header="_Basic Mode (Guided &amp; Simplified)" IsCheckable="True" IsChecked="{Binding IsBasicMode, Mode=TwoWay}" ToolTip="Hides advanced linguistics sub-panels across tabs while keeping all project rules intact." />
+                <MenuItem Header="_Advanced Mode (Full Studio)" IsCheckable="True" IsChecked="{Binding IsAdvancedMode, Mode=TwoWay}" ToolTip="Shows every advanced phonological, syntactic, typological, and plugin tool." />
+                <Separator />
+                <MenuItem Header="Launch _Express Builder..." Click="OnOpenExpressWizardClick" ToolTip="Open the Express Language Wizard &amp; Preset Blender dialog." />
+            </MenuItem>
 
-                    <TextBlock Text="Recent:" VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,5,0" />
-                    <ComboBox x:Name="RecentProjectsCombo" ItemsSource="{Binding RecentProjects}" DisplayMemberPath="FileName" Width="170" Margin="0,0,4,0" FontSize="11" />
-                    <Button Content="Open Recent" Command="{Binding OpenRecentCommand}" CommandParameter="{Binding SelectedItem, ElementName=RecentProjectsCombo}" FontSize="11" Padding="8,3" Margin="0,0,14,0" />
+            <MenuItem Header="_View">
+                <MenuItem Header="_Dark Mode" IsCheckable="True" IsChecked="{Binding IsDarkTheme, Mode=TwoWay}" ToolTip="Toggle dark slate vs. light daylight studio palette." />
+                <Separator />
+                <MenuItem Header="Show _Quick Icon Toolbar" IsCheckable="True" IsChecked="{Binding ShowQuickToolbar, Mode=TwoWay}" ToolTip="Toggle the compact project name &amp; 4-icon strip below the menu bar." />
+                <MenuItem Header="Show Quick Icon _Labels" IsCheckable="True" IsChecked="{Binding ShowToolbarLabels, Mode=TwoWay}" ToolTip="Display text labels alongside Open, Save, Undo, and Settings icons." />
+                <MenuItem Header="Show _Bottom Stepper Bar" IsCheckable="True" IsChecked="{Binding ShowBottomStepper, Mode=TwoWay}" ToolTip="Show Previous / Next workflow navigation controls above the bottom bar." />
+                <MenuItem Header="Show _Diagnostics Drawer" IsCheckable="True" IsChecked="{Binding ShowDiagnosticsBar, Mode=TwoWay}" ToolTip="Show or hide the bottom linguistic diagnostics bar." />
+                <Separator />
+                <MenuItem Header="Reset Panel _Layouts" Click="OnResetLayoutClick" ToolTip="Restore default GridSplitter panel sizes on every tab." />
+            </MenuItem>
 
-                    <TextBlock Text="Backups:" VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,5,0" />
-                    <ComboBox x:Name="BackupsCombo" ItemsSource="{Binding BackupSnapshots}" DisplayMemberPath="Label" Width="210" Margin="0,0,4,0" FontSize="11" />
-                    <Button Content="Restore Snapshot" Command="{Binding RestoreBackupCommand}" CommandParameter="{Binding SelectedItem, ElementName=BackupsCombo}" FontSize="11" Padding="8,3" />
-                </WrapPanel>
-            </Grid>
+            <MenuItem Header="_Help">
+                <MenuItem Header="_Shortcuts &amp; Quick Guide..." Click="OnOpenShortcutsHelpClick" ToolTip="View keyboard shortcuts and an overview of Basic vs. Advanced modes." />
+                <MenuItem Header="_About Conlanger" Click="OnOpenAboutClick" ToolTip="Show application version and offline engine info." />
+            </MenuItem>
+        </Menu>
+
+        <!-- Row 1: Compact Minimal Icon Strip (Project Name + Open, Save, Undo, Settings + Mode Switch) -->
+        <Border Grid.Row="1"
+                Visibility="{Binding ShowQuickToolbar, Converter={StaticResource BoolToVis}}"
+                Background="{DynamicResource ToolbarBackgroundBrush}"
+                BorderBrush="{DynamicResource BorderBrushPrimary}"
+                BorderThickness="0,0,0,1"
+                Padding="12,5">
+            <DockPanel LastChildFill="False">
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="CONLANGER" FontWeight="Bold" FontSize="13.5" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                    <TextBox Text="{Binding ProjectName, UpdateSourceTrigger=PropertyChanged}"
+                             Width="180"
+                             VerticalContentAlignment="Center"
+                             Margin="0,0,8,0"
+                             ToolTip="Active language project display name" />
+                    <TextBlock Text="{Binding CurrentFileName}"
+                               FontSize="11.5"
+                               Foreground="{DynamicResource TextMutedBrush}"
+                               VerticalAlignment="Center"
+                               Margin="0,0,14,0"
+                               ToolTip="Currently linked .clproj.json file on disk" />
+
+                    <!-- Open Icon -->
+                    <Button Style="{StaticResource ToolbarIconButtonStyle}"
+                            Click="OnOpenProjectClick"
+                            ToolTip="Open a saved language project (.clproj.json) — Ctrl+O">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="M 2 4 L 7 4 L 9 6 L 14 6 L 14 13 L 2 13 Z"
+                                  Stroke="{DynamicResource TextPrimaryBrush}"
+                                  StrokeThickness="1.4"
+                                  Fill="Transparent"
+                                  Width="16" Height="15" Stretch="Uniform" VerticalAlignment="Center" />
+                            <TextBlock Text="Open" Margin="5,0,0,0" VerticalAlignment="Center" FontSize="12"
+                                       Visibility="{Binding ShowToolbarLabels, Converter={StaticResource BoolToVis}}" />
+                        </StackPanel>
+                    </Button>
+
+                    <!-- Save Icon -->
+                    <Button Style="{StaticResource ToolbarIconButtonStyle}"
+                            Click="OnSaveProjectClick"
+                            ToolTip="Save current language project — Ctrl+S">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="M 2 2 L 11 2 L 14 5 L 14 14 L 2 14 Z M 5 2 L 5 6 L 10 6 L 10 2 M 4 9 L 12 9 L 12 14 L 4 14 Z"
+                                  Stroke="{DynamicResource TextPrimaryBrush}"
+                                  StrokeThickness="1.4"
+                                  Fill="Transparent"
+                                  Width="16" Height="15" Stretch="Uniform" VerticalAlignment="Center" />
+                            <TextBlock Text="Save" Margin="5,0,0,0" VerticalAlignment="Center" FontSize="12"
+                                       Visibility="{Binding ShowToolbarLabels, Converter={StaticResource BoolToVis}}" />
+                        </StackPanel>
+                    </Button>
+
+                    <!-- Undo Icon -->
+                    <Button Style="{StaticResource ToolbarIconButtonStyle}"
+                            Command="{Binding UndoCommand}"
+                            ToolTip="Undo last structural change — Ctrl+Z">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="M 6 3 L 2 7 L 6 11 M 2 7 L 10 7 C 12.5 7, 14 8.8, 14 11 C 14 12.5, 13 13.5, 11 13.5"
+                                  Stroke="{DynamicResource TextPrimaryBrush}"
+                                  StrokeThickness="1.5"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                  Fill="Transparent"
+                                  Width="16" Height="15" Stretch="Uniform" VerticalAlignment="Center" />
+                            <TextBlock Text="Undo" Margin="5,0,0,0" VerticalAlignment="Center" FontSize="12"
+                                       Visibility="{Binding ShowToolbarLabels, Converter={StaticResource BoolToVis}}" />
+                        </StackPanel>
+                    </Button>
+
+                    <!-- Settings / Preferences Icon -->
+                    <Button Style="{StaticResource ToolbarIconButtonStyle}"
+                            Click="OnOpenPreferencesClick"
+                            ToolTip="Open Studio Preferences dialog — Ctrl+,">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="M 8 5 A 3 3 0 1 0 8 11 A 3 3 0 1 0 8 5 M 8 1 L 8 3 M 8 13 L 8 15 M 1 8 L 3 8 M 13 8 L 15 8 M 3 3 L 4.5 4.5 M 11.5 11.5 L 13 13 M 13 3 L 11.5 4.5 M 4.5 11.5 L 3 13"
+                                  Stroke="{DynamicResource TextPrimaryBrush}"
+                                  StrokeThickness="1.4"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                  Fill="Transparent"
+                                  Width="16" Height="15" Stretch="Uniform" VerticalAlignment="Center" />
+                            <TextBlock Text="Settings" Margin="5,0,0,0" VerticalAlignment="Center" FontSize="12"
+                                       Visibility="{Binding ShowToolbarLabels, Converter={StaticResource BoolToVis}}" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="{Binding WorkspaceModeLabel}"
+                            Command="{Binding ToggleWorkspaceModeCommand}"
+                            FontSize="11.5"
+                            Padding="10,3"
+                            Margin="0,0,10,0"
+                            Background="{DynamicResource AccentSoftBackgroundBrush}"
+                            Foreground="{DynamicResource AccentSoftForegroundBrush}"
+                            BorderBrush="{DynamicResource AccentSoftBorderBrush}"
+                            ToolTip="Toggle between Basic (plain-English guided panels) and Advanced (full linguistic suite). Switching never deletes rules." />
+                    <TextBlock Text="{Binding AutosaveTime}" VerticalAlignment="Center" Foreground="{DynamicResource SuccessForegroundBrush}" FontSize="11" Margin="0,0,10,0" />
+                    <TextBlock Text="{Binding StatusMessage}" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" />
+                </StackPanel>
+            </DockPanel>
         </Border>
 
-        <!-- Main Workspace Tabs (All 9 Declarative XAML UserControls) -->
-        <TabControl Grid.Row="1" Margin="10,10,10,4" Background="{DynamicResource CardBackgroundBrush}">
-            <TabItem Style="{StaticResource PhonologyTabStyle}" Header="Phonology &amp; Phonotactics">
-                <views:PhonologyTab />
-            </TabItem>
-            <TabItem Style="{StaticResource MorphologyTabStyle}" Header="Morphology &amp; Lexicon">
-                <views:MorphologyTab />
-            </TabItem>
-            <TabItem Style="{StaticResource SyntaxTabStyle}" Header="Syntax">
-                <views:SyntaxTab />
-            </TabItem>
-            <TabItem Style="{StaticResource OrthographyTabStyle}" Header="Orthography">
-                <views:OrthographyTab />
-            </TabItem>
-            <TabItem Style="{StaticResource WritingSystemsTabStyle}" Header="Writing Systems (Vector Shaping)">
-                <views:WritingSystemsTab />
-            </TabItem>
-            <TabItem Style="{StaticResource OutputTabStyle}" Header="Output &amp; Generator">
-                <views:OutputTab />
-            </TabItem>
-            <TabItem Style="{StaticResource InspectorsTabStyle}" Header="Inspectors">
-                <views:InspectorsTab />
-            </TabItem>
-            <TabItem Style="{StaticResource ExtensionsTabStyle}" Header="Extensions &amp; Pipeline">
-                <views:ExtensionsTab />
-            </TabItem>
-            <TabItem Style="{StaticResource EvolutionTabStyle}" Header="Evolution">
-                <views:EvolutionTab />
-            </TabItem>
-        </TabControl>
+        <!-- Row 2: Main Workspace Tabs + Toggleable Bottom Stepper Bar -->
+        <Grid Grid.Row="2">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
 
-        <GridSplitter Grid.Row="2" Height="6" HorizontalAlignment="Stretch" Cursor="SizeNS" Margin="10,0" ToolTip="Drag to resize bottom diagnostics drawer" />
+            <TabControl x:Name="WorkspaceTabs"
+                        Grid.Row="0"
+                        SelectedIndex="{Binding ActiveTabIndex, Mode=TwoWay}"
+                        Margin="10,8,10,4"
+                        Background="{DynamicResource CardBackgroundBrush}">
+                <TabItem Style="{StaticResource PhonologyTabStyle}"
+                         Header="Phonology &amp; Phonotactics"
+                         ToolTip="Define consonants, vowels, syllable patterns, stress, and sound rules.">
+                    <views:PhonologyTab />
+                </TabItem>
+                <TabItem Style="{StaticResource MorphologyTabStyle}"
+                         Header="Morphology &amp; Lexicon"
+                         ToolTip="Build dictionary words, plural/tense endings, and counting numerals.">
+                    <views:MorphologyTab />
+                </TabItem>
+                <TabItem Style="{StaticResource SyntaxTabStyle}"
+                         Header="Syntax"
+                         ToolTip="Choose word order, noun-modifier order, adpositions, and compose sample sentences.">
+                    <views:SyntaxTab />
+                </TabItem>
+                <TabItem Style="{StaticResource OrthographyTabStyle}"
+                         Header="Orthography"
+                         ToolTip="Map IPA sounds to written spelling rules, exceptions, and capitalization.">
+                    <views:OrthographyTab />
+                </TabItem>
+                <TabItem Style="{StaticResource WritingSystemsTabStyle}"
+                         Header="Writing Systems (Vector Shaping)"
+                         ToolTip="Draw custom script glyphs, test directional layout, and compile an installable .ttf font.">
+                    <views:WritingSystemsTab />
+                </TabItem>
+                <TabItem Style="{StaticResource OutputTabStyle}"
+                         Header="Output &amp; Generator"
+                         ToolTip="Generate sample sentences, new root words, discourse passages, and listen via IPA audio.">
+                    <views:OutputTab />
+                </TabItem>
+                <TabItem Style="{StaticResource InspectorsTabStyle}"
+                         Header="Inspectors"
+                         ToolTip="Inspect step-by-step sound derivations, inflection tables, and syntax parse trees.">
+                    <views:InspectorsTab />
+                </TabItem>
+                <TabItem Style="{StaticResource ExtensionsTabStyle}"
+                         Header="Extensions &amp; Pipeline"
+                         ToolTip="Configure modular engine stages and external .NET linguistics plugins.">
+                    <views:ExtensionsTab />
+                </TabItem>
+                <TabItem Style="{StaticResource EvolutionTabStyle}"
+                         Header="Evolution"
+                         ToolTip="Simulate historical sound changes across time or split into branching daughter languages.">
+                    <views:EvolutionTab />
+                </TabItem>
+            </TabControl>
 
-        <!-- Bottom Central Diagnostics Bar -->
-        <Expander Grid.Row="3" Header="{Binding DiagnosticsSummary}" IsExpanded="False" Background="{DynamicResource ToolbarBackgroundBrush}" BorderBrush="{DynamicResource BorderBrushPrimary}" BorderThickness="0,1,0,0" Padding="8,4">
+            <!-- Toggleable Bottom Stepper Bar (Previous / Step N of 9 / Next) -->
+            <Border Grid.Row="1"
+                    Visibility="{Binding ShowBottomStepper, Converter={StaticResource BoolToVis}}"
+                    Background="{DynamicResource ToolbarBackgroundBrush}"
+                    BorderBrush="{DynamicResource BorderBrushPrimary}"
+                    BorderThickness="0,1,0,0"
+                    Padding="12,5">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Button Grid.Column="0"
+                            Content="← Previous Step"
+                            Command="{Binding PreviousTabCommand}"
+                            Padding="12,4"
+                            Margin="0"
+                            ToolTip="Move back to the previous stage of language design" />
+                    <TextBlock Grid.Column="1"
+                               Text="{Binding CurrentTabStepLabel}"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"
+                               FontWeight="SemiBold"
+                               FontSize="12.5"
+                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                    <Button Grid.Column="2"
+                            Content="Next Step →"
+                            Command="{Binding NextTabCommand}"
+                            Background="{DynamicResource PrimaryButtonBackgroundBrush}"
+                            Foreground="{DynamicResource PrimaryButtonForegroundBrush}"
+                            Padding="12,4"
+                            Margin="0"
+                            ToolTip="Advance to the next language design tab" />
+                </Grid>
+            </Border>
+        </Grid>
+
+        <GridSplitter Grid.Row="3"
+                      Height="6"
+                      HorizontalAlignment="Stretch"
+                      Cursor="SizeNS"
+                      Margin="10,0"
+                      Visibility="{Binding ShowDiagnosticsBar, Converter={StaticResource BoolToVis}}"
+                      ToolTip="Drag vertically to resize bottom diagnostics drawer" />
+
+        <!-- Row 4: Bottom Central Diagnostics Bar -->
+        <Expander Grid.Row="4"
+                  Header="{Binding DiagnosticsSummary}"
+                  IsExpanded="False"
+                  Visibility="{Binding ShowDiagnosticsBar, Converter={StaticResource BoolToVis}}"
+                  Background="{DynamicResource ToolbarBackgroundBrush}"
+                  BorderBrush="{DynamicResource BorderBrushPrimary}"
+                  BorderThickness="0,1,0,0"
+                  Padding="8,4"
+                  ToolTip="Click to expand live linguistic errors and warnings for the active project">
             <DataGrid ItemsSource="{Binding Diagnostics}" AutoGenerateColumns="False" IsReadOnly="True" MinHeight="120" MaxHeight="260">
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="Severity" Binding="{Binding Severity}" Width="90" />
@@ -124,3 +339,4 @@
         </Expander>
     </Grid>
 </Window>
+

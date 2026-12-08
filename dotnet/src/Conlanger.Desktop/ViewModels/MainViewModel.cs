@@ -135,6 +135,21 @@ public sealed class MainViewModel : ViewModelBase
     private bool _isSyncingCollections;
     private LanguageProject _project;
     private CancellationTokenSource? _autosaveCts;
+    private AppPreferences _preferences;
+    private int _activeTabIndex;
+
+    private static readonly string[] StepperTabTitles =
+    [
+        "Phonology & Phonotactics",
+        "Morphology & Lexicon",
+        "Syntax",
+        "Orthography",
+        "Writing Systems",
+        "Output & Generator",
+        "Inspectors",
+        "Extensions & Pipeline",
+        "Evolution"
+    ];
 
     private string _currentFileName = "(unsaved)";
     private string _currentFilePath = "";
@@ -339,6 +354,10 @@ public sealed class MainViewModel : ViewModelBase
     public MainViewModel()
     {
         _isDesignMode = DesignerProperties.GetIsInDesignMode(new DependencyObject());
+        _preferences = _isDesignMode ? new AppPreferences() : ThemeService.GetPreferencesSnapshot();
+        IpaAudioPlayer.EnableDeEsser = _preferences.EnableAudioDeEsser;
+        _selectedIntonationContour = ParseIntonationStyle(_preferences.DefaultIntonationStyle);
+
         _pipelineRegistry = PipelineRegistry.CreateDefaultWithPlugins();
         _engine = new LangEngine(_pipelineRegistry);
         _project = ProjectFactory.CreateStarterProject();
@@ -347,12 +366,22 @@ public sealed class MainViewModel : ViewModelBase
         NewProjectCommand = new AsyncRelayCommand(ResetProjectAsync);
         LoadEnglishPresetCommand = new RelayCommand(LoadEnglishPreset);
         LoadTop10PresetCommand = new RelayCommand(LoadTop10Preset);
+        LoadPresetByIdCommand = new RelayCommand(p => { if (p is string id) LoadTop10PresetById(id); });
         UndoCommand = new RelayCommand(Undo, () => _history.CanUndo);
         RedoCommand = new RelayCommand(Redo, () => _history.CanRedo);
-        RefreshAllCommand = new RelayCommand(RefreshDerivedViews);
+        RefreshAllCommand = new RelayCommand(() => RefreshDerivedViews(forceValidation: true));
         ToggleThemeCommand = new RelayCommand(ToggleTheme);
         OpenRecentCommand = new AsyncRelayCommand(p => OpenRecentAsync(p as RecentProjectRecord));
         RestoreBackupCommand = new AsyncRelayCommand(p => RestoreBackupAsync(p as BackupSnapshotRecord));
+        PreviousTabCommand = new RelayCommand(() => ActiveTabIndex--, () => CanGoPrevTab);
+        NextTabCommand = new RelayCommand(() => ActiveTabIndex++, () => CanGoNextTab);
+        SetBasicModeCommand = new RelayCommand(() => IsBasicMode = true);
+        SetAdvancedModeCommand = new RelayCommand(() => IsBasicMode = false);
+        ToggleWorkspaceModeCommand = new RelayCommand(() => IsBasicMode = !IsBasicMode);
+        ToggleToolbarCommand = new RelayCommand(() => ShowQuickToolbar = !ShowQuickToolbar);
+        ToggleToolbarLabelsCommand = new RelayCommand(() => ShowToolbarLabels = !ShowToolbarLabels);
+        ToggleBottomStepperCommand = new RelayCommand(() => ShowBottomStepper = !ShowBottomStepper);
+        ToggleDiagnosticsBarCommand = new RelayCommand(() => ShowDiagnosticsBar = !ShowDiagnosticsBar);
 
         AddConsonantCommand = new RelayCommand(() => AddPhoneme("C"), () => !string.IsNullOrWhiteSpace(NewPhonemeSymbol));
         AddVowelCommand = new RelayCommand(() => AddPhoneme("V"), () => !string.IsNullOrWhiteSpace(NewPhonemeSymbol));
@@ -669,7 +698,145 @@ public sealed class MainViewModel : ViewModelBase
         }
     }
     public string ThemeToggleLabel => IsDarkTheme ? "Light Mode" : "Dark Mode";
-    public string DiagnosticsSummary => $"Diagnostics: {_errorCount} Error(s), {_warningCount} Warning(s)  |  Unified Schema v{_project.SchemaVersion}";
+    public string DiagnosticsSummary =>
+        $"Diagnostics: {_errorCount} Error(s), {_warningCount} Warning(s)  |  Unified Schema v{_project.SchemaVersion}" +
+        (_preferences.RunLiveValidation ? "" : " (Live validation paused)");
+
+    public AppPreferences Preferences => _preferences.Clone();
+
+    public bool IsBasicMode
+    {
+        get => string.Equals(_preferences.WorkspaceMode, "Basic", StringComparison.OrdinalIgnoreCase);
+        set
+        {
+            var next = value ? "Basic" : "Advanced";
+            if (string.Equals(_preferences.WorkspaceMode, next, StringComparison.OrdinalIgnoreCase)) return;
+            _preferences.WorkspaceMode = next;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(IsAdvancedMode));
+            OnPropertyChanged(nameof(WorkspaceModeLabel));
+            _ = PersistPreferencesSafeAsync();
+            StatusMessage = value
+                ? "Basic Mode enabled (technical panels hidden, all project rules preserved)"
+                : "Advanced Mode enabled (all linguistics panels visible)";
+        }
+    }
+
+    public bool IsAdvancedMode
+    {
+        get => !IsBasicMode;
+        set => IsBasicMode = !value;
+    }
+
+    public string WorkspaceModeLabel => IsBasicMode ? "Mode: Basic" : "Mode: Advanced";
+
+    public bool ShowQuickToolbar
+    {
+        get => _preferences.ShowQuickToolbar;
+        set
+        {
+            if (_preferences.ShowQuickToolbar == value) return;
+            _preferences.ShowQuickToolbar = value;
+            OnPropertyChanged();
+            _ = PersistPreferencesSafeAsync();
+        }
+    }
+
+    public bool ShowToolbarLabels
+    {
+        get => _preferences.ShowToolbarLabels;
+        set
+        {
+            if (_preferences.ShowToolbarLabels == value) return;
+            _preferences.ShowToolbarLabels = value;
+            OnPropertyChanged();
+            _ = PersistPreferencesSafeAsync();
+        }
+    }
+
+    public bool ShowBottomStepper
+    {
+        get => _preferences.ShowBottomStepper;
+        set
+        {
+            if (_preferences.ShowBottomStepper == value) return;
+            _preferences.ShowBottomStepper = value;
+            OnPropertyChanged();
+            _ = PersistPreferencesSafeAsync();
+        }
+    }
+
+    public bool ShowDiagnosticsBar
+    {
+        get => _preferences.ShowDiagnosticsBar;
+        set
+        {
+            if (_preferences.ShowDiagnosticsBar == value) return;
+            _preferences.ShowDiagnosticsBar = value;
+            OnPropertyChanged();
+            _ = PersistPreferencesSafeAsync();
+        }
+    }
+
+    public bool ShowDetailedTooltips => _preferences.ShowDetailedTooltips;
+
+    public int ActiveTabIndex
+    {
+        get => _activeTabIndex;
+        set
+        {
+            int clamped = Math.Clamp(value, 0, StepperTabTitles.Length - 1);
+            if (SetField(ref _activeTabIndex, clamped))
+            {
+                OnPropertyChanged(nameof(CanGoPrevTab));
+                OnPropertyChanged(nameof(CanGoNextTab));
+                OnPropertyChanged(nameof(CurrentTabStepLabel));
+                PreviousTabCommand.RaiseCanExecuteChanged();
+                NextTabCommand.RaiseCanExecuteChanged();
+            }
+        }
+    }
+
+    public bool CanGoPrevTab => _activeTabIndex > 0;
+    public bool CanGoNextTab => _activeTabIndex < StepperTabTitles.Length - 1;
+    public string CurrentTabStepLabel => $"Step {_activeTabIndex + 1} of {StepperTabTitles.Length} · {StepperTabTitles[_activeTabIndex]}";
+
+    public void ApplyPreferences(AppPreferences updated, bool persist = true)
+    {
+        _preferences = updated.Clone();
+        IpaAudioPlayer.EnableDeEsser = _preferences.EnableAudioDeEsser;
+        SelectedIntonationContour = ParseIntonationStyle(_preferences.DefaultIntonationStyle);
+
+        OnPropertyChanged(nameof(Preferences));
+        OnPropertyChanged(nameof(IsBasicMode));
+        OnPropertyChanged(nameof(IsAdvancedMode));
+        OnPropertyChanged(nameof(WorkspaceModeLabel));
+        OnPropertyChanged(nameof(ShowQuickToolbar));
+        OnPropertyChanged(nameof(ShowToolbarLabels));
+        OnPropertyChanged(nameof(ShowBottomStepper));
+        OnPropertyChanged(nameof(ShowDiagnosticsBar));
+        OnPropertyChanged(nameof(ShowDetailedTooltips));
+        OnPropertyChanged(nameof(DiagnosticsSummary));
+
+        if (_preferences.RunLiveValidation)
+            RefreshDiagnostics();
+
+        if (persist)
+            _ = PersistPreferencesSafeAsync();
+
+        StatusMessage = "Preferences saved";
+    }
+
+    private static IpaAudioPlayer.IntonationContour ParseIntonationStyle(string? style) => style switch
+    {
+        "Declarative" => IpaAudioPlayer.IntonationContour.Declarative,
+        "Question" => IpaAudioPlayer.IntonationContour.Question,
+        "Imperative" => IpaAudioPlayer.IntonationContour.Imperative,
+        _ => IpaAudioPlayer.IntonationContour.Auto
+    };
+
+    private Task PersistPreferencesSafeAsync()
+        => _isDesignMode ? Task.CompletedTask : ThemeService.SavePreferencesAsync(_preferences);
 
     private void ToggleTheme() => IsDarkTheme = !IsDarkTheme;
 
@@ -1323,12 +1490,22 @@ public sealed class MainViewModel : ViewModelBase
     // Commands
     public AsyncRelayCommand NewProjectCommand { get; }
     public RelayCommand LoadEnglishPresetCommand { get; }
+    public RelayCommand LoadPresetByIdCommand { get; }
     public RelayCommand UndoCommand { get; }
     public RelayCommand RedoCommand { get; }
     public RelayCommand RefreshAllCommand { get; }
     public RelayCommand ToggleThemeCommand { get; }
     public AsyncRelayCommand OpenRecentCommand { get; }
     public AsyncRelayCommand RestoreBackupCommand { get; }
+    public RelayCommand PreviousTabCommand { get; }
+    public RelayCommand NextTabCommand { get; }
+    public RelayCommand SetBasicModeCommand { get; }
+    public RelayCommand SetAdvancedModeCommand { get; }
+    public RelayCommand ToggleWorkspaceModeCommand { get; }
+    public RelayCommand ToggleToolbarCommand { get; }
+    public RelayCommand ToggleToolbarLabelsCommand { get; }
+    public RelayCommand ToggleBottomStepperCommand { get; }
+    public RelayCommand ToggleDiagnosticsBarCommand { get; }
     public RelayCommand AddConsonantCommand { get; }
     public RelayCommand AddVowelCommand { get; }
     public RelayCommand RemovePhonemeCommand { get; }
@@ -1558,7 +1735,9 @@ public sealed class MainViewModel : ViewModelBase
         RaiseSelectedGlyphPropertiesChanged();
     }
 
-    public void RefreshDerivedViews()
+    public void RefreshDerivedViews() => RefreshDerivedViews(forceValidation: false);
+
+    public void RefreshDerivedViews(bool forceValidation)
     {
         try { RunDerivationPreview(); } catch { }
         try { RefreshMorphPreview(); } catch { }
@@ -1567,7 +1746,10 @@ public sealed class MainViewModel : ViewModelBase
         try { RefreshOrthPreview(); } catch { }
         try { RefreshWritingCanvas(); } catch { }
         try { RefreshInspectors(); } catch { }
-        try { RefreshDiagnostics(); } catch { }
+        if (forceValidation || _preferences.RunLiveValidation)
+        {
+            try { RefreshDiagnostics(); } catch { }
+        }
         try { SimulateComparativeTree(); } catch { }
         try
         {
@@ -2510,15 +2692,21 @@ public sealed class MainViewModel : ViewModelBase
     public async Task SaveBackupAndRecordRecentAsync(string filePath, string reason)
     {
         var recents = await ProjectPersistence.RecordRecentProjectAsync(filePath, _project);
-        var backups = await ProjectPersistence.SaveVersionedBackupAsync(_project, reason);
         ReplaceCollection(RecentProjects, recents);
-        ReplaceCollection(BackupSnapshots, backups);
+        if (_preferences.AutoBackupOnSaveAndReset)
+        {
+            var backups = await ProjectPersistence.SaveVersionedBackupAsync(_project, reason);
+            ReplaceCollection(BackupSnapshots, backups);
+        }
     }
 
     private async Task ResetProjectAsync()
     {
-        var backups = await ProjectPersistence.SaveVersionedBackupAsync(_project, "before-reset");
-        ReplaceCollection(BackupSnapshots, backups);
+        if (_preferences.AutoBackupOnSaveAndReset)
+        {
+            var backups = await ProjectPersistence.SaveVersionedBackupAsync(_project, "before-reset");
+            ReplaceCollection(BackupSnapshots, backups);
+        }
         _shapingInput = WritingSystemEngine.GetSampleInput(null);
         OnPropertyChanged(nameof(ShapingInput));
         LoadProject(ProjectFactory.CreateStarterProject(), "(unsaved)", "");
@@ -2598,7 +2786,7 @@ public sealed class MainViewModel : ViewModelBase
 
     private void ScheduleAutosave()
     {
-        if (_isDesignMode) return;
+        if (_isDesignMode || !_preferences.EnableAutosave) return;
         _autosaveCts?.Cancel();
         _autosaveCts?.Dispose();
         _autosaveCts = new CancellationTokenSource();
@@ -2770,6 +2958,12 @@ public sealed class MainViewModel : ViewModelBase
         {
             DiscourseParagraphText = $"Discourse generation error: {ex.Message}";
         }
+    }
+
+    public void LoadTop10PresetById(string id)
+    {
+        SelectedTop10PresetId = string.IsNullOrWhiteSpace(id) ? "english" : id;
+        LoadTop10Preset();
     }
 
     private void LoadTop10Preset()

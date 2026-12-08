@@ -1,0 +1,92 @@
+<Window x:Class="Conlanger.Desktop.Views.PreferencesWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Preferences"
+        Width="660"
+        Height="520"
+        MinWidth="540"
+        MinHeight="440"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        Background="{DynamicResource AppBackgroundBrush}"
+        Foreground="{DynamicResource TextPrimaryBrush}">
+    <Grid Margin="14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="0,0,0,10">
+            <TextBlock Text="Studio Preferences" FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+            <TextBlock Text="Configure optional interface modes, persistence, audio synthesis, and export defaults." FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0" />
+        </StackPanel>
+
+        <TabControl Grid.Row="1" Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource BorderBrushPrimary}">
+            <TabItem Header="Workspace &amp; Interface">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="14">
+                    <StackPanel>
+                        <TextBlock Text="Default Editing Mode" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,4" />
+                        <ComboBox x:Name="WorkspaceModeCombo" Width="260" HorizontalAlignment="Left" Margin="0,0,0,12" ToolTip="Basic hides technical linguistics panels without removing project data; Advanced exposes all controls.">
+                            <ComboBoxItem Content="Advanced (All Linguistics Controls)" Tag="Advanced" />
+                            <ComboBoxItem Content="Basic (Guided &amp; Plain-English)" Tag="Basic" />
+                        </ComboBox>
+
+                        <CheckBox x:Name="DarkThemeCheck" Content="Use Dark Mode theme" Margin="0,0,0,8" ToolTip="Switch between dark slate and crisp light studio surfaces." />
+                        <CheckBox x:Name="ShowQuickToolbarCheck" Content="Show compact quick icon strip below menu bar" Margin="0,0,0,8" ToolTip="Shows project name, file status, and Open / Save / Undo / Settings buttons." />
+                        <CheckBox x:Name="ShowToolbarLabelsCheck" Content="Show text labels next to quick icon strip buttons" Margin="20,0,0,8" ToolTip="Displays text labels beside Open, Save, Undo, and Settings icons." />
+                        <CheckBox x:Name="ShowBottomStepperCheck" Content="Show Previous / Next workflow stepper bar at bottom" Margin="0,0,0,8" ToolTip="Renders a guided Step 1..9 navigation bar above Diagnostics." />
+                        <CheckBox x:Name="ShowDiagnosticsBarCheck" Content="Show bottom Diagnostics status drawer" Margin="0,0,0,8" ToolTip="Displays live project warnings and validation counts along the bottom edge." />
+                        <CheckBox x:Name="PersistLayoutsCheck" Content="Remember window size and draggable splitter proportions" Margin="0,0,0,8" ToolTip="Saves window geometry and panel GridSplitter widths across restarts." />
+                        <CheckBox x:Name="ShowTooltipsCheck" Content="Show detailed explanatory tooltips across controls" Margin="0,0,0,12" ToolTip="Toggles helpful hover explanations across every workspace tab." />
+
+                        <Button Content="Reset Saved Panel Layouts Now" Click="OnResetLayoutsNowClick" HorizontalAlignment="Left" Padding="12,5" ToolTip="Immediately restores default GridSplitter panel sizes on all tabs." />
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem Header="Files &amp; Safety">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="14">
+                    <StackPanel>
+                        <CheckBox x:Name="EnableAutosaveCheck" Content="Enable automatic background project autosave" Margin="0,0,0,10" ToolTip="Automatically saves working state to local recovery storage after edits." />
+                        <CheckBox x:Name="AutoBackupCheck" Content="Create timestamped snapshot backups on Save and Reset" Margin="0,0,0,10" ToolTip="Stores versioned recovery snapshots under LocalAppData before overwriting or resetting." />
+                        <CheckBox x:Name="ConfirmResetsCheck" Content="Confirm before resetting project or resetting panel layouts" Margin="0,0,0,10" ToolTip="Prompts before discarding unsaved workspace changes or resetting panels." />
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem Header="Audio &amp; Speech">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="14">
+                    <StackPanel>
+                        <CheckBox x:Name="EnableDeEsserCheck" Content="Enable soft sibilant de-esser during IPA playback" Margin="0,0,0,12" ToolTip="Reduces sharp high-frequency peaks on /s/, /ʃ/, and fricative sequences in offline formant audio." />
+
+                        <TextBlock Text="Default Sentence Intonation Contour" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,4" />
+                        <ComboBox x:Name="IntonationCombo" Width="220" HorizontalAlignment="Left" ToolTip="Default pitch contour applied when pronouncing phrases in Syntax and Output.">
+                            <ComboBoxItem Content="Auto (Infer from punctuation)" Tag="Auto" />
+                            <ComboBoxItem Content="Declarative (Falling)" Tag="Declarative" />
+                            <ComboBoxItem Content="Question (Rising)" Tag="Question" />
+                            <ComboBoxItem Content="Imperative (Command peak)" Tag="Imperative" />
+                        </ComboBox>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem Header="Validation &amp; Export">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="14">
+                    <StackPanel>
+                        <CheckBox x:Name="RunLiveValidationCheck" Content="Run live linguistic validation diagnostics after edits" Margin="0,0,0,10" ToolTip="Automatically checks phonotactics, lexicon references, and orthography coverage on every change." />
+                        <CheckBox x:Name="EmbedFontsInSketchCheck" Content="Embed custom script metrics &amp; glyph previews in printable HTML sketches" Margin="0,0,0,10" ToolTip="Includes vector glyph preview metadata when exporting printable HTML grammar sketches." />
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
+
+        <DockPanel Grid.Row="2" LastChildFill="False" Margin="0,12,0,0">
+            <Button DockPanel.Dock="Left" Content="Restore Defaults" Click="OnRestoreDefaultsClick" Padding="12,5" ToolTip="Reset all preferences in this dialog to recommended factory defaults." />
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button Content="Cancel" IsCancel="True" Click="OnCancelClick" Padding="14,5" Margin="0,0,8,0" />
+                <Button Content="Save Preferences" IsDefault="True" Click="OnSaveClick" Background="{DynamicResource PrimaryButtonBackgroundBrush}" Foreground="{DynamicResource PrimaryButtonForegroundBrush}" Padding="16,5" Margin="0" />
+            </StackPanel>
+        </DockPanel>
+    </Grid>
+</Window>

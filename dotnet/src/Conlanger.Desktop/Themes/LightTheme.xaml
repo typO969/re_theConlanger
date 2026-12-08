@@ -18,6 +18,14 @@
     <SolidColorBrush x:Key="InputBackgroundBrush" Color="#FFFFFF" />
     <SolidColorBrush x:Key="PillBackgroundBrush" Color="#F1F5F9" />
 
+    <!-- Menus & ToolTips -->
+    <SolidColorBrush x:Key="MenuBarBackgroundBrush" Color="#F8FAFC" />
+    <SolidColorBrush x:Key="MenuPopupBackgroundBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="MenuItemHoverBackgroundBrush" Color="#E2E8F0" />
+    <SolidColorBrush x:Key="MenuItemHighlightBorderBrush" Color="#CBD5E1" />
+    <SolidColorBrush x:Key="ToolTipBackgroundBrush" Color="#0F172A" />
+    <SolidColorBrush x:Key="ToolTipForegroundBrush" Color="#F8FAFC" />
+
     <!-- Tabs & Interactive Controls -->
     <SolidColorBrush x:Key="TabStripBackgroundBrush" Color="#E2E8F0" />
     <SolidColorBrush x:Key="TabItemBackgroundBrush" Color="#E2E8F0" />

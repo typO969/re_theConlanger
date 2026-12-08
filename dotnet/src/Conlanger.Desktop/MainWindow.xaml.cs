@@ -1,8 +1,10 @@
 using System.IO;
 using System.Windows;
+using System.Windows.Input;
 using Conlanger.Core;
 using Conlanger.Desktop.Services;
 using Conlanger.Desktop.ViewModels;
+using Conlanger.Desktop.Views;
 using Microsoft.Win32;
 
 namespace Conlanger.Desktop;
@@ -15,6 +17,43 @@ public partial class MainWindow : Window
         LayoutPersistenceService.Attach(this);
         SourceInitialized += (_, _) =>
             ThemeService.ApplyWindowTitleBarTheme(ThemeService.CurrentTheme, this);
+        PreviewKeyDown += OnMainWindowPreviewKeyDown;
+    }
+
+    private void OnMainWindowPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if ((Keyboard.Modifiers & ModifierKeys.Control) == 0) return;
+
+        if (e.Key == Key.O)
+        {
+            e.Handled = true;
+            OnOpenProjectClick(this, new RoutedEventArgs());
+        }
+        else if (e.Key == Key.S && (Keyboard.Modifiers & ModifierKeys.Shift) != 0)
+        {
+            e.Handled = true;
+            OnSaveAsProjectClick(this, new RoutedEventArgs());
+        }
+        else if (e.Key == Key.S)
+        {
+            e.Handled = true;
+            OnSaveProjectClick(this, new RoutedEventArgs());
+        }
+        else if (e.Key == Key.OemComma)
+        {
+            e.Handled = true;
+            OnOpenPreferencesClick(this, new RoutedEventArgs());
+        }
+        else if (e.Key == Key.E)
+        {
+            e.Handled = true;
+            OnOpenExpressWizardClick(this, new RoutedEventArgs());
+        }
+        else if (e.Key == Key.N)
+        {
+            e.Handled = true;
+            OnNewResetClick(this, new RoutedEventArgs());
+        }
     }
 
     private async void OnOpenProjectClick(object sender, RoutedEventArgs e)
@@ -83,6 +122,23 @@ public partial class MainWindow : Window
         {
             vm.StatusMessage = "Failed to save project file";
         }
+    }
+
+    private void OnNewResetClick(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainViewModel vm) return;
+        if (vm.Preferences.ConfirmDestructiveResets)
+        {
+            var res = MessageBox.Show(
+                this,
+                "Reset the current project back to starter defaults? (A recovery snapshot will be created if enabled in Preferences.)",
+                "Confirm New / Reset Project",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Question);
+            if (res != MessageBoxResult.Yes) return;
+        }
+        if (vm.NewProjectCommand.CanExecute(null))
+            vm.NewProjectCommand.Execute(null);
     }
 
     private async void OnImportLexiconClick(object sender, RoutedEventArgs e)
@@ -199,7 +255,7 @@ public partial class MainWindow : Window
 
         try
         {
-            var html = SketchExporter.ExportPrintableHtml(vm.Project);
+            var html = SketchExporter.ExportPrintableHtml(vm.Project, embedFonts: vm.Preferences.PreferEmbeddedFontsInSketch);
             await File.WriteAllTextAsync(dlg.FileName, html);
             vm.StatusMessage = $"Exported HTML grammar sketch to {Path.GetFileName(dlg.FileName)}";
         }
@@ -211,8 +267,65 @@ public partial class MainWindow : Window
 
     private async void OnResetLayoutClick(object sender, RoutedEventArgs e)
     {
+        if (DataContext is MainViewModel vm && vm.Preferences.ConfirmDestructiveResets)
+        {
+            var res = MessageBox.Show(
+                this,
+                "Restore default GridSplitter panel proportions across every tab?",
+                "Confirm Reset Layouts",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Question);
+            if (res != MessageBoxResult.Yes) return;
+        }
         await LayoutPersistenceService.ResetAllLayoutsAsync(this);
-        if (DataContext is MainViewModel vm)
-            vm.StatusMessage = "Panel proportions reset to defaults";
+        if (DataContext is MainViewModel vm2)
+            vm2.StatusMessage = "Panel proportions reset to defaults";
     }
+
+    private void OnOpenPreferencesClick(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainViewModel vm) return;
+        var dlg = new PreferencesWindow(vm, this) { Owner = this };
+        dlg.ShowDialog();
+    }
+
+    private void OnOpenExpressWizardClick(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainViewModel vm) return;
+        var dlg = new ExpressWizardWindow(vm) { Owner = this };
+        dlg.ShowDialog();
+    }
+
+    private void OnOpenShortcutsHelpClick(object sender, RoutedEventArgs e)
+    {
+        MessageBox.Show(
+            this,
+            "Keyboard Shortcuts:\n" +
+            "  Ctrl+E   Express Language Wizard & Preset Blender\n" +
+            "  Ctrl+O   Open .clproj.json Project\n" +
+            "  Ctrl+S   Save Project  (Ctrl+Shift+S: Save As)\n" +
+            "  Ctrl+Z   Undo  /  Ctrl+Y: Redo\n" +
+            "  Ctrl+,   Studio Preferences\n" +
+            "  F5       Sync & Validate All\n\n" +
+            "Workspace Modes:\n" +
+            "  • Basic Mode simplifies the interface by hiding advanced linguistics panels across all 9 tabs without modifying any project rules.\n" +
+            "  • Advanced Mode exposes all phonotactic regexes, morphophonemic derivation, phrase-structure rules, .ttf compiling, and comparative evolution.",
+            "Conlanger Shortcuts & Guide",
+            MessageBoxButton.OK,
+            MessageBoxImage.Information);
+    }
+
+    private void OnOpenAboutClick(object sender, RoutedEventArgs e)
+    {
+        MessageBox.Show(
+            this,
+            "Conlanger (.NET 10 LTS Desktop Studio)\n" +
+            "Schema v2 Constructed Language Workbench featuring offline IPA synthesis, vector glyph shaping, TrueType font compilation, and historical sound-change simulation.",
+            "About Conlanger",
+            MessageBoxButton.OK,
+            MessageBoxImage.Information);
+    }
+
+    private void OnExitClick(object sender, RoutedEventArgs e) => Close();
 }
+

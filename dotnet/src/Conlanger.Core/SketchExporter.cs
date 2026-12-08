@@ -185,7 +185,7 @@ public static class SketchExporter
         return sb.ToString();
     }
 
-    public static string ExportPrintableHtml(LanguageProject project, PipelineRegistry? registry = null)
+    public static string ExportPrintableHtml(LanguageProject project, PipelineRegistry? registry = null, bool embedFonts = true)
     {
         var reg = registry ?? PipelineRegistry.CreateDefaultWithPlugins();
         var engine = new LangEngine(reg);
@@ -198,8 +198,8 @@ public static class SketchExporter
         var tokens = WritingSystemEngine.TokenizeRawInput(sampleSentence.Written, project.WritingSystem.Glyphs.Keys);
         var shaped = WritingSystemEngine.RunShapingGraph(tokens, project.WritingSystem);
         var svg = WritingSystemEngine.ExportShapedSvg(shaped, project.WritingSystem);
-        var compiledFont = FontCompiler.CompileToTrueType(project.WritingSystem, project.Name);
-        string fontBase64 = Convert.ToBase64String(compiledFont.Bytes);
+        var compiledFont = embedFonts ? FontCompiler.CompileToTrueType(project.WritingSystem, project.Name) : null;
+        string fontBase64 = compiledFont is not null ? Convert.ToBase64String(compiledFont.Bytes) : "";
         string scriptDir = project.WritingSystem.FlowDirection == FlowDirection.RTL ? "rtl" : "ltr";
 
         var sb = new StringBuilder();
@@ -300,10 +300,13 @@ public static class SketchExporter
         sb.AppendLine("<h2>5. Writing System &amp; Interlinear Examples</h2>");
         sb.AppendLine($"<p><strong>Sample Output:</strong> {EscHtml(sampleSentence.Written)}</p>");
         sb.AppendLine($"<div class=\"svgbox\">{svg}</div>");
-        sb.AppendLine("<div class=\"specimen\">");
-        sb.AppendLine($"  <div style=\"font-size:12px;color:#475569;margin-bottom:4px\"><strong>Embedded OpenType Font Specimen</strong> ({compiledFont.GlyphCount} glyphs • {compiledFont.LigatureCount} ligatures • {compiledFont.ContextualVariantCount} init/medi/fina • {compiledFont.KerningPairCount} kern pairs):</div>");
-        sb.AppendLine($"  <div class=\"script-font\" dir=\"{scriptDir}\" style=\"font-size:24px\">{EscHtml(sampleSentence.Written)}</div>");
-        sb.AppendLine("</div>");
+        if (compiledFont is not null)
+        {
+            sb.AppendLine("<div class=\"specimen\">");
+            sb.AppendLine($"  <div style=\"font-size:12px;color:#475569;margin-bottom:4px\"><strong>Embedded OpenType Font Specimen</strong> ({compiledFont.GlyphCount} glyphs • {compiledFont.LigatureCount} ligatures • {compiledFont.ContextualVariantCount} init/medi/fina • {compiledFont.KerningPairCount} kern pairs):</div>");
+            sb.AppendLine($"  <div class=\"script-font\" dir=\"{scriptDir}\" style=\"font-size:24px\">{EscHtml(sampleSentence.Written)}</div>");
+            sb.AppendLine("</div>");
+        }
         for (int i = 1; i <= 3; i++)
         {
             var res = engine.GenerateSentence(project, seed: i * 17, approxWords: 5);

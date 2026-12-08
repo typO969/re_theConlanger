@@ -360,7 +360,7 @@ export function exportGrammarSketchMarkdown(state: LanguageProjectState): string
   return lines.join('\n');
 }
 
-export function exportGrammarSketchHtml(state: LanguageProjectState): string {
+export function exportGrammarSketchHtml(state: LanguageProjectState, embedFonts = true): string {
   const engine = buildEngineFromState(state);
   const cfg = normalizeSyntaxConfig(state.SyntaxConfig);
   const numCfg = normalizeNumeralConfig(state.NumeralConfig);
@@ -369,8 +369,8 @@ export function exportGrammarSketchHtml(state: LanguageProjectState): string {
   const tokens = tokenizeRawInput(sample.written, Object.keys(state.WritingSystem.glyphs));
   const shaped = runShapingGraph(tokens, state.WritingSystem);
   const svg = exportShapedSvg(shaped, state.WritingSystem);
-  const compiledFont = compileWritingSystemToTtf(state.WritingSystem, state.Name);
-  const fontBase64 = uint8ToBase64(compiledFont.bytes);
+  const compiledFont = embedFonts ? compileWritingSystemToTtf(state.WritingSystem, state.Name) : null;
+  const fontBase64 = compiledFont ? uint8ToBase64(compiledFont.bytes) : '';
   const scriptDir = state.WritingSystem.flowDirection === 'RTL' ? 'rtl' : 'ltr';
 
   const consHtml = state.Phonemes.filter((p) => p.type === 'C').map((p) => `<code>${escHtml(p.symbol)}</code>`).join(' ');
@@ -494,10 +494,10 @@ ${inflectedSamplesHtml}
 <h2>5. Writing System &amp; Interlinear Examples</h2>
 <p><strong>Sample Output:</strong> ${escHtml(sample.written)}</p>
 <div class="svgbox">${svg}</div>
-<div class="specimen">
+${compiledFont ? `<div class="specimen">
   <div style="font-size:12px;color:#475569;margin-bottom:4px"><strong>Embedded OpenType Font Specimen</strong> (${compiledFont.glyphCount} glyphs • ${compiledFont.ligatureCount} ligatures • ${compiledFont.contextualVariantCount} init/medi/fina • ${compiledFont.kerningPairCount} kern pairs):</div>
   <div class="script-font" dir="${scriptDir}" style="font-size:24px">${escHtml(sample.written)}</div>
-</div>
+</div>` : ''}
 ${exampleBlocks}
 
 <h2>6. Lexicon (${state.Lexemes.length} Entries)</h2>

@@ -10,6 +10,8 @@ public static class IpaAudioPlayer
     private static readonly object LockObj = new();
     private static SoundPlayer? _activePlayer;
 
+    public static bool EnableDeEsser { get; set; } = true;
+
     private enum PhoneManner
     {
         Vowel,
@@ -363,8 +365,10 @@ public static class IpaAudioPlayer
     public static byte[] SynthesizeIpaWavBytes(
         string ipaSequence,
         IntonationContour contour = IntonationContour.Auto,
-        string? contextText = null)
+        string? contextText = null,
+        bool? enableDeEsser = null)
     {
+        bool useDeEsser = enableDeEsser ?? EnableDeEsser;
         var resolvedContour = ResolveIntonationContour(contour, ipaSequence, contextText);
         var plan = BuildPlan(ipaSequence);
         if (plan.Count == 0 || plan.All(p => p.IsPause)) return Array.Empty<byte>();
@@ -597,13 +601,17 @@ public static class IpaAudioPlayer
                 double fricOut = rNoise.Process(softNoise * smoothNoise, smoothNoiseFreq, smoothNoiseBw);
 
                 double mixed = tract * 0.68 + fricOut * 0.32;
-                deEssLp += (mixed - deEssLp) * lpAlpha;
-                double hp = mixed - deEssLp;
-                double hpAbs = Math.Abs(hp);
-                deEssEnv += (hpAbs - deEssEnv) * (hpAbs > deEssEnv ? deEssAtt : deEssRel);
-                double excess = Math.Max(0.0, deEssEnv - 0.028);
-                double deEssGain = Math.Min(0.72, excess * 5.2);
-                double deEssed = mixed - hp * deEssGain;
+                double deEssed = mixed;
+                if (useDeEsser)
+                {
+                    deEssLp += (mixed - deEssLp) * lpAlpha;
+                    double hp = mixed - deEssLp;
+                    double hpAbs = Math.Abs(hp);
+                    deEssEnv += (hpAbs - deEssEnv) * (hpAbs > deEssEnv ? deEssAtt : deEssRel);
+                    double excess = Math.Max(0.0, deEssEnv - 0.028);
+                    double deEssGain = Math.Min(0.72, excess * 5.2);
+                    deEssed = mixed - hp * deEssGain;
+                }
 
                 double edgeEnv = 1.0;
                 if (globalIdx < 180) edgeEnv = globalIdx / 180.0;
@@ -634,14 +642,15 @@ public static class IpaAudioPlayer
     public static void PlayIpaAsync(
         string? ipaSequence,
         IntonationContour contour = IntonationContour.Auto,
-        string? contextText = null)
+        string? contextText = null,
+        bool? enableDeEsser = null)
     {
         if (string.IsNullOrWhiteSpace(ipaSequence)) return;
         _ = Task.Run(() =>
         {
             try
             {
-                var wav = SynthesizeIpaWavBytes(ipaSequence, contour, contextText);
+                var wav = SynthesizeIpaWavBytes(ipaSequence, contour, contextText, enableDeEsser);
                 if (wav.Length == 0) return;
                 lock (LockObj)
                 {

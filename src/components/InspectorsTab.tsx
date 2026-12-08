@@ -18,6 +18,8 @@ import { downloadBinaryFile } from '../core/download';
 
 interface InspectorsTabProps {
   state: LanguageProjectState;
+  isAdvancedMode?: boolean;
+  showTooltips?: boolean;
 }
 
 function triggerDownload(filename: string, content: string, mimeType: string) {
@@ -30,7 +32,12 @@ function triggerDownload(filename: string, content: string, mimeType: string) {
   URL.revokeObjectURL(url);
 }
 
-export const InspectorsTab: React.FC<InspectorsTabProps> = ({ state }) => {
+export const InspectorsTab: React.FC<InspectorsTabProps> = ({
+  state,
+  isAdvancedMode = true,
+  showTooltips = true,
+}) => {
+  const tip = (text: string): string | undefined => (showTooltips ? text : undefined);
   const lexemeIds = useMemo(
     () => [...state.Lexemes].sort((a, b) => a.Lemma.localeCompare(b.Lemma)).map((l) => l.Lemma),
     [state.Lexemes]
@@ -151,6 +158,7 @@ export const InspectorsTab: React.FC<InspectorsTabProps> = ({ state }) => {
           <select
             value={activeLexeme}
             onChange={(e) => setSelectedLexeme(e.target.value)}
+            title={tip('Choose a root word to inspect its forms, spelling, and inflection table')}
             className="w-56 px-2.5 py-1.5 text-sm bg-white border border-slate-300 rounded"
           >
             {lexemeIds.map((id) => (
@@ -163,6 +171,7 @@ export const InspectorsTab: React.FC<InspectorsTabProps> = ({ state }) => {
         <button
           type="button"
           onClick={() => setRefreshTick((n) => n + 1)}
+          title={tip('Recompute inflection forms, trees, and traces')}
           className="px-3 py-1.5 text-sm bg-slate-200 hover:bg-slate-300 border border-slate-300 rounded"
         >
           Refresh Inspectors
@@ -173,6 +182,7 @@ export const InspectorsTab: React.FC<InspectorsTabProps> = ({ state }) => {
             const sr = lexemeInspector.match(/^SR\(Pres\):\s*(.+)$/m)?.[1] ?? '';
             speakIpaSequence(sr, activeLexeme);
           }}
+          title={tip('Hear synthesized IPA speech for this word')}
           className="px-3 py-1.5 text-sm bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-indigo-800 rounded"
         >
           🔊 Pronounce Lexeme
@@ -184,42 +194,47 @@ export const InspectorsTab: React.FC<InspectorsTabProps> = ({ state }) => {
             const wav = synthesizeIpaWavBytes(sr, activeLexeme);
             if (wav.length > 0) downloadBinaryFile(`${activeLexeme || 'lexeme'}.wav`, wav, 'audio/wav');
           }}
+          title={tip('Download synthesized pronunciation audio as a WAV file')}
           className="px-2.5 py-1.5 text-sm bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 rounded"
         >
           ⬇ .wav
         </button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className={isAdvancedMode ? 'grid grid-cols-1 md:grid-cols-3 gap-4' : 'grid grid-cols-1 gap-4'}>
         <div>
           <div className="text-sm font-semibold text-slate-800 mb-1.5">Lexeme Inspector</div>
           <textarea
             readOnly
             value={lexemeInspector}
-            rows={14}
+            rows={isAdvancedMode ? 14 : 10}
             className="w-full p-2.5 text-sm font-mono bg-white border border-slate-300 rounded"
           />
         </div>
 
-        <div>
-          <div className="text-sm font-semibold text-slate-800 mb-1.5">Syntax Tree Viewer</div>
-          <textarea
-            readOnly
-            value={syntaxTreeInspector}
-            rows={14}
-            className="w-full p-2.5 text-sm font-mono bg-white border border-slate-300 rounded"
-          />
-        </div>
+        {isAdvancedMode && (
+          <>
+            <div>
+              <div className="text-sm font-semibold text-slate-800 mb-1.5">Syntax Tree Viewer</div>
+              <textarea
+                readOnly
+                value={syntaxTreeInspector}
+                rows={14}
+                className="w-full p-2.5 text-sm font-mono bg-white border border-slate-300 rounded"
+              />
+            </div>
 
-        <div>
-          <div className="text-sm font-semibold text-slate-800 mb-1.5">Phonology & Syllable Trace</div>
-          <textarea
-            readOnly
-            value={phonologyTraceInspector}
-            rows={14}
-            className="w-full p-2.5 text-sm font-mono bg-white border border-slate-300 rounded"
-          />
-        </div>
+            <div>
+              <div className="text-sm font-semibold text-slate-800 mb-1.5">Phonology & Syllable Trace</div>
+              <textarea
+                readOnly
+                value={phonologyTraceInspector}
+                rows={14}
+                className="w-full p-2.5 text-sm font-mono bg-white border border-slate-300 rounded"
+              />
+            </div>
+          </>
+        )}
       </div>
 
       <div className="border border-slate-300 bg-white rounded p-3">

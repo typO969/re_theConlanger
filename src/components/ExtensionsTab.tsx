@@ -13,9 +13,19 @@ import { downloadTextFile } from '../core/download';
 interface ExtensionsTabProps {
   state: LanguageProjectState;
   onUpdate: (updater: (prev: LanguageProjectState) => LanguageProjectState, label: string) => void;
+  isAdvancedMode?: boolean;
+  showTooltips?: boolean;
+  onSwitchToAdvanced?: () => void;
 }
 
-export const ExtensionsTab: React.FC<ExtensionsTabProps> = ({ state, onUpdate }) => {
+export const ExtensionsTab: React.FC<ExtensionsTabProps> = ({
+  state,
+  onUpdate,
+  isAdvancedMode = true,
+  showTooltips = true,
+  onSwitchToAdvanced,
+}) => {
+  const tip = (text: string): string | undefined => (showTooltips ? text : undefined);
   const { plugins, actions } = useMemo(() => getBuiltInPlugins(), []);
   const pipeline = state.Pipeline ?? DEFAULT_PIPELINE_SELECTION;
 
@@ -94,7 +104,31 @@ export const ExtensionsTab: React.FC<ExtensionsTabProps> = ({ state, onUpdate })
 
   return (
     <div className="p-5 space-y-5">
+      {!isAdvancedMode && (
+        <div className="border border-indigo-200 dark:border-indigo-700 bg-indigo-50/70 dark:bg-indigo-950/40 rounded p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="space-y-1 text-xs text-slate-700 dark:text-slate-200">
+            <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+              Extensions &amp; Pipeline Swapper (Basic View)
+            </div>
+            <p>
+              Built-in analysis actions remain available below. Developer SDK scaffolding, pipeline stage hot-swapping, and plugin sound hooks are hidden in Basic Mode.
+            </p>
+          </div>
+          {onSwitchToAdvanced && (
+            <button
+              type="button"
+              onClick={onSwitchToAdvanced}
+              title={tip('Switch workspace to Advanced Mode to configure pipeline extensions and plugin hooks')}
+              className="px-3 py-1.5 text-xs font-medium bg-indigo-600 hover:bg-indigo-700 text-white rounded shrink-0"
+            >
+              Switch to Advanced Mode
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Phase 4: Runtime Pipeline Stage Swapping */}
+      {isAdvancedMode && (
       <div className="border border-slate-300 bg-white rounded p-4 space-y-3">
         <div>
           <h3 className="text-base font-bold text-slate-900">Phase 4: Runtime Pipeline Stage Swapper</h3>
@@ -196,12 +230,14 @@ export const ExtensionsTab: React.FC<ExtensionsTabProps> = ({ state, onUpdate })
           </div>
         </div>
       </div>
+      )}
 
       <div className="flex items-center gap-3">
         <h3 className="text-base font-bold text-slate-900">Action Plugins (Unified SDK)</h3>
         <button
           type="button"
           onClick={refreshPlugins}
+          title={tip('Reload available action plugins')}
           className="px-3 py-1 text-sm bg-slate-200 hover:bg-slate-300 border border-slate-300 rounded"
         >
           Refresh
@@ -403,6 +439,7 @@ export const ExtensionsTab: React.FC<ExtensionsTabProps> = ({ state, onUpdate })
         className="w-full p-2.5 text-xs font-mono bg-white border border-slate-300 rounded"
       />
 
+      {isAdvancedMode && (
       <div className="border border-slate-300 bg-white rounded p-4 space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -445,6 +482,7 @@ export const ExtensionsTab: React.FC<ExtensionsTabProps> = ({ state, onUpdate })
 dotnet new conlanger-plugin -n MyLinguisticsPlugin --Author "Your Name" -o ./dotnet/plugins/MyLinguisticsPlugin`}
         </pre>
       </div>
+      )}
     </div>
   );
 };

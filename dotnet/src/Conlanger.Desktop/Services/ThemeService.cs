@@ -35,11 +35,48 @@ public sealed class SavedWindowPlacement
     public string WindowState { get; set; } = "Normal";
 }
 
+public sealed class AppPreferences
+{
+    public string WorkspaceMode { get; set; } = "Advanced"; // "Basic" | "Advanced"
+    public bool ShowQuickToolbar { get; set; } = true;
+    public bool ShowToolbarLabels { get; set; } = false;
+    public bool ShowBottomStepper { get; set; } = false;
+    public bool ShowDiagnosticsBar { get; set; } = true;
+    public bool PersistWindowAndSplitLayouts { get; set; } = true;
+    public bool ShowDetailedTooltips { get; set; } = true;
+    public bool EnableAutosave { get; set; } = true;
+    public bool AutoBackupOnSaveAndReset { get; set; } = true;
+    public bool ConfirmDestructiveResets { get; set; } = true;
+    public bool EnableAudioDeEsser { get; set; } = true;
+    public string DefaultIntonationStyle { get; set; } = "Auto";
+    public bool RunLiveValidation { get; set; } = true;
+    public bool PreferEmbeddedFontsInSketch { get; set; } = true;
+
+    public AppPreferences Clone() => new()
+    {
+        WorkspaceMode = WorkspaceMode,
+        ShowQuickToolbar = ShowQuickToolbar,
+        ShowToolbarLabels = ShowToolbarLabels,
+        ShowBottomStepper = ShowBottomStepper,
+        ShowDiagnosticsBar = ShowDiagnosticsBar,
+        PersistWindowAndSplitLayouts = PersistWindowAndSplitLayouts,
+        ShowDetailedTooltips = ShowDetailedTooltips,
+        EnableAutosave = EnableAutosave,
+        AutoBackupOnSaveAndReset = AutoBackupOnSaveAndReset,
+        ConfirmDestructiveResets = ConfirmDestructiveResets,
+        EnableAudioDeEsser = EnableAudioDeEsser,
+        DefaultIntonationStyle = DefaultIntonationStyle,
+        RunLiveValidation = RunLiveValidation,
+        PreferEmbeddedFontsInSketch = PreferEmbeddedFontsInSketch
+    };
+}
+
 public sealed class AppUserSettings
 {
     public string? Theme { get; set; }
     public SavedWindowPlacement? WindowPlacement { get; set; }
     public Dictionary<string, SavedGridSplitState>? SplitLayouts { get; set; }
+    public AppPreferences? Preferences { get; set; }
 }
 
 public static class ThemeService
@@ -77,6 +114,12 @@ public static class ThemeService
         }
         return new AppUserSettings();
     }
+
+    public static AppPreferences GetPreferencesSnapshot()
+        => (LoadSettingsSnapshot().Preferences ?? new AppPreferences()).Clone();
+
+    public static Task SavePreferencesAsync(AppPreferences preferences, CancellationToken ct = default)
+        => UpdateSettingsAsync(s => s.Preferences = preferences.Clone(), ct);
 
     public static async Task UpdateSettingsAsync(Action<AppUserSettings> mutator, CancellationToken ct = default)
     {

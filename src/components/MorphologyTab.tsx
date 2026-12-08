@@ -16,11 +16,19 @@ import { downloadBinaryFile } from '../core/download';
 interface MorphologyTabProps {
   state: LanguageProjectState;
   onUpdate: (updater: (prev: LanguageProjectState) => LanguageProjectState, label: string) => void;
+  isAdvancedMode?: boolean;
+  showTooltips?: boolean;
 }
 
 const AFFIX_TYPES: AffixType[] = ['Prefix', 'Suffix', 'Infix', 'Circumfix', 'Template', 'Ablaut'];
 
-export const MorphologyTab: React.FC<MorphologyTabProps> = ({ state, onUpdate }) => {
+export const MorphologyTab: React.FC<MorphologyTabProps> = ({
+  state,
+  onUpdate,
+  isAdvancedMode = true,
+  showTooltips = true,
+}) => {
+  const tip = (text: string): string | undefined => (showTooltips ? text : undefined);
   const [newLemma, setNewLemma] = useState('');
   const [newPos, setNewPos] = useState('');
   const [newPhonemes, setNewPhonemes] = useState('');
@@ -328,6 +336,7 @@ export const MorphologyTab: React.FC<MorphologyTabProps> = ({ state, onUpdate })
           <button
             type="button"
             onClick={handleSeedSwadesh}
+            title={tip('Automatically populate essential everyday words like water, fire, person, eat, and see')}
             className="px-3 py-1 text-xs font-medium bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-indigo-800 rounded"
           >
             Seed Core Swadesh Lexicon
@@ -407,6 +416,7 @@ export const MorphologyTab: React.FC<MorphologyTabProps> = ({ state, onUpdate })
             value={newLemma}
             onChange={(e) => setNewLemma(e.target.value)}
             placeholder="Lemma"
+            title={tip('Dictionary name or base form for this word')}
             className="w-24 px-2.5 py-1.5 text-sm bg-white border border-slate-300 rounded"
           />
           <input
@@ -414,6 +424,7 @@ export const MorphologyTab: React.FC<MorphologyTabProps> = ({ state, onUpdate })
             value={newPos}
             onChange={(e) => setNewPos(e.target.value)}
             placeholder="POS (N/V/DET)"
+            title={tip('Part of speech: N (noun), V (verb), ADJ (adjective), DET (determiner), PREP')}
             className="w-24 px-2.5 py-1.5 text-sm bg-white border border-slate-300 rounded"
           />
           <input
@@ -421,6 +432,7 @@ export const MorphologyTab: React.FC<MorphologyTabProps> = ({ state, onUpdate })
             value={newGloss}
             onChange={(e) => setNewGloss(e.target.value)}
             placeholder="Gloss (English meaning)"
+            title={tip('English translation or meaning')}
             className="w-36 px-2.5 py-1.5 text-sm bg-white border border-slate-300 rounded"
           />
           <input
@@ -428,60 +440,73 @@ export const MorphologyTab: React.FC<MorphologyTabProps> = ({ state, onUpdate })
             value={newPhonemes}
             onChange={(e) => setNewPhonemes(e.target.value)}
             placeholder="UR (e.g. ˈk æ t)"
+            title={tip('Space-separated IPA sounds forming the root word')}
             className="w-32 px-2.5 py-1.5 text-sm bg-white border border-slate-300 rounded font-mono"
           />
-          <input
-            type="text"
-            value={newEtymology}
-            onChange={(e) => setNewEtymology(e.target.value)}
-            placeholder="Etymology / Origin"
-            className="w-36 px-2.5 py-1.5 text-sm bg-white border border-slate-300 rounded"
-          />
-          <input
-            type="text"
-            value={newLexClass}
-            onChange={(e) => setNewLexClass(e.target.value)}
-            placeholder="Class"
-            className="w-20 px-2.5 py-1.5 text-sm bg-white border border-slate-300 rounded"
-          />
-          <input
-            type="text"
-            value={newProtoUr}
-            onChange={(e) => setNewProtoUr(e.target.value)}
-            placeholder="Proto UR (opt)"
-            className="w-28 px-2.5 py-1.5 text-sm bg-white border border-slate-300 rounded font-mono"
-          />
-          <input
-            type="text"
-            value={newSpelling}
-            onChange={(e) => setNewSpelling(e.target.value)}
-            placeholder="Spelling (opt)"
-            className="w-24 px-2.5 py-1.5 text-sm bg-white border border-slate-300 rounded"
-          />
-          <input
-            type="text"
-            value={newSemanticTags}
-            onChange={(e) => setNewSemanticTags(e.target.value)}
-            placeholder="Tags (animate, subj:animate)"
-            className="w-40 px-2.5 py-1.5 text-sm bg-white border border-slate-300 rounded font-mono"
-          />
-          <input
-            type="text"
-            value={newIrregulars}
-            onChange={(e) => setNewIrregulars(e.target.value)}
-            placeholder="Irregulars (Number=Pl: ˈm aɪ s)"
-            className="w-40 px-2.5 py-1.5 text-sm bg-white border border-slate-300 rounded font-mono"
-          />
+          {isAdvancedMode && (
+            <>
+              <input
+                type="text"
+                value={newEtymology}
+                onChange={(e) => setNewEtymology(e.target.value)}
+                placeholder="Etymology / Origin"
+                title={tip('Historical origin note for this root')}
+                className="w-36 px-2.5 py-1.5 text-sm bg-white border border-slate-300 rounded"
+              />
+              <input
+                type="text"
+                value={newLexClass}
+                onChange={(e) => setNewLexClass(e.target.value)}
+                placeholder="Class"
+                title={tip('Grammatical gender, noun class, or conjugation group')}
+                className="w-20 px-2.5 py-1.5 text-sm bg-white border border-slate-300 rounded"
+              />
+              <input
+                type="text"
+                value={newProtoUr}
+                onChange={(e) => setNewProtoUr(e.target.value)}
+                placeholder="Proto UR (opt)"
+                title={tip('Ancestral proto-language pronunciation')}
+                className="w-28 px-2.5 py-1.5 text-sm bg-white border border-slate-300 rounded font-mono"
+              />
+              <input
+                type="text"
+                value={newSpelling}
+                onChange={(e) => setNewSpelling(e.target.value)}
+                placeholder="Spelling (opt)"
+                title={tip('Optional irregular spelling override')}
+                className="w-24 px-2.5 py-1.5 text-sm bg-white border border-slate-300 rounded"
+              />
+              <input
+                type="text"
+                value={newSemanticTags}
+                onChange={(e) => setNewSemanticTags(e.target.value)}
+                placeholder="Tags (animate, subj:animate)"
+                title={tip('Semantic agreement or selection tags')}
+                className="w-40 px-2.5 py-1.5 text-sm bg-white border border-slate-300 rounded font-mono"
+              />
+              <input
+                type="text"
+                value={newIrregulars}
+                onChange={(e) => setNewIrregulars(e.target.value)}
+                placeholder="Irregulars (Number=Pl: ˈm aɪ s)"
+                title={tip('Explicit suppletive or irregular forms')}
+                className="w-40 px-2.5 py-1.5 text-sm bg-white border border-slate-300 rounded font-mono"
+              />
+            </>
+          )}
           <button
             type="button"
             onClick={addLexeme}
             disabled={!newLemma.trim()}
+            title={tip('Add or update this word in the lexicon')}
             className="px-3 py-1.5 text-sm bg-slate-800 text-white rounded hover:bg-slate-700 disabled:opacity-40"
           >
             Add Lexeme
           </button>
         </div>
 
+        {isAdvancedMode && (
         <div className="mt-3 p-3 bg-white border border-slate-300 rounded space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-sm font-semibold text-slate-800">Derivational Word Formation &amp; Compounding</span>
@@ -548,6 +573,7 @@ export const MorphologyTab: React.FC<MorphologyTabProps> = ({ state, onUpdate })
             ))}
           </datalist>
         </div>
+        )}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
@@ -657,31 +683,37 @@ export const MorphologyTab: React.FC<MorphologyTabProps> = ({ state, onUpdate })
               className="w-full px-2.5 py-1 text-sm bg-white border border-slate-300 rounded"
             />
           </div>
-          <input
-            type="text"
-            value={newAffixCondition}
-            onChange={(e) => setNewAffixCondition(e.target.value)}
-            placeholder="Condition (e.g. [+sibilant], [class=Fem])"
-            className="w-full px-2.5 py-1 text-sm bg-white border border-slate-300 rounded font-mono"
-          />
-          <label className="flex items-center justify-between gap-2 text-xs text-slate-700">
-            <span>Morphology Kind:</span>
-            <select
-              value={newAffixType}
-              onChange={(e) => setNewAffixType(e.target.value as AffixType)}
-              className="px-2 py-1 bg-white border border-slate-300 rounded text-xs"
-            >
-              {AFFIX_TYPES.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </select>
-          </label>
+          {isAdvancedMode && (
+            <>
+              <input
+                type="text"
+                value={newAffixCondition}
+                onChange={(e) => setNewAffixCondition(e.target.value)}
+                placeholder="Condition (e.g. [+sibilant], [class=Fem])"
+                title={tip('Optional phonological or class condition limiting when this affix applies')}
+                className="w-full px-2.5 py-1 text-sm bg-white border border-slate-300 rounded font-mono"
+              />
+              <label className="flex items-center justify-between gap-2 text-xs text-slate-700" title={tip('Select Prefix, Suffix, Infix, Circumfix, Semitic-style Template, or Ablaut vowel shift')}>
+                <span>Morphology Kind:</span>
+                <select
+                  value={newAffixType}
+                  onChange={(e) => setNewAffixType(e.target.value as AffixType)}
+                  className="px-2 py-1 bg-white border border-slate-300 rounded text-xs"
+                >
+                  {AFFIX_TYPES.map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </>
+          )}
           <button
             type="button"
             onClick={addAffix}
             disabled={!newAffixName.trim()}
+            title={tip('Add this prefix, suffix, or word-ending rule')}
             className="w-full px-3 py-1.5 text-sm bg-slate-800 text-white rounded hover:bg-slate-700 disabled:opacity-40"
           >
             Add Rule
@@ -812,6 +844,8 @@ export const MorphologyTab: React.FC<MorphologyTabProps> = ({ state, onUpdate })
               <option value="60">Base-60 (Sexagesimal / Sumerian)</option>
             </datalist>
           </label>
+          {isAdvancedMode && (
+            <>
           <label className="space-y-1">
             <span className="block font-semibold text-slate-700">Sub-Base (0=off)</span>
             <input
@@ -842,17 +876,22 @@ export const MorphologyTab: React.FC<MorphologyTabProps> = ({ state, onUpdate })
               <option value="20">20 (Vigesimal sub-base)</option>
             </datalist>
           </label>
+            </>
+          )}
           <label className="space-y-1">
             <span className="block font-semibold text-slate-700">Order</span>
             <select
               value={numeralConfig.order}
               onChange={(e) => updateNumeralConfig({ order: e.target.value as NumeralOrder })}
+              title={tip('Whether larger numeral units come before smaller ones (twenty-seven) or after (seven-and-twenty)')}
               className="w-full px-2 py-1.5 bg-white border border-slate-300 rounded text-sm"
             >
               <option value="BigToSmall">Big-to-Small (20+7)</option>
               <option value="SmallToBig">Small-to-Big (7+20)</option>
             </select>
           </label>
+          {isAdvancedMode && (
+            <>
           <label className="space-y-1">
             <span className="block font-semibold text-slate-700">Additive Linker</span>
             <input
@@ -903,6 +942,8 @@ export const MorphologyTab: React.FC<MorphologyTabProps> = ({ state, onUpdate })
               className="w-full px-2 py-1.5 bg-white border border-slate-300 rounded text-sm font-mono"
             />
           </label>
+            </>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-3 p-2.5 bg-slate-50 border border-slate-200 rounded">

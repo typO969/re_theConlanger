@@ -13,81 +13,103 @@
             <RowDefinition Height="*" MinHeight="220" />
         </Grid.RowDefinitions>
 
-        <GroupBox Grid.Row="0" Header="Clause Architecture, Typology &amp; Custom CFG Rules (Active Pipeline Generator)" Margin="0,0,0,8">
+        <GroupBox Grid.Row="0" Header="Clause Architecture &amp; Word Order Rules" Margin="0,0,0,8">
             <StackPanel>
                 <WrapPanel Orientation="Horizontal" Margin="0,0,0,6">
                     <StackPanel Margin="0,0,14,4">
                         <TextBlock Text="Word Order" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,3" />
-                        <ComboBox ItemsSource="{Binding WordOrders}" SelectedItem="{Binding SelectedWordOrder}" Width="110" />
+                        <ComboBox ItemsSource="{Binding WordOrders}" SelectedItem="{Binding SelectedWordOrder}" Width="110"
+                                  ToolTip="Primary arrangement of Subject, Verb, and Object (e.g., SVO like English, SOV like Japanese)." />
                     </StackPanel>
-                    <StackPanel Margin="0,0,14,4">
+                    <StackPanel Margin="0,0,14,4" Visibility="{Binding IsAdvancedMode, Converter={StaticResource BoolToVis}}">
                         <TextBlock Text="Clause Template" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,3" />
-                        <ComboBox ItemsSource="{Binding ClauseTemplates}" SelectedItem="{Binding SelectedClauseTemplate}" Width="125" />
+                        <ComboBox ItemsSource="{Binding ClauseTemplates}" SelectedItem="{Binding SelectedClauseTemplate}" Width="125"
+                                  ToolTip="Structural sentence pattern (Declarative, V2 Topic-Fronting, Ergative, etc.)." />
                     </StackPanel>
-                    <StackPanel Margin="0,0,14,4">
+                    <StackPanel Margin="0,0,14,4" Visibility="{Binding IsAdvancedMode, Converter={StaticResource BoolToVis}}">
                         <TextBlock Text="Case Alignment" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,3" />
-                        <ComboBox ItemsSource="{Binding AlignmentSystems}" SelectedItem="{Binding SelectedAlignment}" Width="120" />
+                        <ComboBox ItemsSource="{Binding AlignmentSystems}" SelectedItem="{Binding SelectedAlignment}" Width="120"
+                                  ToolTip="How subjects and objects receive grammatical case markings (Nominative-Accusative vs. Ergative-Absolutive)." />
                     </StackPanel>
                     <StackPanel Margin="0,0,14,4">
                         <TextBlock Text="Adjective Order" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,3" />
-                        <ComboBox ItemsSource="{Binding ModifierOrders}" SelectedItem="{Binding SelectedAdjectiveOrder}" Width="120" />
+                        <ComboBox ItemsSource="{Binding ModifierOrders}" SelectedItem="{Binding SelectedAdjectiveOrder}" Width="120"
+                                  ToolTip="Choose whether descriptive adjectives come Before ('red house') or After ('house red') the noun." />
                     </StackPanel>
                     <StackPanel Margin="0,0,14,4">
                         <TextBlock Text="Determiner Order" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,3" />
-                        <ComboBox ItemsSource="{Binding ModifierOrders}" SelectedItem="{Binding SelectedDeterminerOrder}" Width="120" />
+                        <ComboBox ItemsSource="{Binding ModifierOrders}" SelectedItem="{Binding SelectedDeterminerOrder}" Width="120"
+                                  ToolTip="Choose whether words like 'the / this / a' come Before or After the noun." />
                     </StackPanel>
                     <StackPanel Margin="0,0,14,4">
                         <TextBlock Text="Adposition" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,3" />
-                        <ComboBox ItemsSource="{Binding AdpositionOrders}" SelectedItem="{Binding SelectedAdpositionType}" Width="120" />
+                        <ComboBox ItemsSource="{Binding AdpositionOrders}" SelectedItem="{Binding SelectedAdpositionType}" Width="120"
+                                  ToolTip="Prepositions precede nouns ('in town'); Postpositions follow nouns ('town in')." />
                     </StackPanel>
                     <StackPanel Margin="0,0,14,4">
                         <TextBlock Text="Y/N Questions" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,3" />
-                        <ComboBox ItemsSource="{Binding QuestionStrategies}" SelectedItem="{Binding SelectedQuestionStrategy}" Width="110" />
+                        <ComboBox ItemsSource="{Binding QuestionStrategies}" SelectedItem="{Binding SelectedQuestionStrategy}" Width="110"
+                                  ToolTip="How yes/no questions are formed: via sentence particles, inversion, or intonation." />
                     </StackPanel>
-                    <StackPanel Margin="0,0,14,4">
+                    <StackPanel Margin="0,0,14,4" Visibility="{Binding IsAdvancedMode, Converter={StaticResource BoolToVis}}">
                         <TextBlock Text="Max Depth (0-3)" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,3" />
-                        <TextBox Text="{Binding MaxClauseDepth, UpdateSourceTrigger=PropertyChanged}" Width="80" />
+                        <TextBox Text="{Binding MaxClauseDepth, UpdateSourceTrigger=PropertyChanged}" Width="80"
+                                 ToolTip="Maximum recursive nesting depth for embedded and relative clauses." />
                     </StackPanel>
                 </WrapPanel>
 
-                <WrapPanel Orientation="Horizontal" Margin="0,0,0,6">
-                    <CheckBox Content="Pro-Drop" IsChecked="{Binding ProDrop}" Margin="0,0,16,4" VerticalAlignment="Center" />
-                    <CheckBox Content="Polypersonal Agreement" IsChecked="{Binding PolypersonalAgreement}" Margin="0,0,16,4" VerticalAlignment="Center" />
-                    <CheckBox Content="Complement &amp; Coord Clauses" IsChecked="{Binding AllowEmbeddedClauses}" Margin="0,0,16,4" VerticalAlignment="Center" />
-                    <CheckBox Content="Relative Clauses" IsChecked="{Binding AllowRelativeClauses}" Margin="0,0,16,4" VerticalAlignment="Center" />
-                    <CheckBox Content="Passive Voice" IsChecked="{Binding AllowPassive}" Margin="0,0,16,4" VerticalAlignment="Center" />
+                <WrapPanel Orientation="Horizontal" Margin="0,0,0,6"
+                           Visibility="{Binding IsAdvancedMode, Converter={StaticResource BoolToVis}}">
+                    <CheckBox Content="Pro-Drop" IsChecked="{Binding ProDrop}" Margin="0,0,16,4" VerticalAlignment="Center"
+                              ToolTip="Allow subject pronouns to be omitted when verb agreement already identifies who acts." />
+                    <CheckBox Content="Polypersonal Agreement" IsChecked="{Binding PolypersonalAgreement}" Margin="0,0,16,4" VerticalAlignment="Center"
+                              ToolTip="Verbs agree with both subject and object features." />
+                    <CheckBox Content="Complement &amp; Coord Clauses" IsChecked="{Binding AllowEmbeddedClauses}" Margin="0,0,16,4" VerticalAlignment="Center"
+                              ToolTip="Generate 'and/that' joined clauses in random output." />
+                    <CheckBox Content="Relative Clauses" IsChecked="{Binding AllowRelativeClauses}" Margin="0,0,16,4" VerticalAlignment="Center"
+                              ToolTip="Attach relative modifying clauses inside noun phrases." />
+                    <CheckBox Content="Passive Voice" IsChecked="{Binding AllowPassive}" Margin="0,0,16,4" VerticalAlignment="Center"
+                              ToolTip="Allow transitive verbs to appear in passive constructions." />
                 </WrapPanel>
 
                 <Grid>
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="1.2*" MinWidth="220" />
-                        <ColumnDefinition Width="6" />
-                        <ColumnDefinition Width="1.6*" MinWidth="260" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" MinWidth="260" />
                     </Grid.ColumnDefinitions>
 
-                    <StackPanel Grid.Column="0" Margin="0,0,4,0">
+                    <StackPanel Grid.Column="0" Width="340" Margin="0,0,4,0"
+                                Visibility="{Binding IsAdvancedMode, Converter={StaticResource BoolToVis}}">
                         <TextBlock Text="Custom CFG Overrides (one per line, e.g. NP -> DET N ADJ)" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
-                        <TextBox Text="{Binding CustomSyntaxRulesText, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" Height="54" VerticalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="12" Padding="6" />
+                        <TextBox Text="{Binding CustomSyntaxRulesText, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" Height="54" VerticalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="12" Padding="6"
+                                 ToolTip="Override phrase-structure production rules explicitly (LHS -> RHS1 RHS2)." />
                     </StackPanel>
 
-                    <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Center" VerticalAlignment="Stretch" Cursor="SizeWE" />
+                    <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Center" VerticalAlignment="Stretch" Cursor="SizeWE"
+                                  Visibility="{Binding IsAdvancedMode, Converter={StaticResource BoolToVis}}"
+                                  ToolTip="Drag horizontally to resize Custom CFG Rules and Live Preview controls" />
 
                     <WrapPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Bottom" Margin="4,0,0,0">
                         <StackPanel Margin="0,0,10,4">
                             <TextBlock Text="Approx. Words" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
-                            <TextBox Text="{Binding SyntaxApproxWords, UpdateSourceTrigger=PropertyChanged}" Width="74" />
+                            <TextBox Text="{Binding SyntaxApproxWords, UpdateSourceTrigger=PropertyChanged}" Width="74"
+                                     ToolTip="Target number of words in previewed sentences." />
                         </StackPanel>
                         <StackPanel Margin="0,0,10,4">
                             <TextBlock Text="Preview Mood" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
-                            <ComboBox ItemsSource="{Binding SyntaxMoodOptions}" SelectedItem="{Binding SyntaxMoodPreview}" Width="105" />
+                            <ComboBox ItemsSource="{Binding SyntaxMoodOptions}" SelectedItem="{Binding SyntaxMoodPreview}" Width="105"
+                                      ToolTip="Sentence mood: Statement (Declarative), Question (Interrogative), or Command (Imperative)." />
                         </StackPanel>
-                        <StackPanel Margin="0,0,10,4">
+                        <StackPanel Margin="0,0,10,4" Visibility="{Binding IsAdvancedMode, Converter={StaticResource BoolToVis}}">
                             <TextBlock Text="Voice" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
-                            <ComboBox ItemsSource="{Binding SyntaxVoiceOptions}" SelectedItem="{Binding SyntaxVoicePreview}" Width="88" />
+                            <ComboBox ItemsSource="{Binding SyntaxVoiceOptions}" SelectedItem="{Binding SyntaxVoicePreview}" Width="88"
+                                      ToolTip="Active vs. Passive sentence voice." />
                         </StackPanel>
                         <StackPanel Margin="0,0,10,4">
                             <TextBlock Text="Tense" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
-                            <ComboBox ItemsSource="{Binding SyntaxTenseOptions}" SelectedItem="{Binding SyntaxTensePreview}" Width="76" />
+                            <ComboBox ItemsSource="{Binding SyntaxTenseOptions}" SelectedItem="{Binding SyntaxTensePreview}" Width="76"
+                                      ToolTip="Grammatical time reference (Present, Past, Future)." />
                         </StackPanel>
                         <StackPanel Margin="0,0,10,4">
                             <TextBlock Text="Intonation" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
@@ -95,11 +117,15 @@
                         </StackPanel>
                         <StackPanel Margin="0,0,10,4">
                             <TextBlock Text="Seed" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
-                            <TextBox Text="{Binding SyntaxPreviewSeed, UpdateSourceTrigger=PropertyChanged}" Width="64" />
+                            <TextBox Text="{Binding SyntaxPreviewSeed, UpdateSourceTrigger=PropertyChanged}" Width="64"
+                                     ToolTip="Deterministic random seed controlling sample word choice." />
                         </StackPanel>
-                        <Button Content="Sample New Seed" Command="{Binding SampleSyntaxSeedCommand}" VerticalAlignment="Bottom" Margin="0,0,6,4" />
-                        <Button Content="Pronounce" Command="{Binding PronounceSyntaxCommand}" VerticalAlignment="Bottom" Margin="0,0,6,4" />
-                        <Button Content="Export .wav..." Click="OnExportSyntaxWavClick" VerticalAlignment="Bottom" Margin="0,0,0,4" />
+                        <Button Content="Sample New Seed" Command="{Binding SampleSyntaxSeedCommand}" VerticalAlignment="Bottom" Margin="0,0,6,4"
+                                ToolTip="Generate another sample sentence matching your syntax rules." />
+                        <Button Content="Pronounce" Command="{Binding PronounceSyntaxCommand}" VerticalAlignment="Bottom" Margin="0,0,6,4"
+                                ToolTip="Speak the preview sentence aloud using your language's IPA sounds and intonation." />
+                        <Button Content="Export .wav..." Click="OnExportSyntaxWavClick" VerticalAlignment="Bottom" Margin="0,0,0,4"
+                                ToolTip="Save synthesized sentence audio to a .wav file." />
                     </WrapPanel>
                 </Grid>
             </StackPanel>

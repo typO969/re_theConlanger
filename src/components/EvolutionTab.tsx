@@ -25,9 +25,17 @@ function downloadTextFile(filename: string, content: string, mimeType: string) {
 interface EvolutionTabProps {
   state: LanguageProjectState;
   onUpdate: (updater: (prev: LanguageProjectState) => LanguageProjectState, label: string) => void;
+  isAdvancedMode?: boolean;
+  showTooltips?: boolean;
 }
 
-export const EvolutionTab: React.FC<EvolutionTabProps> = ({ state, onUpdate }) => {
+export const EvolutionTab: React.FC<EvolutionTabProps> = ({
+  state,
+  onUpdate,
+  isAdvancedMode = true,
+  showTooltips = true,
+}) => {
+  const tip = (text: string): string | undefined => (showTooltips ? text : undefined);
   const rules = state.DiachronicRules ?? [];
 
   const [selectedPresetId, setSelectedPresetId] = useState<string>(DIACHRONIC_PRESETS[0]?.id ?? 'great-vowel-shift');
@@ -304,21 +312,26 @@ export const EvolutionTab: React.FC<EvolutionTabProps> = ({ state, onUpdate }) =
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
             placeholder="Law name (e.g. Spirantization)"
+            title={tip('Short name for this historical sound shift')}
             className="w-full px-2.5 py-1 text-sm bg-white border border-slate-300 rounded"
           />
-          <input
-            type="text"
-            value={newEra}
-            onChange={(e) => setNewEra(e.target.value)}
-            placeholder="Era (e.g. Grimm's I)"
-            className="w-full px-2.5 py-1 text-sm bg-white border border-slate-300 rounded"
-          />
+          {isAdvancedMode && (
+            <input
+              type="text"
+              value={newEra}
+              onChange={(e) => setNewEra(e.target.value)}
+              placeholder="Era (e.g. Grimm's I)"
+              title={tip('Optional historical period label used to group sound shifts')}
+              className="w-full px-2.5 py-1 text-sm bg-white border border-slate-300 rounded"
+            />
+          )}
           <div className="grid grid-cols-2 gap-1.5">
             <input
               type="text"
               value={newTarget}
               onChange={(e) => setNewTarget(e.target.value)}
               placeholder="Target (e.g. p, V)"
+              title={tip('Original proto-sound to change')}
               className="w-full px-2.5 py-1 text-sm font-mono bg-white border border-slate-300 rounded"
             />
             <input
@@ -326,36 +339,42 @@ export const EvolutionTab: React.FC<EvolutionTabProps> = ({ state, onUpdate }) =
               value={newReplacement}
               onChange={(e) => setNewReplacement(e.target.value)}
               placeholder="Repl (e.g. f, ∅)"
+              title={tip('Evolved daughter sound (or ∅ to delete the sound)')}
               className="w-full px-2.5 py-1 text-sm font-mono bg-white border border-slate-300 rounded"
             />
           </div>
-          <div className="grid grid-cols-2 gap-1.5">
-            <input
-              type="text"
-              value={newPrev}
-              onChange={(e) => setNewPrev(e.target.value)}
-              placeholder="Prev (#, V, C)"
-              className="w-full px-2.5 py-1 text-sm font-mono bg-white border border-slate-300 rounded"
-            />
-            <input
-              type="text"
-              value={newNext}
-              onChange={(e) => setNewNext(e.target.value)}
-              placeholder="Next (#, V, i)"
-              className="w-full px-2.5 py-1 text-sm font-mono bg-white border border-slate-300 rounded"
-            />
-          </div>
-          <input
-            type="text"
-            value={newCondition}
-            onChange={(e) => setNewCondition(e.target.value)}
-            placeholder="Condition (e.g. [+stressed])"
-            className="w-full px-2.5 py-1 text-sm font-mono bg-white border border-slate-300 rounded"
-          />
+          {isAdvancedMode && (
+            <>
+              <div className="grid grid-cols-2 gap-1.5">
+                <input
+                  type="text"
+                  value={newPrev}
+                  onChange={(e) => setNewPrev(e.target.value)}
+                  placeholder="Prev (#, V, C)"
+                  className="w-full px-2.5 py-1 text-sm font-mono bg-white border border-slate-300 rounded"
+                />
+                <input
+                  type="text"
+                  value={newNext}
+                  onChange={(e) => setNewNext(e.target.value)}
+                  placeholder="Next (#, V, i)"
+                  className="w-full px-2.5 py-1 text-sm font-mono bg-white border border-slate-300 rounded"
+                />
+              </div>
+              <input
+                type="text"
+                value={newCondition}
+                onChange={(e) => setNewCondition(e.target.value)}
+                placeholder="Condition (e.g. [+stressed])"
+                className="w-full px-2.5 py-1 text-sm font-mono bg-white border border-slate-300 rounded"
+              />
+            </>
+          )}
           <button
             type="button"
             onClick={addRule}
             disabled={!newName.trim() || !newTarget.trim()}
+            title={tip('Append this sound change law to the evolution sequence')}
             className="w-full px-3 py-1.5 text-sm bg-slate-800 text-white rounded hover:bg-slate-700 disabled:opacity-40"
           >
             Add Sound Law
@@ -435,7 +454,8 @@ export const EvolutionTab: React.FC<EvolutionTabProps> = ({ state, onUpdate }) =
             className="w-full px-2.5 py-1.5 text-sm bg-white border border-slate-300 rounded"
           />
 
-          <label className="flex items-center gap-2 text-xs text-slate-700">
+          {isAdvancedMode && (
+          <label className="flex items-center gap-2 text-xs text-slate-700" title={tip('Keep conservative spellings matching earlier pronunciations, like English knight')}>
             <input
               type="checkbox"
               checked={preserveHistoricalSpelling}
@@ -443,11 +463,13 @@ export const EvolutionTab: React.FC<EvolutionTabProps> = ({ state, onUpdate }) =
             />
             <span>Preserve historical pre-shift spellings (enables Deep Morphophonemic Orthography)</span>
           </label>
+          )}
 
           <button
             type="button"
             onClick={applyEvolution}
             disabled={rules.every((r) => !r.Enabled)}
+            title={tip('Transform your current project lexicon and affixes permanently into a daughter language')}
             className="w-full px-3 py-2 text-sm font-medium bg-indigo-700 text-white rounded hover:bg-indigo-800 disabled:opacity-40"
           >
             Apply Evolution to Project Lexicon & Affixes
@@ -518,6 +540,7 @@ export const EvolutionTab: React.FC<EvolutionTabProps> = ({ state, onUpdate }) =
         </div>
       </div>
 
+      {isAdvancedMode && (
       <div className="bg-white border border-slate-300 rounded p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -649,6 +672,7 @@ export const EvolutionTab: React.FC<EvolutionTabProps> = ({ state, onUpdate }) =
           </table>
         </div>
       </div>
+      )}
     </div>
   );
 };

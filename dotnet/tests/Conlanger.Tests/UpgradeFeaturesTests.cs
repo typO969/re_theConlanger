@@ -175,5 +175,73 @@ public sealed class UpgradeFeaturesTests
         Assert.Contains("data:font/ttf;base64,", html);
         Assert.Contains(".script-font", html);
         Assert.Contains("font-feature-settings:\"liga\" 1,\"kern\" 1", html);
+
+        string unembeddedHtml = SketchExporter.ExportPrintableHtml(sumerian, null, embedFonts: false);
+        Assert.DoesNotContain("data:font/ttf;base64,", unembeddedHtml);
+    }
+
+    [Fact]
+    public void ExpressLanguageBuilder_BuildsValidCompleteProjectsAcrossProfiles()
+    {
+        var profiles = new[]
+        {
+            (ExpressSoundVibe.Flowing, ExpressSyllableComplexity.Simple, ExpressScriptLook.RomanceCursive, WordOrder.SVO, 10),
+            (ExpressSoundVibe.Crisp, ExpressSyllableComplexity.Moderate, ExpressScriptLook.LatinPrint, WordOrder.SOV, 20),
+            (ExpressSoundVibe.Harsh, ExpressSyllableComplexity.Complex, ExpressScriptLook.RunicAngular, WordOrder.VSO, 60),
+            (ExpressSoundVibe.Breathy, ExpressSyllableComplexity.Simple, ExpressScriptLook.ArabicCalligraphy, WordOrder.VOS, 12),
+            (ExpressSoundVibe.Balanced, ExpressSyllableComplexity.Moderate, ExpressScriptLook.SumerianWedge, WordOrder.OSV, 8)
+        };
+
+        var engine = new LangEngine();
+        foreach (var (vibe, complexity, look, order, numBase) in profiles)
+        {
+            var recipe = new ExpressLanguageRecipe
+            {
+                Name = $"Express {vibe}",
+                SoundVibe = vibe,
+                SyllableComplexity = complexity,
+                InventorySize = ExpressInventorySize.Medium,
+                WordOrder = order,
+                MarkPluralNouns = true,
+                MarkPastTenseVerbs = true,
+                AdjectiveOrder = ModifierOrder.BeforeNoun,
+                AdpositionType = AdpositionOrder.Preposition,
+                NumeralBase = numBase,
+                ScriptLook = look,
+                Seed = 515
+            };
+
+            var project = ExpressLanguageBuilder.BuildFromRecipe(recipe);
+            Assert.Equal(2, project.SchemaVersion);
+            Assert.Equal(order, project.WordOrder);
+            Assert.Equal(numBase, project.NumeralConfig.Base);
+            Assert.True(project.Lexemes.Count >= 20);
+            Assert.Contains(project.Affixes, a => a.Name == "Plural");
+            Assert.Contains(project.Affixes, a => a.Name == "Past Tense");
+
+            var issues = ProjectValidator.Validate(project);
+            Assert.DoesNotContain(issues, i => i.Severity == DiagnosticSeverity.Error);
+
+            var sentence = engine.GenerateSentence(project, seed: 42, approxWords: 5);
+            Assert.False(string.IsNullOrWhiteSpace(sentence.Written));
+        }
+    }
+
+    [Fact]
+    public void ExpressLanguageBuilder_BlendsIndependentSoundGrammarAndScriptPresets()
+    {
+        var blended = ExpressLanguageBuilder.BlendPresets("japanese", "turkish", "arabic", "Japo-Turkic Blend", seed: 707);
+
+        Assert.Equal("Japo-Turkic Blend", blended.Name);
+        Assert.Equal(WordOrder.SOV, blended.WordOrder);
+        Assert.Equal(FlowDirection.RTL, blended.WritingSystem.FlowDirection);
+        Assert.NotEmpty(blended.Lexemes);
+
+        var issues = ProjectValidator.Validate(blended);
+        Assert.DoesNotContain(issues, i => i.Severity == DiagnosticSeverity.Error);
+
+        var sentence = new LangEngine().GenerateSentence(blended, seed: 99, approxWords: 5);
+        Assert.False(string.IsNullOrWhiteSpace(sentence.Written));
     }
 }
+

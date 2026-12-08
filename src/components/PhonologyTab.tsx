@@ -16,6 +16,8 @@ import {
 interface PhonologyTabProps {
   state: LanguageProjectState;
   onUpdate: (updater: (prev: LanguageProjectState) => LanguageProjectState, label: string) => void;
+  isAdvancedMode?: boolean;
+  showTooltips?: boolean;
 }
 
 const VOICING_OPTS = ['', 'voiced', 'voiceless'];
@@ -37,7 +39,13 @@ const HEIGHT_OPTS = ['', 'high', 'mid', 'low'];
 const BACKNESS_OPTS = ['', 'front', 'central', 'back'];
 const ROUND_OPTS = ['', 'rounded', 'unrounded'];
 
-export const PhonologyTab: React.FC<PhonologyTabProps> = ({ state, onUpdate }) => {
+export const PhonologyTab: React.FC<PhonologyTabProps> = ({
+  state,
+  onUpdate,
+  isAdvancedMode = true,
+  showTooltips = true,
+}) => {
+  const tip = (text: string): string | undefined => (showTooltips ? text : undefined);
   const [newPhoneme, setNewPhoneme] = useState('');
   const [newWeight, setNewWeight] = useState(1);
   const [newAllowOnset, setNewAllowOnset] = useState(true);
@@ -215,13 +223,16 @@ export const PhonologyTab: React.FC<PhonologyTabProps> = ({ state, onUpdate }) =
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-bold text-slate-900">Phoneme Inventory</h3>
-          <button
-            type="button"
-            onClick={() => setShowFeatureEditor((v) => !v)}
-            className="px-3 py-1 text-xs font-medium bg-slate-200 hover:bg-slate-300 border border-slate-300 rounded"
-          >
-            {showFeatureEditor ? 'Hide Distinctive Features' : 'Edit Distinctive Features…'}
-          </button>
+          {isAdvancedMode && (
+            <button
+              type="button"
+              onClick={() => setShowFeatureEditor((v) => !v)}
+              title={tip('Inspect or edit articulatory features like voicing, place, manner, and vowel height for each sound')}
+              className="px-3 py-1 text-xs font-medium bg-slate-200 hover:bg-slate-300 border border-slate-300 rounded"
+            >
+              {showFeatureEditor ? 'Hide Distinctive Features' : 'Edit Distinctive Features…'}
+            </button>
+          )}
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -278,9 +289,10 @@ export const PhonologyTab: React.FC<PhonologyTabProps> = ({ state, onUpdate }) =
             value={newPhoneme}
             onChange={(e) => setNewPhoneme(e.target.value)}
             placeholder="Symbol (e.g. ŋ, t͡s)"
+            title={tip('Type an IPA consonant or vowel symbol to add to your sound inventory')}
             className="w-36 px-2.5 py-1 bg-white border border-slate-300 rounded font-mono"
           />
-          <label className="flex items-center gap-1 text-xs text-slate-700">
+          <label className="flex items-center gap-1 text-xs text-slate-700" title={tip('Higher weight makes this sound appear more often in generated words')}>
             Weight
             <input
               type="number"
@@ -291,7 +303,7 @@ export const PhonologyTab: React.FC<PhonologyTabProps> = ({ state, onUpdate }) =
               className="w-14 px-2 py-1 bg-white border border-slate-300 rounded"
             />
           </label>
-          <label className="flex items-center gap-1 text-xs text-slate-700">
+          <label className="flex items-center gap-1 text-xs text-slate-700" title={tip('Allow this consonant at the start of a syllable')}>
             <input
               type="checkbox"
               checked={newAllowOnset}
@@ -299,7 +311,7 @@ export const PhonologyTab: React.FC<PhonologyTabProps> = ({ state, onUpdate }) =
             />
             Onset
           </label>
-          <label className="flex items-center gap-1 text-xs text-slate-700">
+          <label className="flex items-center gap-1 text-xs text-slate-700" title={tip('Allow this consonant at the end of a syllable')}>
             <input
               type="checkbox"
               checked={newAllowCoda}
@@ -311,6 +323,7 @@ export const PhonologyTab: React.FC<PhonologyTabProps> = ({ state, onUpdate }) =
             type="button"
             onClick={() => addPhoneme('C')}
             disabled={!newPhoneme.trim()}
+            title={tip('Add this symbol as a Consonant')}
             className="px-3 py-1 text-xs font-medium bg-slate-800 text-white rounded hover:bg-slate-700 disabled:opacity-40"
           >
             Add C
@@ -319,13 +332,14 @@ export const PhonologyTab: React.FC<PhonologyTabProps> = ({ state, onUpdate }) =
             type="button"
             onClick={() => addPhoneme('V')}
             disabled={!newPhoneme.trim()}
+            title={tip('Add this symbol as a Vowel')}
             className="px-3 py-1 text-xs font-medium bg-slate-800 text-white rounded hover:bg-slate-700 disabled:opacity-40"
           >
             Add V
           </button>
         </div>
 
-        {showFeatureEditor && (
+        {isAdvancedMode && showFeatureEditor && (
           <div className="border border-slate-300 bg-white rounded overflow-x-auto max-h-64">
             <table className="w-full text-xs text-left border-collapse">
               <thead className="bg-slate-100 border-b border-slate-300 text-slate-700 sticky top-0">
@@ -467,6 +481,7 @@ export const PhonologyTab: React.FC<PhonologyTabProps> = ({ state, onUpdate }) =
             <button
               type="button"
               onClick={addTemplate}
+              title={tip('Add a syllable pattern like CV (consonant + vowel) or CVC to shape generated words')}
               className="px-3 py-1 text-xs font-medium bg-slate-800 text-white rounded hover:bg-slate-700"
             >
               Add Template
@@ -474,6 +489,7 @@ export const PhonologyTab: React.FC<PhonologyTabProps> = ({ state, onUpdate }) =
           </div>
         </div>
 
+        {isAdvancedMode ? (
         <div className="space-y-2">
           <h3 className="text-sm font-bold text-slate-900">Phonotactics</h3>
           <div className="grid grid-cols-2 gap-2 text-xs">
@@ -588,10 +604,19 @@ export const PhonologyTab: React.FC<PhonologyTabProps> = ({ state, onUpdate }) =
                   'Phonotactics updated'
                 )
               }
+              title={tip('Sound sequences that are never permitted anywhere in a word (one regex per line)')}
               className="w-full px-2 py-1 bg-white border border-slate-300 rounded font-mono"
             />
           </label>
         </div>
+        ) : (
+        <div className="space-y-2 flex flex-col justify-center p-3 bg-slate-50 border border-slate-200 rounded text-xs text-slate-600">
+          <div className="font-semibold text-slate-800">Phonotactic Constraints (Basic Summary)</div>
+          <p>
+            Permitted syllable starts, endings, cluster caps, and forbidden pattern filters are active in the background. Switch to <strong>Advanced</strong> mode to fine-tune them.
+          </p>
+        </div>
+        )}
       </div>
 
       {/* Phonological Rules + Stress + Derivation Trace */}
@@ -599,11 +624,13 @@ export const PhonologyTab: React.FC<PhonologyTabProps> = ({ state, onUpdate }) =
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h3 className="text-sm font-bold text-slate-900">
             Phonological Rules{' '}
-            <span className="font-normal text-xs text-slate-500">
-              (supports ∅, #, $, V/C, [+voice], [-stressed], [tone=LHL], [αplace], [αback, αround])
-            </span>
+            {isAdvancedMode && (
+              <span className="font-normal text-xs text-slate-500">
+                (supports ∅, #, $, V/C, [+voice], [-stressed], [tone=LHL], [αplace], [αback, αround])
+              </span>
+            )}
           </h3>
-          <label className="flex items-center gap-2 text-xs">
+          <label className="flex items-center gap-2 text-xs" title={tip('Select which syllable carries main word stress')}>
             <span className="font-medium text-slate-700">Primary Stress:</span>
             <select
               value={state.StressPattern ?? 'None'}
@@ -687,6 +714,7 @@ export const PhonologyTab: React.FC<PhonologyTabProps> = ({ state, onUpdate }) =
               value={newRuleName}
               onChange={(e) => setNewRuleName(e.target.value)}
               placeholder="Rule Name"
+              title={tip('Short plain-English name for this pronunciation change')}
               className="w-full px-2.5 py-1 text-sm bg-white border border-slate-300 rounded"
             />
             <div className="grid grid-cols-2 gap-1.5">
@@ -695,43 +723,53 @@ export const PhonologyTab: React.FC<PhonologyTabProps> = ({ state, onUpdate }) =
                 value={newRuleTarget}
                 onChange={(e) => setNewRuleTarget(e.target.value)}
                 placeholder="Target (or ∅)"
+                title={tip('Sound to replace whenever it appears')}
                 className="w-full px-2.5 py-1 text-sm bg-white border border-slate-300 rounded font-mono"
               />
               <input
                 type="text"
                 value={newRuleReplacement}
                 onChange={(e) => setNewRuleReplacement(e.target.value)}
-                placeholder="Replace (∅, [αplace], [αback, αround], [tone=LH])"
+                placeholder="Replace (∅, z, ...)"
+                title={tip('New sound after the rule applies (or ∅ to drop it)')}
                 className="w-full px-2.5 py-1 text-sm bg-white border border-slate-300 rounded font-mono"
               />
             </div>
-            <div className="grid grid-cols-2 gap-1.5">
-              <input
-                type="text"
-                value={newRulePrev}
-                onChange={(e) => setNewRulePrev(e.target.value)}
-                placeholder="Prev (# or $)"
-                className="w-full px-2.5 py-1 text-sm bg-white border border-slate-300 rounded font-mono"
-              />
-              <input
-                type="text"
-                value={newRuleNext}
-                onChange={(e) => setNewRuleNext(e.target.value)}
-                placeholder="Next (#, $, [tone=LHL])"
-                className="w-full px-2.5 py-1 text-sm bg-white border border-slate-300 rounded font-mono"
-              />
-            </div>
-            <input
-              type="text"
-              value={newRuleCond}
-              onChange={(e) => setNewRuleCond(e.target.value)}
-              placeholder="Condition (e.g. [+voice], [manner=stop], [+high-tone])"
-              className="w-full px-2.5 py-1 text-sm bg-white border border-slate-300 rounded font-mono"
-            />
+            {isAdvancedMode && (
+              <>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <input
+                    type="text"
+                    value={newRulePrev}
+                    onChange={(e) => setNewRulePrev(e.target.value)}
+                    placeholder="Prev (# or $)"
+                    title={tip('Optional preceding sound or word boundary (#)')}
+                    className="w-full px-2.5 py-1 text-sm bg-white border border-slate-300 rounded font-mono"
+                  />
+                  <input
+                    type="text"
+                    value={newRuleNext}
+                    onChange={(e) => setNewRuleNext(e.target.value)}
+                    placeholder="Next (#, $, [tone=LHL])"
+                    title={tip('Optional following sound or word boundary (#)')}
+                    className="w-full px-2.5 py-1 text-sm bg-white border border-slate-300 rounded font-mono"
+                  />
+                </div>
+                <input
+                  type="text"
+                  value={newRuleCond}
+                  onChange={(e) => setNewRuleCond(e.target.value)}
+                  placeholder="Condition (e.g. [+voice], [manner=stop], [+high-tone])"
+                  title={tip('Optional feature filter controlling when the rule fires')}
+                  className="w-full px-2.5 py-1 text-sm bg-white border border-slate-300 rounded font-mono"
+                />
+              </>
+            )}
             <button
               type="button"
               onClick={addRule}
               disabled={!newRuleName.trim()}
+              title={tip('Add this automatic pronunciation rule to the phonology pipeline')}
               className="w-full px-3 py-1.5 text-sm bg-slate-800 text-white rounded hover:bg-slate-700 disabled:opacity-40"
             >
               Add Rule
@@ -745,6 +783,7 @@ export const PhonologyTab: React.FC<PhonologyTabProps> = ({ state, onUpdate }) =
           <button
             type="button"
             onClick={() => setManualRefreshTick((n) => n + 1)}
+            title={tip('Preview step-by-step how your rules transform an underlying sound string')}
             className="px-3 py-1.5 text-sm bg-slate-200 hover:bg-slate-300 text-slate-900 border border-slate-300 rounded"
           >
             Show Derivation

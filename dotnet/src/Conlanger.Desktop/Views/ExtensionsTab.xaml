@@ -12,11 +12,30 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" MinHeight="200" />
         </Grid.RowDefinitions>
 
-        <!-- Row 0: Custom Plugin Folders & Automatic Search Paths -->
-        <GroupBox Grid.Row="0" Header="Plugin Discovery Folders (Auto-scans solution /plugins + bin\x64\Debug builds + Custom Folders)">
+        <Border Grid.Row="0"
+                Visibility="{Binding IsBasicMode, Converter={StaticResource BoolToVis}}"
+                Background="{DynamicResource InfoSoftBackgroundBrush}"
+                BorderBrush="{DynamicResource InfoSoftBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="6"
+                Padding="12,8"
+                Margin="0,0,0,8">
+            <DockPanel LastChildFill="False">
+                <TextBlock DockPanel.Dock="Left"
+                           Text="Basic Mode keeps the built-in linguistics engine active automatically. Switch to Advanced Mode for custom .NET Plugin DLL discovery and CLI templates."
+                           Foreground="{DynamicResource InfoSoftForegroundBrush}"
+                           TextWrapping="Wrap"
+                           VerticalAlignment="Center" />
+                <Button DockPanel.Dock="Right" Content="Switch to Advanced Mode" Command="{Binding ToggleWorkspaceModeCommand}" Padding="10,4" Margin="12,0,0,0" />
+            </DockPanel>
+        </Border>
+
+        <!-- Row 1: Custom Plugin Folders & Automatic Search Paths -->
+        <GroupBox Grid.Row="1" Visibility="{Binding IsAdvancedMode, Converter={StaticResource BoolToVis}}" Header="Plugin Discovery Folders (Auto-scans solution /plugins + bin\x64\Debug builds + Custom Folders)">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="1.2*" MinWidth="240" />
@@ -26,11 +45,11 @@
 
                 <DockPanel Grid.Column="0" Margin="0,0,4,0">
                     <WrapPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,6">
-                        <TextBox Text="{Binding NewPluginFolderPath, UpdateSourceTrigger=PropertyChanged}" Width="260" ToolTip="Custom plugin directory path" Margin="0,0,6,0" />
-                        <Button Content="Browse..." Click="OnBrowsePluginFolderClick" />
-                        <Button Content="+ Add Folder" Command="{Binding AddPluginFolderCommand}" />
-                        <Button Content="Remove Selected" Command="{Binding RemovePluginFolderCommand}" />
-                        <Button Content="Open User Plugins Dir" Click="OnOpenUserPluginsDirClick" />
+                        <TextBox Text="{Binding NewPluginFolderPath, UpdateSourceTrigger=PropertyChanged}" Width="260" ToolTip="Custom folder containing compiled Conlanger .dll plugins" Margin="0,0,6,0" />
+                        <Button Content="Browse..." Click="OnBrowsePluginFolderClick" ToolTip="Browse disk for a plugin directory" />
+                        <Button Content="+ Add Folder" Command="{Binding AddPluginFolderCommand}" ToolTip="Add folder to active plugin search list" />
+                        <Button Content="Remove Selected" Command="{Binding RemovePluginFolderCommand}" ToolTip="Stop scanning selected folder" />
+                        <Button Content="Open User Plugins Dir" Click="OnOpenUserPluginsDirClick" ToolTip="Open user plugins folder in File Explorer" />
                     </WrapPanel>
                     <ListBox ItemsSource="{Binding CustomPluginFolders}"
                              SelectedItem="{Binding SelectedCustomPluginFolder}"
@@ -39,7 +58,7 @@
                              FontSize="11.5" />
                 </DockPanel>
 
-                <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Center" VerticalAlignment="Stretch" Cursor="SizeWE" />
+                <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Center" VerticalAlignment="Stretch" Cursor="SizeWE" ToolTip="Drag horizontally to resize custom vs. active paths" />
 
                 <DockPanel Grid.Column="2" Margin="4,0,0,0">
                     <TextBlock DockPanel.Dock="Top" Text="Active Search Paths (in priority order):" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" Margin="0,0,0,4" />
@@ -52,8 +71,8 @@
             </Grid>
         </GroupBox>
 
-        <!-- Row 1: Phase 4 Runtime Pipeline Stage Swapper -->
-        <GroupBox Grid.Row="1" Header="Phase 4: Runtime Pipeline Stage Swapper (Built-In + Loaded Plugin DLLs)">
+        <!-- Row 2: Phase 4 Runtime Pipeline Stage Swapper -->
+        <GroupBox Grid.Row="2" Header="Runtime Pipeline Stage Swapper (Built-In + Loaded Plugin Modules)">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -67,20 +86,23 @@
 
                 <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,12,8">
                     <TextBlock Text="Syntax Generator (ISyntaxGenerator)" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
-                    <ComboBox ItemsSource="{Binding SyntaxModuleOptions}" SelectedValue="{Binding SelectedSyntaxGeneratorId}" SelectedValuePath="Id" DisplayMemberPath="Name" />
+                    <ComboBox ItemsSource="{Binding SyntaxModuleOptions}" SelectedValue="{Binding SelectedSyntaxGeneratorId}" SelectedValuePath="Id" DisplayMemberPath="Name"
+                              ToolTip="Choose which module builds phrase-structure syntax trees." />
                 </StackPanel>
 
                 <StackPanel Grid.Row="0" Grid.Column="1" Margin="0,0,12,8">
                     <TextBlock Text="Morphology Realizer (IMorphologyRealizer)" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
-                    <ComboBox ItemsSource="{Binding MorphologyModuleOptions}" SelectedValue="{Binding SelectedMorphologyRealizerId}" SelectedValuePath="Id" DisplayMemberPath="Name" />
+                    <ComboBox ItemsSource="{Binding MorphologyModuleOptions}" SelectedValue="{Binding SelectedMorphologyRealizerId}" SelectedValuePath="Id" DisplayMemberPath="Name"
+                              ToolTip="Choose which module attaches inflectional affixes and patterns." />
                 </StackPanel>
 
                 <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,0,8">
                     <TextBlock Text="Orthography Renderer (IOrthographyRenderer)" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
-                    <ComboBox ItemsSource="{Binding OrthographyModuleOptions}" SelectedValue="{Binding SelectedOrthographyRendererId}" SelectedValuePath="Id" DisplayMemberPath="Name" />
+                    <ComboBox ItemsSource="{Binding OrthographyModuleOptions}" SelectedValue="{Binding SelectedOrthographyRendererId}" SelectedValuePath="Id" DisplayMemberPath="Name"
+                              ToolTip="Choose which module converts spoken IPA into written spelling." />
                 </StackPanel>
 
-                <StackPanel Grid.Row="1" Grid.ColumnSpan="3">
+                <StackPanel Grid.Row="1" Grid.ColumnSpan="3" Visibility="{Binding IsAdvancedMode, Converter={StaticResource BoolToVis}}">
                     <TextBlock Text="Active Pipeline Phonology Hooks (IPhonoRule):" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
                     <ItemsControl ItemsSource="{Binding PipelinePhonoRuleItems}">
                         <ItemsControl.ItemsPanel>
@@ -98,16 +120,16 @@
             </Grid>
         </GroupBox>
 
-        <!-- Row 2: C# SDK Plugin Template CLI Quickstart -->
-        <Border Grid.Row="2" Background="{DynamicResource AccentSoftBackgroundBrush}" BorderBrush="{DynamicResource AccentSoftBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="8,5" Margin="0,0,0,8">
+        <!-- Row 3: C# SDK Plugin Template CLI Quickstart -->
+        <Border Grid.Row="3" Visibility="{Binding IsAdvancedMode, Converter={StaticResource BoolToVis}}" Background="{DynamicResource AccentSoftBackgroundBrush}" BorderBrush="{DynamicResource AccentSoftBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="8,5" Margin="0,0,0,8">
             <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <TextBlock Text="Plugin SDK Template (.NET 10):" FontWeight="SemiBold" Foreground="{DynamicResource AccentSoftForegroundBrush}" Margin="0,0,10,0" VerticalAlignment="Center" />
-                <TextBox Text="dotnet new install ./dotnet/templates  &amp;&amp;  dotnet new conlanger-plugin -n MyConlangPlugin" IsReadOnly="True" FontFamily="Consolas" FontSize="11.5" BorderThickness="0" Background="Transparent" Padding="2" VerticalAlignment="Center" />
+                <TextBox Text="dotnet new install ./dotnet/templates  &amp;&amp;  dotnet new conlanger-plugin -n MyConlangPlugin" IsReadOnly="True" FontFamily="Consolas" FontSize="11.5" BorderThickness="0" Background="Transparent" Padding="2" VerticalAlignment="Center" ToolTip="Command to scaffold a custom Conlanger .NET extension plugin" />
             </WrapPanel>
         </Border>
 
-        <!-- Row 3: Interactive Plugin Runner & Output Viewer -->
-        <Grid Grid.Row="3">
+        <!-- Row 4: Interactive Plugin Runner & Output Viewer -->
+        <Grid Grid.Row="4">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="1.15*" MinWidth="220" />
                 <ColumnDefinition Width="6" />
@@ -119,7 +141,7 @@
             <!-- Col 1: Plugins & Actions -->
             <GroupBox Grid.Column="0" Header="Installed SDK Plugins &amp; Actions" Margin="0,0,4,0">
                 <DockPanel>
-                    <Button DockPanel.Dock="Top" Content="Rescan Plugins &amp; Local Builds" Command="{Binding RefreshPluginsCommand}" Margin="0,0,0,8" HorizontalAlignment="Left" />
+                    <Button DockPanel.Dock="Top" Content="Rescan Plugins &amp; Local Builds" Command="{Binding RefreshPluginsCommand}" Margin="0,0,0,8" HorizontalAlignment="Left" ToolTip="Reload plugins from configured search paths." />
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="1*" MinHeight="80" />
@@ -150,7 +172,7 @@
             <!-- Col 2: Selected Action Parameters + Execution Log -->
             <GroupBox Grid.Column="2" Header="Action Parameters &amp; Execution Log" Margin="4,0,4,0">
                 <DockPanel>
-                    <Button DockPanel.Dock="Top" Content="Run Selected Action (Isolated)" Command="{Binding RunActionCommand}" CommandParameter="{Binding SelectedAction}" Background="{DynamicResource PrimaryButtonBackgroundBrush}" Foreground="{DynamicResource PrimaryButtonForegroundBrush}" Margin="0,0,0,8" />
+                    <Button DockPanel.Dock="Top" Content="Run Selected Action (Isolated)" Command="{Binding RunActionCommand}" CommandParameter="{Binding SelectedAction}" Background="{DynamicResource PrimaryButtonBackgroundBrush}" Foreground="{DynamicResource PrimaryButtonForegroundBrush}" Margin="0,0,0,8" ToolTip="Execute the selected plugin action safely inside an isolated context." />
                     <DataGrid DockPanel.Dock="Top" ItemsSource="{Binding ActionArgs}" AutoGenerateColumns="False" CanUserAddRows="False" MaxHeight="170" Margin="0,0,0,8">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Parameter" Binding="{Binding Label}" Width="120" IsReadOnly="True" />
@@ -168,7 +190,7 @@
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
                         <ComboBox ItemsSource="{Binding PluginOutputs}" SelectedItem="{Binding SelectedPluginOutput}" DisplayMemberPath="FileName" Width="210" Margin="0,0,8,0" />
-                        <Button Content="Save Output..." Click="OnSavePluginOutputClick" />
+                        <Button Content="Save Output..." Click="OnSavePluginOutputClick" ToolTip="Save generated plugin output artifact to disk." />
                     </StackPanel>
                     <TextBox Text="{Binding SelectedPluginOutput.Content, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="12" Background="{DynamicResource SubtleSurfaceBrush}" />
                 </DockPanel>

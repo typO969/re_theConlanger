@@ -364,12 +364,28 @@ export function stopAudioPreview(): void {
   }
 }
 
+let defaultAudioDeEsser = true;
+let defaultIntonationContour: IntonationContour = 'Auto';
+
+export function setAudioDeEsserEnabled(enabled: boolean): void {
+  defaultAudioDeEsser = enabled;
+}
+
+export function setDefaultIntonationContour(contour: IntonationContour): void {
+  defaultIntonationContour = contour;
+}
+
+function resolveDefaultContour(contour: IntonationContour): IntonationContour {
+  return contour === 'Auto' ? defaultIntonationContour : contour;
+}
+
 const WAV_SAMPLE_RATE = 22050;
 
 function synthesizeIpaSamples(
   ipaInput: string,
   sampleRate: number,
-  resolvedContour: Exclude<IntonationContour, 'Auto'>
+  resolvedContour: Exclude<IntonationContour, 'Auto'>,
+  enableDeEsser = defaultAudioDeEsser
 ): Float32Array {
   const frames = buildIpaPlaybackFrames(ipaInput);
   const firstSpeech = frames.find((f) => f.phone !== ' ');
@@ -570,13 +586,16 @@ function synthesizeIpaSamples(
       const fricOut = rNoise.process(softNoise * smoothNoise, smoothNoiseFreq, smoothNoiseBw, sampleRate);
 
       const mixed = tract * 0.68 + fricOut * 0.32;
-      deEssLp += (mixed - deEssLp) * lpAlpha;
-      const hp = mixed - deEssLp;
-      const hpAbs = Math.abs(hp);
-      deEssEnv += (hpAbs - deEssEnv) * (hpAbs > deEssEnv ? deEssAtt : deEssRel);
-      const excess = Math.max(0, deEssEnv - 0.028);
-      const deEssGain = Math.min(0.72, excess * 5.2);
-      const deEssed = mixed - hp * deEssGain;
+      let deEssed = mixed;
+      if (enableDeEsser) {
+        deEssLp += (mixed - deEssLp) * lpAlpha;
+        const hp = mixed - deEssLp;
+        const hpAbs = Math.abs(hp);
+        deEssEnv += (hpAbs - deEssEnv) * (hpAbs > deEssEnv ? deEssAtt : deEssRel);
+        const excess = Math.max(0, deEssEnv - 0.028);
+        const deEssGain = Math.min(0.72, excess * 5.2);
+        deEssed = mixed - hp * deEssGain;
+      }
 
       const fadeInSamples = Math.floor(sampleRate * 0.008);
       const fadeOutSamples = Math.floor(sampleRate * 0.016);
@@ -607,10 +626,11 @@ function synthesizeIpaSamples(
 export function synthesizeIpaWavBytes(
   ipaInput: string,
   fallbackText?: string,
-  contour: IntonationContour = 'Auto'
+  contour: IntonationContour = 'Auto',
+  enableDeEsser = defaultAudioDeEsser
 ): Uint8Array {
-  const resolvedContour = resolveIntonationContour(contour, ipaInput, fallbackText);
-  const samples = synthesizeIpaSamples(ipaInput, WAV_SAMPLE_RATE, resolvedContour);
+  const resolvedContour = resolveIntonationContour(resolveDefaultContour(contour), ipaInput, fallbackText);
+  const samples = synthesizeIpaSamples(ipaInput, WAV_SAMPLE_RATE, resolvedContour, enableDeEsser);
   if (samples.length === 0) return new Uint8Array(0);
 
   const dataBytes = samples.length * 2;
@@ -647,10 +667,11 @@ export function synthesizeIpaWavBytes(
 export function speakIpaSequence(
   ipaInput: string,
   fallbackText?: string,
-  contour: IntonationContour = 'Auto'
+  contour: IntonationContour = 'Auto',
+  enableDeEsser = defaultAudioDeEsser
 ): void {
   try {
-    const resolvedContour = resolveIntonationContour(contour, ipaInput, fallbackText);
+    const resolvedContour = resolveIntonationContour(resolveDefaultContour(contour), ipaInput, fallbackText);
     const frames = buildIpaPlaybackFrames(ipaInput);
     const hasSpeech = frames.some((f) => f.phone !== ' ');
     if (!hasSpeech) {
@@ -677,7 +698,7 @@ export function speakIpaSequence(
     stopAudioPreview();
     const ctx = new AudioCtx();
     sharedCtx = ctx;
-    const synthesized = synthesizeIpaSamples(ipaInput, ctx.sampleRate, resolvedContour);
+    const synthesized = synthesizeIpaSamples(ipaInput, ctx.sampleRate, resolvedContour, enableDeEsser);
     if (synthesized.length === 0) return;
 
     const buffer = ctx.createBuffer(1, synthesized.length, ctx.sampleRate);

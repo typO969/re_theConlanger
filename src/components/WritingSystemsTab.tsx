@@ -21,6 +21,8 @@ import { CompiledFontResult, compileWritingSystemToTtf } from '../core/fontCompi
 interface WritingSystemsTabProps {
   state: LanguageProjectState;
   onUpdate: (updater: (prev: LanguageProjectState) => LanguageProjectState, label: string) => void;
+  isAdvancedMode?: boolean;
+  showTooltips?: boolean;
 }
 
 const FLOW_OPTIONS: Array<{ value: FlowDirection; label: string }> = [
@@ -49,7 +51,13 @@ function inferPresetIdFromState(state: LanguageProjectState): string {
   return 'default';
 }
 
-export const WritingSystemsTab: React.FC<WritingSystemsTabProps> = ({ state, onUpdate }) => {
+export const WritingSystemsTab: React.FC<WritingSystemsTabProps> = ({
+  state,
+  onUpdate,
+  isAdvancedMode = true,
+  showTooltips = true,
+}) => {
+  const tip = (text: string): string | undefined => (showTooltips ? text : undefined);
   const ws = state.WritingSystem;
 
   const [inputMode, setInputMode] = useState<'custom' | 'engine'>('custom');
@@ -433,6 +441,7 @@ export const WritingSystemsTab: React.FC<WritingSystemsTabProps> = ({ state, onU
           </div>
         )}
 
+        {isAdvancedMode && (
         <div className="flex flex-wrap gap-1.5 pt-1">
           {layer1Tokens.tokens.map((t, i) => (
             <span
@@ -444,6 +453,7 @@ export const WritingSystemsTab: React.FC<WritingSystemsTabProps> = ({ state, onU
             </span>
           ))}
         </div>
+        )}
       </div>
 
       {/* Layer 2 & Layer 3 */}
@@ -465,6 +475,7 @@ export const WritingSystemsTab: React.FC<WritingSystemsTabProps> = ({ state, onU
                     'Changed Flow Vector'
                   )
                 }
+                title={tip('Choose how letters flow across the page: Left-to-Right, Right-to-Left, Vertical Columns, or Boustrophedon')}
                 className="w-full px-2 py-1.5 text-sm bg-white border border-slate-300 rounded"
               >
                 {FLOW_OPTIONS.map((opt) => (
@@ -475,8 +486,9 @@ export const WritingSystemsTab: React.FC<WritingSystemsTabProps> = ({ state, onU
               </select>
             </label>
 
+            {isAdvancedMode && (
             <div className="flex flex-wrap gap-4 text-xs pt-1">
-              <label className="flex items-center gap-1.5">
+              <label className="flex items-center gap-1.5" title={tip('Connect adjacent cursive letters automatically at their #entering and #exiting anchor dots')}>
                 <input
                   type="checkbox"
                   checked={ws.cursiveBonding}
@@ -489,7 +501,7 @@ export const WritingSystemsTab: React.FC<WritingSystemsTabProps> = ({ state, onU
                 />
                 Bond #entering / #exiting Anchors
               </label>
-              <label className="flex items-center gap-1.5">
+              <label className="flex items-center gap-1.5" title={tip('Use distinct initial, medial, and final glyph shapes inside a word')}>
                 <input
                   type="checkbox"
                   checked={ws.contextualVariants}
@@ -503,6 +515,7 @@ export const WritingSystemsTab: React.FC<WritingSystemsTabProps> = ({ state, onU
                 Contextual Variants
               </label>
             </div>
+            )}
 
             <div className="grid grid-cols-3 gap-2 text-xs">
               <label className="space-y-1">
@@ -662,6 +675,7 @@ export const WritingSystemsTab: React.FC<WritingSystemsTabProps> = ({ state, onU
                         strokeWidth="1"
                       />
                     </svg>
+                    {isAdvancedMode && (
                     <div className="grid grid-cols-2 gap-0.5 text-[10px]">
                       {(['default', 'initial', 'medial', 'final'] as const).map((v) => (
                         <button
@@ -678,10 +692,12 @@ export const WritingSystemsTab: React.FC<WritingSystemsTabProps> = ({ state, onU
                         </button>
                       ))}
                     </div>
-                    <div className="grid grid-cols-3 gap-0.5 text-[10px]">
+                    )}
+                    <div className={isAdvancedMode ? 'grid grid-cols-3 gap-0.5 text-[10px]' : 'grid grid-cols-1 gap-0.5 text-[10px]'}>
                       <button
                         type="button"
                         onClick={() => setDrawMode('stroke')}
+                        title={tip('Draw freehand strokes directly on the glyph pad')}
                         className={`px-1 py-0.5 border rounded ${
                           drawMode === 'stroke'
                             ? 'bg-blue-700 text-white border-blue-700'
@@ -690,6 +706,8 @@ export const WritingSystemsTab: React.FC<WritingSystemsTabProps> = ({ state, onU
                       >
                         Draw
                       </button>
+                      {isAdvancedMode && (
+                        <>
                       <button
                         type="button"
                         onClick={() => setDrawMode('enter')}
@@ -712,6 +730,8 @@ export const WritingSystemsTab: React.FC<WritingSystemsTabProps> = ({ state, onU
                       >
                         #out
                       </button>
+                        </>
+                      )}
                     </div>
                     <div className="grid grid-cols-2 gap-0.5 text-[10px]">
                       <button
@@ -741,6 +761,8 @@ export const WritingSystemsTab: React.FC<WritingSystemsTabProps> = ({ state, onU
                         className="w-full px-1.5 py-1 border border-slate-300 rounded font-mono text-[11px]"
                       />
                     </label>
+                    {isAdvancedMode && (
+                    <>
                     <div className="grid grid-cols-3 gap-1">
                       <label>
                         <span className="text-slate-600">Initial Path</span>
@@ -871,6 +893,8 @@ export const WritingSystemsTab: React.FC<WritingSystemsTabProps> = ({ state, onU
                         />
                       </label>
                     </div>
+                    </>
+                    )}
                   </div>
                 </div>
               </div>
@@ -878,6 +902,7 @@ export const WritingSystemsTab: React.FC<WritingSystemsTabProps> = ({ state, onU
           </div>
 
           {/* Featuric Assembly Rules */}
+          {isAdvancedMode && (
           <div className="border border-slate-300 bg-white rounded p-3 space-y-2">
             <div className="text-xs font-bold uppercase tracking-wide text-slate-700">
               Featuric Assembly Rules (Loops / Ticks / Diacritics)
@@ -951,6 +976,7 @@ export const WritingSystemsTab: React.FC<WritingSystemsTabProps> = ({ state, onU
               </button>
             </div>
           </div>
+          )}
         </div>
 
         {/* Layer 3: Canvas Vector Renderer */}
@@ -1073,6 +1099,7 @@ export const WritingSystemsTab: React.FC<WritingSystemsTabProps> = ({ state, onU
             </div>
           </div>
 
+          {isAdvancedMode && (
           <div className="border border-slate-300 bg-white rounded p-3 space-y-1.5">
             <div className="text-xs font-bold uppercase tracking-wide text-slate-700">
               Shaping Graph Trace
@@ -1102,6 +1129,7 @@ export const WritingSystemsTab: React.FC<WritingSystemsTabProps> = ({ state, onU
               </table>
             </div>
           </div>
+          )}
 
           {/* OpenType / TrueType (.ttf) Binary Font Compiler */}
           <div className="border border-slate-300 bg-white rounded p-3 space-y-2.5">

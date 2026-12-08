@@ -20,33 +20,41 @@
         </Grid.ColumnDefinitions>
 
         <!-- Lexicon Editor -->
-        <GroupBox Grid.Row="0" Grid.Column="0" Header="Lexicon (Gloss, Etymology, Proto UR, Tags, Spelling &amp; Irregulars)" Margin="0,0,4,4">
+        <GroupBox Grid.Row="0" Grid.Column="0" Header="Lexicon (Dictionary &amp; Word Roots)" Margin="0,0,4,4">
             <DockPanel>
                 <WrapPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
                     <TextBlock Text="Lemma:" VerticalAlignment="Center" Margin="0,0,4,4" />
-                    <TextBox Text="{Binding NewLexLemma, UpdateSourceTrigger=PropertyChanged}" Width="62" Margin="0,0,6,4" />
+                    <TextBox Text="{Binding NewLexLemma, UpdateSourceTrigger=PropertyChanged}" Width="62" Margin="0,0,6,4"
+                             ToolTip="Unique dictionary key / base citation label (e.g., dog, walk)." />
                     <TextBlock Text="POS:" VerticalAlignment="Center" Margin="0,0,4,4" />
-                    <TextBox Text="{Binding NewLexPos, UpdateSourceTrigger=PropertyChanged}" Width="35" Margin="0,0,6,4" />
+                    <TextBox Text="{Binding NewLexPos, UpdateSourceTrigger=PropertyChanged}" Width="35" Margin="0,0,6,4"
+                             ToolTip="Part of speech tag: N (noun), V (verb), ADJ (adjective), DET (determiner), PRO (pronoun)." />
                     <TextBlock Text="Gloss:" VerticalAlignment="Center" Margin="0,0,4,4" />
-                    <TextBox Text="{Binding NewLexGloss, UpdateSourceTrigger=PropertyChanged}" Width="75" ToolTip="English meaning / translation" Margin="0,0,6,4" />
+                    <TextBox Text="{Binding NewLexGloss, UpdateSourceTrigger=PropertyChanged}" Width="75" ToolTip="English meaning / translation shown in glosses." Margin="0,0,6,4" />
                     <TextBlock Text="UR:" VerticalAlignment="Center" Margin="0,0,4,4" />
-                    <TextBox Text="{Binding NewLexUr, UpdateSourceTrigger=PropertyChanged}" Width="72" Margin="0,0,6,4" />
-                    <TextBlock Text="Etym:" VerticalAlignment="Center" Margin="0,0,4,4" />
-                    <TextBox Text="{Binding NewLexEtymology, UpdateSourceTrigger=PropertyChanged}" Width="80" ToolTip="Origin / Etymology note" Margin="0,0,6,4" />
-                    <TextBlock Text="Class:" VerticalAlignment="Center" Margin="0,0,4,4" />
-                    <TextBox Text="{Binding NewLexClass, UpdateSourceTrigger=PropertyChanged}" Width="42" Margin="0,0,6,4" />
-                    <TextBlock Text="Proto UR:" VerticalAlignment="Center" Margin="0,0,4,4" />
-                    <TextBox Text="{Binding NewLexProtoUr, UpdateSourceTrigger=PropertyChanged}" Width="68" ToolTip="Proto-Ur for Diachronic Evolution" Margin="0,0,6,4" />
-                    <TextBlock Text="Tags:" VerticalAlignment="Center" Margin="0,0,4,4" />
-                    <TextBox Text="{Binding NewLexSemanticTags, UpdateSourceTrigger=PropertyChanged}" Width="68" ToolTip="Semantic Tags (e.g. animate, human, mass)" Margin="0,0,6,4" />
-                    <TextBlock Text="Spelling:" VerticalAlignment="Center" Margin="0,0,4,4" />
-                    <TextBox Text="{Binding NewLexSpelling, UpdateSourceTrigger=PropertyChanged}" Width="56" Margin="0,0,6,4" />
-                    <TextBlock Text="Irreg:" VerticalAlignment="Center" Margin="0,0,4,4" />
-                    <TextBox Text="{Binding NewLexIrregulars, UpdateSourceTrigger=PropertyChanged}" Width="80" Margin="0,0,6,4" />
-                    <Button Content="+ Lexeme" Command="{Binding AddLexemeCommand}" Margin="0,0,6,4" />
-                    <Button Content="Seed Swadesh Core" Command="{Binding SeedSwadeshCommand}" Background="{DynamicResource AccentSoftBackgroundBrush}" Foreground="{DynamicResource AccentSoftForegroundBrush}" BorderBrush="{DynamicResource AccentSoftBorderBrush}" Margin="0,0,0,4" />
+                    <TextBox Text="{Binding NewLexUr, UpdateSourceTrigger=PropertyChanged}" Width="72" Margin="0,0,6,4"
+                             ToolTip="Space-separated spoken root sounds in IPA (e.g., k a l a)." />
+                    <StackPanel Orientation="Horizontal" Visibility="{Binding IsAdvancedMode, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="Etym:" VerticalAlignment="Center" Margin="0,0,4,4" />
+                        <TextBox Text="{Binding NewLexEtymology, UpdateSourceTrigger=PropertyChanged}" Width="80" ToolTip="Origin / Etymology note" Margin="0,0,6,4" />
+                        <TextBlock Text="Class:" VerticalAlignment="Center" Margin="0,0,4,4" />
+                        <TextBox Text="{Binding NewLexClass, UpdateSourceTrigger=PropertyChanged}" Width="42" ToolTip="Noun gender / inflectional class" Margin="0,0,6,4" />
+                        <TextBlock Text="Proto UR:" VerticalAlignment="Center" Margin="0,0,4,4" />
+                        <TextBox Text="{Binding NewLexProtoUr, UpdateSourceTrigger=PropertyChanged}" Width="68" ToolTip="Proto-Ur for Diachronic Evolution" Margin="0,0,6,4" />
+                        <TextBlock Text="Tags:" VerticalAlignment="Center" Margin="0,0,4,4" />
+                        <TextBox Text="{Binding NewLexSemanticTags, UpdateSourceTrigger=PropertyChanged}" Width="68" ToolTip="Semantic Tags (e.g. animate, human, mass)" Margin="0,0,6,4" />
+                        <TextBlock Text="Spelling:" VerticalAlignment="Center" Margin="0,0,4,4" />
+                        <TextBox Text="{Binding NewLexSpelling, UpdateSourceTrigger=PropertyChanged}" Width="56" ToolTip="Manual spelling override (optional)" Margin="0,0,6,4" />
+                        <TextBlock Text="Irreg:" VerticalAlignment="Center" Margin="0,0,4,4" />
+                        <TextBox Text="{Binding NewLexIrregulars, UpdateSourceTrigger=PropertyChanged}" Width="80" ToolTip="Suppletive/irregular forms (e.g., Number=Plural:m a n i)" Margin="0,0,6,4" />
+                    </StackPanel>
+                    <Button Content="+ Lexeme" Command="{Binding AddLexemeCommand}" Margin="0,0,6,4"
+                            ToolTip="Add this word entry to your language dictionary." />
+                    <Button Content="Seed Swadesh Core" Command="{Binding SeedSwadeshCommand}" Background="{DynamicResource AccentSoftBackgroundBrush}" Foreground="{DynamicResource AccentSoftForegroundBrush}" BorderBrush="{DynamicResource AccentSoftBorderBrush}" Margin="0,0,0,4"
+                            ToolTip="Populate essential everyday nouns, verbs, pronouns, and adjectives automatically generated from your sound system." />
                 </WrapPanel>
-                <DataGrid ItemsSource="{Binding Lexemes}" AutoGenerateColumns="False" CanUserAddRows="False">
+                <DataGrid ItemsSource="{Binding Lexemes}" AutoGenerateColumns="False" CanUserAddRows="False"
+                          ToolTip="Editable lexicon entries. Click Play to hear the word pronounced aloud.">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="Lemma" Binding="{Binding Lemma}" Width="62" />
                         <DataGridTextColumn Header="POS" Binding="{Binding Pos}" Width="38" />
@@ -62,12 +70,12 @@
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <StackPanel Orientation="Horizontal">
-                                        <Button Content="Play" Padding="4,1" Margin="0,0,2,0" ToolTip="Pronounce UR"
+                                        <Button Content="Play" Padding="4,1" Margin="0,0,2,0" ToolTip="Pronounce word aloud via IPA speech synthesis"
                                                 Command="{Binding DataContext.PronounceLexemeCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                 CommandParameter="{Binding}" />
-                                        <Button Content="WAV" Padding="4,1" Margin="0,0,2,0" ToolTip="Export UR .wav"
+                                        <Button Content="WAV" Padding="4,1" Margin="0,0,2,0" ToolTip="Export spoken word audio as a .wav file"
                                                 Click="OnExportLexemeWavClick" />
-                                        <Button Content="×" Padding="4,1" Margin="0"
+                                        <Button Content="×" Padding="4,1" Margin="0" ToolTip="Delete word from dictionary"
                                                 Command="{Binding DataContext.RemoveLexemeCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                 CommandParameter="{Binding}" />
                                     </StackPanel>
@@ -79,22 +87,25 @@
             </DockPanel>
         </GroupBox>
 
-        <GridSplitter Grid.Row="0" Grid.Column="1" Width="6" HorizontalAlignment="Center" VerticalAlignment="Stretch" Cursor="SizeWE" Margin="0,0,0,4" />
+        <GridSplitter Grid.Row="0" Grid.Column="1" Width="6" HorizontalAlignment="Center" VerticalAlignment="Stretch" Cursor="SizeWE" Margin="0,0,0,4"
+                      ToolTip="Drag horizontally to resize Lexicon and Affixes panels" />
 
         <!-- Affixes Editor -->
-        <GroupBox Grid.Row="0" Grid.Column="2" Header="Inflectional, Conditioned &amp; Non-Linear Morphology (Prefix/Suffix/Infix/Circumfix/Template/Ablaut)" Margin="4,0,0,4">
+        <GroupBox Grid.Row="0" Grid.Column="2" Header="Word Endings &amp; Inflectional Rules" Margin="4,0,0,4">
             <DockPanel>
                 <WrapPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
-                    <TextBox Text="{Binding NewAffixName, UpdateSourceTrigger=PropertyChanged}" Width="76" ToolTip="Rule Name" Margin="0,0,4,4" />
-                    <TextBox Text="{Binding NewAffixPos, UpdateSourceTrigger=PropertyChanged}" Width="38" ToolTip="POS" Margin="0,0,4,4" />
-                    <TextBox Text="{Binding NewAffixFeatName, UpdateSourceTrigger=PropertyChanged}" Width="64" ToolTip="Feature Name (e.g. Number, Class, Template)" Margin="0,0,4,4" />
-                    <TextBox Text="{Binding NewAffixFeatVal, UpdateSourceTrigger=PropertyChanged}" Width="50" ToolTip="Feature Value" Margin="0,0,4,4" />
-                    <TextBox Text="{Binding NewAffixForm, UpdateSourceTrigger=PropertyChanged}" Width="72" ToolTip="Form / Template / Ablaut (e.g. -i, um, ge+...+t, C1 a C2 a, a -> o, V -> [-back])" Margin="0,0,4,4" />
-                    <TextBox Text="{Binding NewAffixCondition, UpdateSourceTrigger=PropertyChanged}" Width="82" ToolTip="Condition (e.g. [+sibilant], [-voice], [class=Fem])" Margin="0,0,4,4" />
-                    <ComboBox ItemsSource="{Binding AffixTypes}" SelectedItem="{Binding NewAffixType}" Width="84" ToolTip="Morphology Kind" Margin="0,0,6,4" />
-                    <Button Content="+ Affix" Command="{Binding AddAffixCommand}" Margin="0,0,0,4" />
+                    <TextBox Text="{Binding NewAffixName, UpdateSourceTrigger=PropertyChanged}" Width="76" ToolTip="Affix rule label (e.g. Plural, Past Tense)" Margin="0,0,4,4" />
+                    <TextBox Text="{Binding NewAffixPos, UpdateSourceTrigger=PropertyChanged}" Width="38" ToolTip="Target Part of Speech (e.g. N, V, ADJ)" Margin="0,0,4,4" />
+                    <TextBox Text="{Binding NewAffixFeatName, UpdateSourceTrigger=PropertyChanged}" Width="64" ToolTip="Grammatical category (e.g. Number, Tense, Case)" Margin="0,0,4,4" />
+                    <TextBox Text="{Binding NewAffixFeatVal, UpdateSourceTrigger=PropertyChanged}" Width="50" ToolTip="Grammatical value (e.g. Plural, Past)" Margin="0,0,4,4" />
+                    <TextBox Text="{Binding NewAffixForm, UpdateSourceTrigger=PropertyChanged}" Width="72" ToolTip="Prefix/suffix sounds (-s, re-) or non-linear pattern (e.g. um, ge+...+t, a -> o)" Margin="0,0,4,4" />
+                    <TextBox Text="{Binding NewAffixCondition, UpdateSourceTrigger=PropertyChanged}" Width="82" Visibility="{Binding IsAdvancedMode, Converter={StaticResource BoolToVis}}" ToolTip="Allomorph feature condition (e.g. [+sibilant], [-voice], [class=Fem])" Margin="0,0,4,4" />
+                    <ComboBox ItemsSource="{Binding AffixTypes}" SelectedItem="{Binding NewAffixType}" Width="84" Visibility="{Binding IsAdvancedMode, Converter={StaticResource BoolToVis}}" ToolTip="Morphology mechanism: Prefix, Suffix, Infix, Circumfix, Template, or Ablaut" Margin="0,0,6,4" />
+                    <Button Content="+ Affix" Command="{Binding AddAffixCommand}" Margin="0,0,0,4"
+                            ToolTip="Add this grammatical ending or prefix rule." />
                 </WrapPanel>
-                <DataGrid ItemsSource="{Binding Affixes}" AutoGenerateColumns="False" CanUserAddRows="False">
+                <DataGrid ItemsSource="{Binding Affixes}" AutoGenerateColumns="False" CanUserAddRows="False"
+                          ToolTip="Ordered inflectional rules applied to roots before sound rules run.">
                     <DataGrid.Columns>
                         <DataGridCheckBoxColumn Header="On" Binding="{Binding Enabled}" Width="34" />
                         <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="86" />
@@ -116,13 +127,13 @@
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <StackPanel Orientation="Horizontal">
-                                        <Button Content="↑" Padding="4,1" Margin="0,0,2,0"
+                                        <Button Content="↑" Padding="4,1" Margin="0,0,2,0" ToolTip="Apply rule earlier"
                                                 Command="{Binding DataContext.MoveAffixUpCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                 CommandParameter="{Binding}" />
-                                        <Button Content="↓" Padding="4,1" Margin="0,0,2,0"
+                                        <Button Content="↓" Padding="4,1" Margin="0,0,2,0" ToolTip="Apply rule later"
                                                 Command="{Binding DataContext.MoveAffixDownCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                 CommandParameter="{Binding}" />
-                                        <Button Content="×" Padding="4,1" Margin="0"
+                                        <Button Content="×" Padding="4,1" Margin="0" ToolTip="Delete affix rule"
                                                 Command="{Binding DataContext.RemoveAffixCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                 CommandParameter="{Binding}" />
                                     </StackPanel>
@@ -134,15 +145,18 @@
             </DockPanel>
         </GroupBox>
 
-        <GridSplitter Grid.Row="1" Grid.ColumnSpan="3" Height="6" HorizontalAlignment="Stretch" VerticalAlignment="Center" Cursor="SizeNS" />
+        <GridSplitter Grid.Row="1" Grid.ColumnSpan="3" Height="6" HorizontalAlignment="Stretch" VerticalAlignment="Center" Cursor="SizeNS"
+                      ToolTip="Drag vertically to resize bottom word-formation and numeral generators" />
 
         <!-- Bottom: Derivational Word Formation + Live Morphology Realizer Preview -->
         <ScrollViewer Grid.Row="2" Grid.ColumnSpan="3" VerticalScrollBarVisibility="Auto" Margin="0,4,0,0">
             <StackPanel>
-            <GroupBox Header="Derivational Word Formation &amp; Compounding" Margin="0,0,0,8">
+            <GroupBox Header="Derivational Word Formation &amp; Compounding" Margin="0,0,0,8"
+                      Visibility="{Binding IsAdvancedMode, Converter={StaticResource BoolToVis}}">
                 <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock Text="Mode:" VerticalAlignment="Center" Margin="0,0,4,4" />
-                    <ComboBox ItemsSource="{Binding DerivationalModes}" SelectedItem="{Binding SelectedDerivMode}" Width="96" Margin="0,0,8,4" />
+                    <ComboBox ItemsSource="{Binding DerivationalModes}" SelectedItem="{Binding SelectedDerivMode}" Width="96" Margin="0,0,8,4"
+                              ToolTip="Combine two existing roots into a compound or apply a derivational affix." />
                     <TextBlock Text="Base 1:" VerticalAlignment="Center" Margin="0,0,4,4" />
                     <ComboBox ItemsSource="{Binding LexemeIds}" Text="{Binding DerivBase1, UpdateSourceTrigger=PropertyChanged}" IsEditable="True" Width="95" Margin="0,0,8,4" />
                     <TextBlock Text="Stem 2 / Affix:" VerticalAlignment="Center" Margin="0,0,4,4" />
@@ -153,7 +167,8 @@
                     <TextBox Text="{Binding DerivNewPos, UpdateSourceTrigger=PropertyChanged}" Width="42" Margin="0,0,8,4" />
                     <TextBlock Text="Gloss:" VerticalAlignment="Center" Margin="0,0,4,4" />
                     <TextBox Text="{Binding DerivNewGloss, UpdateSourceTrigger=PropertyChanged}" Width="110" Margin="0,0,8,4" />
-                    <Button Content="Derive &amp; Add" Command="{Binding DeriveLexemeCommand}" Background="{DynamicResource PrimaryButtonBackgroundBrush}" Foreground="{DynamicResource PrimaryButtonForegroundBrush}" Margin="0,0,8,4" />
+                    <Button Content="Derive &amp; Add" Command="{Binding DeriveLexemeCommand}" Background="{DynamicResource PrimaryButtonBackgroundBrush}" Foreground="{DynamicResource PrimaryButtonForegroundBrush}" Margin="0,0,8,4"
+                            ToolTip="Combine stems/affixes and save the new derived word directly into the lexicon." />
                     <TextBlock Text="{Binding DerivStatusMessage}" VerticalAlignment="Center" Foreground="{DynamicResource SuccessForegroundBrush}" FontSize="12" Margin="0,0,0,4" />
                 </WrapPanel>
             </GroupBox>
@@ -161,16 +176,16 @@
             <GroupBox Header="Live Morphology Realizer Preview" Margin="0,0,0,8">
                 <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock Text="Lemma:" VerticalAlignment="Center" Margin="0,0,4,0" />
-                    <TextBox Text="{Binding MorphPreviewLemma, UpdateSourceTrigger=PropertyChanged}" Width="110" Margin="0,0,10,0" />
+                    <TextBox Text="{Binding MorphPreviewLemma, UpdateSourceTrigger=PropertyChanged}" Width="110" Margin="0,0,10,0" ToolTip="Dictionary lemma to inflect" />
                     <TextBlock Text="POS:" VerticalAlignment="Center" Margin="0,0,4,0" />
-                    <TextBox Text="{Binding MorphPreviewPos, UpdateSourceTrigger=PropertyChanged}" Width="55" Margin="0,0,10,0" />
+                    <TextBox Text="{Binding MorphPreviewPos, UpdateSourceTrigger=PropertyChanged}" Width="55" Margin="0,0,10,0" ToolTip="Part of speech (N, V, ADJ)" />
                     <TextBlock Text="Feature:" VerticalAlignment="Center" Margin="0,0,4,0" />
-                    <TextBox Text="{Binding MorphPreviewFeatName, UpdateSourceTrigger=PropertyChanged}" Width="90" Margin="0,0,6,0" />
+                    <TextBox Text="{Binding MorphPreviewFeatName, UpdateSourceTrigger=PropertyChanged}" Width="90" Margin="0,0,6,0" ToolTip="Grammatical feature name (e.g. Number)" />
                     <TextBlock Text="=" VerticalAlignment="Center" Margin="0,0,6,0" />
-                    <TextBox Text="{Binding MorphPreviewFeatVal, UpdateSourceTrigger=PropertyChanged}" Width="80" Margin="0,0,10,0" />
-                    <Button Content="Realize" Command="{Binding RefreshMorphPreviewCommand}" Margin="0,0,6,0" />
-                    <Button Content="Pronounce" Command="{Binding PronounceMorphPreviewCommand}" Margin="0,0,6,0" />
-                    <Button Content="Export .wav..." Click="OnExportMorphPreviewWavClick" Margin="0,0,10,0" />
+                    <TextBox Text="{Binding MorphPreviewFeatVal, UpdateSourceTrigger=PropertyChanged}" Width="80" Margin="0,0,10,0" ToolTip="Target value (e.g. Plural)" />
+                    <Button Content="Realize" Command="{Binding RefreshMorphPreviewCommand}" Margin="0,0,6,0" ToolTip="Compute the inflected form of the word" />
+                    <Button Content="Pronounce" Command="{Binding PronounceMorphPreviewCommand}" Margin="0,0,6,0" ToolTip="Speak the inflected word aloud" />
+                    <Button Content="Export .wav..." Click="OnExportMorphPreviewWavClick" Margin="0,0,10,0" ToolTip="Save the inflected word audio to .wav" />
                     <TextBlock Text="UR Realized:" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" Margin="4,0,6,0" />
                     <TextBlock Text="{Binding MorphPreviewOutput}" VerticalAlignment="Center" FontWeight="SemiBold" FontFamily="Consolas" FontSize="14" Foreground="{DynamicResource TextPrimaryBrush}" />
                 </WrapPanel>
@@ -180,22 +195,28 @@
                 <StackPanel>
                     <WrapPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,6">
                         <TextBlock Text="Base:" VerticalAlignment="Center" Margin="0,0,4,4" />
-                        <ComboBox ItemsSource="{Binding NumeralBaseOptions}" SelectedItem="{Binding SelectedNumeralBase}" Text="{Binding NumeralBaseText, UpdateSourceTrigger=PropertyChanged}" IsEditable="True" Width="62" ToolTip="Type any base (2-100, e.g. 10, 20, 60)" Margin="0,0,8,4" />
-                        <TextBlock Text="Sub:" VerticalAlignment="Center" Margin="0,0,4,4" />
-                        <ComboBox ItemsSource="{Binding NumeralSubBaseOptions}" SelectedItem="{Binding SelectedNumeralSubBase}" Text="{Binding NumeralSubBaseText, UpdateSourceTrigger=PropertyChanged}" IsEditable="True" Width="54" ToolTip="Optional sub-base (0 = off, e.g. 10 for Base-60 Sumerian)" Margin="0,0,8,4" />
+                        <ComboBox ItemsSource="{Binding NumeralBaseOptions}" SelectedItem="{Binding SelectedNumeralBase}" Text="{Binding NumeralBaseText, UpdateSourceTrigger=PropertyChanged}" IsEditable="True" Width="62" ToolTip="Counting base (10 = decimal, 20 = vigesimal, 12 = duodecimal, etc.)" Margin="0,0,8,4" />
+                        <StackPanel Orientation="Horizontal" Visibility="{Binding IsAdvancedMode, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="Sub:" VerticalAlignment="Center" Margin="0,0,4,4" />
+                            <ComboBox ItemsSource="{Binding NumeralSubBaseOptions}" SelectedItem="{Binding SelectedNumeralSubBase}" Text="{Binding NumeralSubBaseText, UpdateSourceTrigger=PropertyChanged}" IsEditable="True" Width="54" ToolTip="Optional sub-base (0 = off, e.g. 10 for Base-60 Sumerian)" Margin="0,0,8,4" />
+                        </StackPanel>
                         <TextBlock Text="Order:" VerticalAlignment="Center" Margin="0,0,4,4" />
-                        <ComboBox ItemsSource="{Binding NumeralOrders}" SelectedItem="{Binding SelectedNumeralOrder}" Width="105" Margin="0,0,8,4" />
-                        <TextBlock Text="Add Link:" VerticalAlignment="Center" Margin="0,0,4,4" />
-                        <TextBox Text="{Binding NumeralAdditiveLinker, UpdateSourceTrigger=PropertyChanged}" Width="54" ToolTip="Additive linker (e.g. e t / na)" Margin="0,0,8,4" />
-                        <TextBlock Text="Mult Link:" VerticalAlignment="Center" Margin="0,0,4,4" />
-                        <TextBox Text="{Binding NumeralMultiplierLinker, UpdateSourceTrigger=PropertyChanged}" Width="54" ToolTip="Multiplier linker" Margin="0,0,8,4" />
-                        <TextBlock Text="Ord Pre:" VerticalAlignment="Center" Margin="0,0,4,4" />
-                        <TextBox Text="{Binding NumeralOrdinalPrefix, UpdateSourceTrigger=PropertyChanged}" Width="52" Margin="0,0,8,4" />
-                        <TextBlock Text="Ord Suf:" VerticalAlignment="Center" Margin="0,0,4,4" />
-                        <TextBox Text="{Binding NumeralOrdinalSuffix, UpdateSourceTrigger=PropertyChanged}" Width="52" Margin="0,0,8,4" />
-                        <TextBlock Text="Classifier:" VerticalAlignment="Center" Margin="0,0,4,4" />
-                        <TextBox Text="{Binding NumeralClassifier, UpdateSourceTrigger=PropertyChanged}" Width="52" Margin="0,0,8,4" />
-                        <Button Content="Seed Numerals to Lexicon" Command="{Binding SeedNumeralsCommand}" Background="{DynamicResource AccentSoftBackgroundBrush}" Foreground="{DynamicResource AccentSoftForegroundBrush}" BorderBrush="{DynamicResource AccentSoftBorderBrush}" Margin="0,0,8,4" />
+                        <ComboBox ItemsSource="{Binding NumeralOrders}" SelectedItem="{Binding SelectedNumeralOrder}" Width="105" Margin="0,0,8,4"
+                                  ToolTip="Determines whether larger multipliers precede or follow ones digits (e.g. twenty-one vs one-and-twenty)." />
+                        <StackPanel Orientation="Horizontal" Visibility="{Binding IsAdvancedMode, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="Add Link:" VerticalAlignment="Center" Margin="0,0,4,4" />
+                            <TextBox Text="{Binding NumeralAdditiveLinker, UpdateSourceTrigger=PropertyChanged}" Width="54" ToolTip="Additive linker (e.g. e t / na)" Margin="0,0,8,4" />
+                            <TextBlock Text="Mult Link:" VerticalAlignment="Center" Margin="0,0,4,4" />
+                            <TextBox Text="{Binding NumeralMultiplierLinker, UpdateSourceTrigger=PropertyChanged}" Width="54" ToolTip="Multiplier linker" Margin="0,0,8,4" />
+                            <TextBlock Text="Ord Pre:" VerticalAlignment="Center" Margin="0,0,4,4" />
+                            <TextBox Text="{Binding NumeralOrdinalPrefix, UpdateSourceTrigger=PropertyChanged}" Width="52" ToolTip="Prefix for ordinal numbers (1st, 2nd...)" Margin="0,0,8,4" />
+                            <TextBlock Text="Ord Suf:" VerticalAlignment="Center" Margin="0,0,4,4" />
+                            <TextBox Text="{Binding NumeralOrdinalSuffix, UpdateSourceTrigger=PropertyChanged}" Width="52" ToolTip="Suffix for ordinal numbers (-th)" Margin="0,0,8,4" />
+                            <TextBlock Text="Classifier:" VerticalAlignment="Center" Margin="0,0,4,4" />
+                            <TextBox Text="{Binding NumeralClassifier, UpdateSourceTrigger=PropertyChanged}" Width="52" ToolTip="Optional numeral classifier particle" Margin="0,0,8,4" />
+                        </StackPanel>
+                        <Button Content="Seed Numerals to Lexicon" Command="{Binding SeedNumeralsCommand}" Background="{DynamicResource AccentSoftBackgroundBrush}" Foreground="{DynamicResource AccentSoftForegroundBrush}" BorderBrush="{DynamicResource AccentSoftBorderBrush}" Margin="0,0,8,4"
+                                ToolTip="Auto-generate base digit and power roots and save them to the Lexicon." />
                         <TextBlock Text="{Binding NumeralSeedStatus}" VerticalAlignment="Center" Foreground="{DynamicResource SuccessForegroundBrush}" FontSize="11.5" Margin="0,0,0,4" />
                     </WrapPanel>
                     <WrapPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,6">
