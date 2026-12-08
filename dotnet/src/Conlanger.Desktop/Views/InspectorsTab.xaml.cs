@@ -69,4 +69,27 @@ public partial class InspectorsTab : UserControl
             vm.StatusMessage = $"Export failed: {ex.Message}";
         }
     }
+
+    private async void ExportInspectorWav_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainViewModel vm) return;
+        try
+        {
+            var wav = await vm.SynthesizeInspectorLexemeWavAsync();
+            if (wav.Length == 0) { vm.StatusMessage = "No pronounceable IPA segments to export"; return; }
+            string slug = string.IsNullOrWhiteSpace(vm.SelectedInspectorLexeme) ? "lexeme" : vm.SelectedInspectorLexeme;
+            var dlg = new SaveFileDialog
+            {
+                Filter = "WAVE Audio (*.wav)|*.wav",
+                FileName = $"{slug}.wav"
+            };
+            if (dlg.ShowDialog() != true) return;
+            await File.WriteAllBytesAsync(dlg.FileName, wav);
+            vm.StatusMessage = $"Exported audio to {Path.GetFileName(dlg.FileName)}";
+        }
+        catch
+        {
+            vm.StatusMessage = "Failed to export WAV audio";
+        }
+    }
 }

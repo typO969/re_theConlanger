@@ -364,6 +364,286 @@ export function stopAudioPreview(): void {
   }
 }
 
+const WAV_SAMPLE_RATE = 22050;
+
+function synthesizeIpaSamples(
+  ipaInput: string,
+  sampleRate: number,
+  resolvedContour: Exclude<IntonationContour, 'Auto'>
+): Float32Array {
+  const frames = buildIpaPlaybackFrames(ipaInput);
+  const firstSpeech = frames.find((f) => f.phone !== ' ');
+  if (!firstSpeech) return new Float32Array(0);
+
+  const frameCounts = frames.map((f) => Math.max(1, Math.floor(f.durationSec * sampleRate)));
+  const totalSamples = frameCounts.reduce((acc, n) => acc + n, 0);
+  const rawOut = new Float32Array(totalSamples);
+
+  const rF1 = new Resonator();
+  const rF2 = new Resonator();
+  const rF3 = new Resonator();
+  const rF4 = new Resonator();
+  const rNasal = new Resonator();
+  const rNoise = new Resonator();
+
+  let phase = 0;
+  let prevPulse = 0;
+  let prevBreath = 0;
+  let curF1 = firstSpeech.spec.f1;
+  let curF2 = firstSpeech.spec.f2;
+  let curF3 = firstSpeech.spec.f3;
+  let smoothVoiced = 0;
+  let smoothNoise = 0;
+  let smoothF0 = 128;
+  let smoothNoiseFreq = 1600;
+  let smoothNoiseBw = 1200;
+  let deEssLp = 0;
+  let deEssEnv = 0;
+  let globalIdx = 0;
+
+  // Deterministic pseudo-random breath noise for reproducible WAV + speech output
+  let rngState = 0x5f3759df;
+  const nextRand = () => {
+    rngState = (rngState * 1664525 + 1013904223) >>> 0;
+    return (rngState / 0xffffffff) * 2 - 1;
+  };
+
+  const coartCoeff = 1 - Math.exp(-1 / (sampleRate * 0.011));
+  const envSmoothCoeff = 1 - Math.exp(-1 / (sampleRate * 0.0038));
+  const lpAlpha = 1 - Math.exp((-2 * Math.PI * 3100) / sampleRate);
+  const deEssAtt = 1 - Math.exp(-1 / (sampleRate * 0.002));
+  const deEssRel = 1 - Math.exp(-1 / (sampleRate * 0.028));
+
+  for (let fIdx = 0; fIdx < frames.length; fIdx++) {
+    const frame = frames[fIdx];
+    const len = frameCounts[fIdx];
+    const spec = frame.spec;
+    const isPause = frame.phone === ' ';
+    const hasTone = Boolean(frame.toneContour && frame.toneContour.length > 0);
+
+    for (let n = 0; n < len; n++) {
+      const u = n / len;
+      const progress = globalIdx / Math.max(1, totalSamples);
+      const intonationMul = sampleIntonationMultiplier(resolvedContour, progress, hasTone);
+      const toneMul = hasTone ? sampleContour(frame.toneContour, u) : 1;
+      const f0Target = frame.f0 * intonationMul * toneMul;
+
+      let tgtVoiced = 0;
+      let tgtNoise = 0;
+      let tgtNoiseFreq = spec.noiseFreq;
+      let tgtNoiseBw = spec.noiseBw;
+
+      if (!isPause) {
+        let tgtF1 = spec.f1;
+        let tgtF2 = spec.f2;
+        let tgtF3 = spec.f3;
+        if (u > 0.72 && fIdx + 1 < frames.length && frames[fIdx + 1].phone !== ' ') {
+          const nextSpec = frames[fIdx + 1].spec;
+          const look = ((u - 0.72) / 0.28) * 0.35;
+          tgtF1 = tgtF1 * (1 - look) + nextSpec.f1 * look;
+          tgtF2 = tgtF2 * (1 - look) + nextSpec.f2 * look;
+          tgtF3 = tgtF3 * (1 - look) + nextSpec.f3 * look;
+        }
+        curF1 += (tgtF1 - curF1) * coartCoeff;
+        curF2 += (tgtF2 - curF2) * coartCoeff;
+        curF3 += (tgtF3 - curF3) * coartCoeff;
+        smoothF0 += (f0Target - smoothF0) * (hasTone ? 0.012 : 0.004);
+
+        if (spec.manner === 'stop') {
+          if (frame.ejective) {
+            if (u < 0.50) {
+              tgtVoiced = 0;
+            } else if (u < 0.68) {
+              const s = Math.sin((Math.PI * (u - 0.50)) / 0.18);
+              tgtNoise = spec.noiseAmp * 1.15 * s * s;
+              tgtVoiced = 0.02;
+            } else {
+              tgtNoise = 0;
+              tgtVoiced = u > 0.86 ? 0.12 : 0;
+            }
+          } else if (frame.aspirated) {
+            if (u < 0.38) {
+              tgtVoiced = spec.voiced ? 0.14 : 0;
+            } else if (u < 0.54) {
+              const s = Math.sin((Math.PI * (u - 0.38)) / 0.16);
+              tgtNoise = spec.noiseAmp * 0.92 * s * s;
+              tgtVoiced = 0.02;
+            } else {
+              const aspU = (u - 0.54) / 0.46;
+              const votEnv = Math.sin(Math.PI * Math.pow(aspU, 0.75));
+              tgtNoise = 0.115 * votEnv;
+              tgtNoiseFreq = 1380;
+              tgtNoiseBw = 1480;
+              tgtVoiced = aspU > 0.72 ? 0.35 * ((aspU - 0.72) / 0.28) : 0.02;
+            }
+          } else {
+            if (u < 0.56) {
+              tgtVoiced = spec.voiced ? 0.18 : 0;
+            } else if (u < 0.76) {
+              const s = Math.sin((Math.PI * (u - 0.56)) / 0.20);
+              const burstEnv = s * s;
+              tgtNoise = spec.noiseAmp * burstEnv;
+              tgtVoiced = spec.voiced ? 0.34 : 0.02;
+            } else {
+              const votEnv = 1 - (u - 0.76) / 0.24;
+              tgtNoise = spec.voiced ? spec.noiseAmp * 0.08 * votEnv : spec.noiseAmp * 0.22 * votEnv;
+              tgtVoiced = spec.voiced ? 0.68 * (1 - votEnv * 0.42) : 0.08;
+            }
+          }
+        } else if (spec.manner === 'affricate') {
+          if (u < 0.32) {
+            tgtVoiced = spec.voiced ? 0.16 : 0;
+          } else if (u < 0.46) {
+            const s = Math.sin((Math.PI * (u - 0.32)) / 0.14);
+            tgtNoise = spec.noiseAmp * 0.85 * s * s;
+            tgtVoiced = spec.voiced ? 0.30 : 0.02;
+          } else if (frame.aspirated && u >= 0.78) {
+            const aspU = (u - 0.78) / 0.22;
+            tgtNoise = 0.105 * Math.sin(Math.PI * (1 - aspU * 0.5));
+            tgtNoiseFreq = 1420;
+            tgtNoiseBw = 1480;
+            tgtVoiced = aspU * 0.18;
+          } else {
+            const fricLen = frame.aspirated ? 0.32 : 0.54;
+            const fricU = Math.min(1, (u - 0.46) / fricLen);
+            const fricEnv = Math.sin(Math.PI * Math.pow(fricU, 0.85));
+            tgtNoise = spec.noiseAmp * fricEnv;
+            tgtVoiced = spec.voiced ? 0.44 * fricEnv : 0;
+          }
+        } else if (spec.manner === 'fricative') {
+          const env = Math.sin(Math.PI * Math.pow(u, 0.85));
+          tgtNoise = spec.noiseAmp * env;
+          tgtVoiced = spec.voiced ? 0.48 * env : 0;
+        } else {
+          const env = u < 0.10 ? u / 0.10 : u > 0.90 ? (1 - u) / 0.10 : 1;
+          const trillMod = spec.isTrill ? 0.68 + 0.32 * Math.cos(2 * Math.PI * 26 * (globalIdx / sampleRate)) : 1;
+          tgtVoiced = (spec.manner === 'nasal' ? 0.78 : 1) * env * trillMod * frame.gain;
+          tgtNoise = 0.015 * env;
+        }
+
+        if (tgtNoiseFreq > 0) {
+          smoothNoiseFreq += (tgtNoiseFreq - smoothNoiseFreq) * 0.03;
+          smoothNoiseBw += (tgtNoiseBw - smoothNoiseBw) * 0.03;
+        }
+      }
+
+      smoothVoiced += (tgtVoiced - smoothVoiced) * envSmoothCoeff;
+      smoothNoise += (tgtNoise - smoothNoise) * envSmoothCoeff;
+
+      const f0 = smoothF0 * (1 + 0.007 * Math.sin(2 * Math.PI * 5.0 * (globalIdx / sampleRate)));
+      phase += f0 / sampleRate;
+      if (phase >= 1) phase -= 1;
+
+      const tp = 0.42;
+      const tn = 0.16;
+      const glottalRaw =
+        phase < tp
+          ? 0.5 * (1 - Math.cos((Math.PI * phase) / tp))
+          : phase < tp + tn
+            ? Math.cos((Math.PI * (phase - tp)) / (2 * tn))
+            : 0;
+      const glottalRad = glottalRaw - 0.96 * prevPulse;
+      prevPulse = glottalRaw;
+
+      const rawRand = nextRand();
+      const softNoise = 0.65 * rawRand + 0.35 * prevBreath;
+      prevBreath = rawRand;
+
+      const vocalExcitation = (glottalRad * 0.96 + softNoise * 0.022) * smoothVoiced;
+      const isPureNasal = !isPause && spec.manner === 'nasal';
+      const isNasalVowel = !isPause && Boolean(frame.nasalized) && spec.manner === 'vowel';
+      const bwScale = isPureNasal ? 1.85 : isNasalVowel ? 1.35 : 1;
+
+      let tract = rF4.process(vocalExcitation, 3550, 260, sampleRate);
+      tract = rF3.process(tract, curF3, 170 * bwScale, sampleRate);
+      tract = rF2.process(tract, curF2, 115 * bwScale, sampleRate);
+      tract = rF1.process(tract, curF1, 82 * bwScale, sampleRate);
+
+      if (isPureNasal) {
+        const murmur = rNasal.process(vocalExcitation * 0.85, 255, 65, sampleRate);
+        tract = tract * 0.42 + murmur * 0.75;
+      } else if (isNasalVowel) {
+        const murmur = rNasal.process(vocalExcitation * 0.72, 260, 72, sampleRate);
+        tract = tract * 0.70 + murmur * 0.42;
+      }
+
+      const fricOut = rNoise.process(softNoise * smoothNoise, smoothNoiseFreq, smoothNoiseBw, sampleRate);
+
+      const mixed = tract * 0.68 + fricOut * 0.32;
+      deEssLp += (mixed - deEssLp) * lpAlpha;
+      const hp = mixed - deEssLp;
+      const hpAbs = Math.abs(hp);
+      deEssEnv += (hpAbs - deEssEnv) * (hpAbs > deEssEnv ? deEssAtt : deEssRel);
+      const excess = Math.max(0, deEssEnv - 0.028);
+      const deEssGain = Math.min(0.72, excess * 5.2);
+      const deEssed = mixed - hp * deEssGain;
+
+      const fadeInSamples = Math.floor(sampleRate * 0.008);
+      const fadeOutSamples = Math.floor(sampleRate * 0.016);
+      let edgeEnv = 1;
+      if (globalIdx < fadeInSamples) edgeEnv = globalIdx / Math.max(1, fadeInSamples);
+      else if (globalIdx > totalSamples - fadeOutSamples) {
+        edgeEnv = (totalSamples - globalIdx) / Math.max(1, fadeOutSamples);
+      }
+
+      rawOut[globalIdx++] = deEssed * Math.max(0, Math.min(1, edgeEnv));
+    }
+  }
+
+  let peak = 1e-6;
+  for (let i = 0; i < rawOut.length; i++) {
+    const a = Math.abs(rawOut[i]);
+    if (a > peak) peak = a;
+  }
+  const norm = Math.min(3.0, 0.82 / peak);
+
+  const out = new Float32Array(totalSamples);
+  for (let i = 0; i < totalSamples; i++) {
+    out[i] = Math.tanh(rawOut[i] * norm);
+  }
+  return out;
+}
+
+export function synthesizeIpaWavBytes(
+  ipaInput: string,
+  fallbackText?: string,
+  contour: IntonationContour = 'Auto'
+): Uint8Array {
+  const resolvedContour = resolveIntonationContour(contour, ipaInput, fallbackText);
+  const samples = synthesizeIpaSamples(ipaInput, WAV_SAMPLE_RATE, resolvedContour);
+  if (samples.length === 0) return new Uint8Array(0);
+
+  const dataBytes = samples.length * 2;
+  const buf = new ArrayBuffer(44 + dataBytes);
+  const view = new DataView(buf);
+
+  const writeAscii = (offset: number, s: string) => {
+    for (let i = 0; i < s.length; i++) view.setUint8(offset + i, s.charCodeAt(i));
+  };
+
+  writeAscii(0, 'RIFF');
+  view.setUint32(4, 36 + dataBytes, true);
+  writeAscii(8, 'WAVE');
+  writeAscii(12, 'fmt ');
+  view.setUint32(16, 16, true); // PCM chunk size
+  view.setUint16(20, 1, true); // PCM format
+  view.setUint16(22, 1, true); // mono
+  view.setUint32(24, WAV_SAMPLE_RATE, true);
+  view.setUint32(28, WAV_SAMPLE_RATE * 2, true); // byteRate
+  view.setUint16(32, 2, true); // blockAlign
+  view.setUint16(34, 16, true); // bitsPerSample
+  writeAscii(36, 'data');
+  view.setUint32(40, dataBytes, true);
+
+  let offset = 44;
+  for (let i = 0; i < samples.length; i++) {
+    const clamped = Math.max(-0.96, Math.min(0.96, samples[i]));
+    view.setInt16(offset, Math.round(clamped * 32767), true);
+    offset += 2;
+  }
+  return new Uint8Array(buf);
+}
+
 export function speakIpaSequence(
   ipaInput: string,
   fallbackText?: string,
@@ -397,226 +677,11 @@ export function speakIpaSequence(
     stopAudioPreview();
     const ctx = new AudioCtx();
     sharedCtx = ctx;
-    const sampleRate = ctx.sampleRate;
-    const frameCounts = frames.map((f) => Math.max(1, Math.floor(f.durationSec * sampleRate)));
-    const totalSamples = frameCounts.reduce((acc, n) => acc + n, 0);
-    const rawOut = new Float32Array(totalSamples);
+    const synthesized = synthesizeIpaSamples(ipaInput, ctx.sampleRate, resolvedContour);
+    if (synthesized.length === 0) return;
 
-    const rF1 = new Resonator();
-    const rF2 = new Resonator();
-    const rF3 = new Resonator();
-    const rF4 = new Resonator();
-    const rNasal = new Resonator();
-    const rNoise = new Resonator();
-
-    const firstSpeech = frames.find((f) => f.phone !== ' ')!;
-    let phase = 0;
-    let prevPulse = 0;
-    let prevBreath = 0;
-    let curF1 = firstSpeech.spec.f1;
-    let curF2 = firstSpeech.spec.f2;
-    let curF3 = firstSpeech.spec.f3;
-    let smoothVoiced = 0;
-    let smoothNoise = 0;
-    let smoothF0 = 128;
-    let smoothNoiseFreq = 1600;
-    let smoothNoiseBw = 1200;
-    let deEssLp = 0;
-    let deEssEnv = 0;
-    let globalIdx = 0;
-
-    const coartCoeff = 1 - Math.exp(-1 / (sampleRate * 0.011));
-    const envSmoothCoeff = 1 - Math.exp(-1 / (sampleRate * 0.0038));
-    const lpAlpha = 1 - Math.exp((-2 * Math.PI * 3100) / sampleRate);
-    const deEssAtt = 1 - Math.exp(-1 / (sampleRate * 0.002));
-    const deEssRel = 1 - Math.exp(-1 / (sampleRate * 0.028));
-
-    for (let fIdx = 0; fIdx < frames.length; fIdx++) {
-      const frame = frames[fIdx];
-      const len = frameCounts[fIdx];
-      const spec = frame.spec;
-      const isPause = frame.phone === ' ';
-      const hasTone = Boolean(frame.toneContour && frame.toneContour.length > 0);
-
-      for (let n = 0; n < len; n++) {
-        const u = n / len;
-        const progress = globalIdx / Math.max(1, totalSamples);
-        const intonationMul = sampleIntonationMultiplier(resolvedContour, progress, hasTone);
-        const toneMul = hasTone ? sampleContour(frame.toneContour, u) : 1;
-        const f0Target = frame.f0 * intonationMul * toneMul;
-
-        let tgtVoiced = 0;
-        let tgtNoise = 0;
-        let tgtNoiseFreq = spec.noiseFreq;
-        let tgtNoiseBw = spec.noiseBw;
-
-        if (!isPause) {
-          let tgtF1 = spec.f1;
-          let tgtF2 = spec.f2;
-          let tgtF3 = spec.f3;
-          if (u > 0.72 && fIdx + 1 < frames.length && frames[fIdx + 1].phone !== ' ') {
-            const nextSpec = frames[fIdx + 1].spec;
-            const look = ((u - 0.72) / 0.28) * 0.35;
-            tgtF1 = tgtF1 * (1 - look) + nextSpec.f1 * look;
-            tgtF2 = tgtF2 * (1 - look) + nextSpec.f2 * look;
-            tgtF3 = tgtF3 * (1 - look) + nextSpec.f3 * look;
-          }
-          curF1 += (tgtF1 - curF1) * coartCoeff;
-          curF2 += (tgtF2 - curF2) * coartCoeff;
-          curF3 += (tgtF3 - curF3) * coartCoeff;
-          smoothF0 += (f0Target - smoothF0) * (hasTone ? 0.012 : 0.004);
-
-          if (spec.manner === 'stop') {
-            if (frame.ejective) {
-              if (u < 0.50) {
-                tgtVoiced = 0;
-              } else if (u < 0.68) {
-                const s = Math.sin((Math.PI * (u - 0.50)) / 0.18);
-                tgtNoise = spec.noiseAmp * 1.15 * s * s;
-                tgtVoiced = 0.02;
-              } else {
-                tgtNoise = 0;
-                tgtVoiced = u > 0.86 ? 0.12 : 0;
-              }
-            } else if (frame.aspirated) {
-              if (u < 0.38) {
-                tgtVoiced = spec.voiced ? 0.14 : 0;
-              } else if (u < 0.54) {
-                const s = Math.sin((Math.PI * (u - 0.38)) / 0.16);
-                tgtNoise = spec.noiseAmp * 0.92 * s * s;
-                tgtVoiced = 0.02;
-              } else {
-                const aspU = (u - 0.54) / 0.46;
-                const votEnv = Math.sin(Math.PI * Math.pow(aspU, 0.75));
-                tgtNoise = 0.115 * votEnv;
-                tgtNoiseFreq = 1380;
-                tgtNoiseBw = 1480;
-                tgtVoiced = aspU > 0.72 ? 0.35 * ((aspU - 0.72) / 0.28) : 0.02;
-              }
-            } else {
-              if (u < 0.56) {
-                tgtVoiced = spec.voiced ? 0.18 : 0;
-              } else if (u < 0.76) {
-                const s = Math.sin((Math.PI * (u - 0.56)) / 0.20);
-                const burstEnv = s * s;
-                tgtNoise = spec.noiseAmp * burstEnv;
-                tgtVoiced = spec.voiced ? 0.34 : 0.02;
-              } else {
-                const votEnv = 1 - (u - 0.76) / 0.24;
-                tgtNoise = spec.voiced ? spec.noiseAmp * 0.08 * votEnv : spec.noiseAmp * 0.22 * votEnv;
-                tgtVoiced = spec.voiced ? 0.68 * (1 - votEnv * 0.42) : 0.08;
-              }
-            }
-          } else if (spec.manner === 'affricate') {
-            if (u < 0.32) {
-              tgtVoiced = spec.voiced ? 0.16 : 0;
-            } else if (u < 0.46) {
-              const s = Math.sin((Math.PI * (u - 0.32)) / 0.14);
-              tgtNoise = spec.noiseAmp * 0.85 * s * s;
-              tgtVoiced = spec.voiced ? 0.30 : 0.02;
-            } else if (frame.aspirated && u >= 0.78) {
-              const aspU = (u - 0.78) / 0.22;
-              tgtNoise = 0.105 * Math.sin(Math.PI * (1 - aspU * 0.5));
-              tgtNoiseFreq = 1420;
-              tgtNoiseBw = 1480;
-              tgtVoiced = aspU * 0.18;
-            } else {
-              const fricLen = frame.aspirated ? 0.32 : 0.54;
-              const fricU = Math.min(1, (u - 0.46) / fricLen);
-              const fricEnv = Math.sin(Math.PI * Math.pow(fricU, 0.85));
-              tgtNoise = spec.noiseAmp * fricEnv;
-              tgtVoiced = spec.voiced ? 0.44 * fricEnv : 0;
-            }
-          } else if (spec.manner === 'fricative') {
-            const env = Math.sin(Math.PI * Math.pow(u, 0.85));
-            tgtNoise = spec.noiseAmp * env;
-            tgtVoiced = spec.voiced ? 0.48 * env : 0;
-          } else {
-            const env = u < 0.10 ? u / 0.10 : u > 0.90 ? (1 - u) / 0.10 : 1;
-            const trillMod = spec.isTrill ? 0.68 + 0.32 * Math.cos(2 * Math.PI * 26 * (globalIdx / sampleRate)) : 1;
-            tgtVoiced = (spec.manner === 'nasal' ? 0.78 : 1) * env * trillMod * frame.gain;
-            tgtNoise = 0.015 * env;
-          }
-
-          if (tgtNoiseFreq > 0) {
-            smoothNoiseFreq += (tgtNoiseFreq - smoothNoiseFreq) * 0.03;
-            smoothNoiseBw += (tgtNoiseBw - smoothNoiseBw) * 0.03;
-          }
-        }
-
-        smoothVoiced += (tgtVoiced - smoothVoiced) * envSmoothCoeff;
-        smoothNoise += (tgtNoise - smoothNoise) * envSmoothCoeff;
-
-        const f0 = smoothF0 * (1 + 0.007 * Math.sin(2 * Math.PI * 5.0 * (globalIdx / sampleRate)));
-        phase += f0 / sampleRate;
-        if (phase >= 1) phase -= 1;
-
-        const tp = 0.42;
-        const tn = 0.16;
-        const glottalRaw =
-          phase < tp
-            ? 0.5 * (1 - Math.cos((Math.PI * phase) / tp))
-            : phase < tp + tn
-              ? Math.cos((Math.PI * (phase - tp)) / (2 * tn))
-              : 0;
-        const glottalRad = glottalRaw - 0.96 * prevPulse;
-        prevPulse = glottalRaw;
-
-        const rawRand = Math.random() * 2 - 1;
-        const softNoise = 0.65 * rawRand + 0.35 * prevBreath;
-        prevBreath = rawRand;
-
-        const vocalExcitation = (glottalRad * 0.96 + softNoise * 0.022) * smoothVoiced;
-        const isPureNasal = !isPause && spec.manner === 'nasal';
-        const isNasalVowel = !isPause && Boolean(frame.nasalized) && spec.manner === 'vowel';
-        const bwScale = isPureNasal ? 1.85 : isNasalVowel ? 1.35 : 1;
-
-        let tract = rF4.process(vocalExcitation, 3550, 260, sampleRate);
-        tract = rF3.process(tract, curF3, 170 * bwScale, sampleRate);
-        tract = rF2.process(tract, curF2, 115 * bwScale, sampleRate);
-        tract = rF1.process(tract, curF1, 82 * bwScale, sampleRate);
-
-        if (isPureNasal) {
-          const murmur = rNasal.process(vocalExcitation * 0.85, 255, 65, sampleRate);
-          tract = tract * 0.42 + murmur * 0.75;
-        } else if (isNasalVowel) {
-          const murmur = rNasal.process(vocalExcitation * 0.72, 260, 72, sampleRate);
-          tract = tract * 0.70 + murmur * 0.42;
-        }
-
-        const fricOut = rNoise.process(softNoise * smoothNoise, smoothNoiseFreq, smoothNoiseBw, sampleRate);
-
-        const mixed = tract * 0.68 + fricOut * 0.32;
-        deEssLp += (mixed - deEssLp) * lpAlpha;
-        const hp = mixed - deEssLp;
-        const hpAbs = Math.abs(hp);
-        deEssEnv += (hpAbs - deEssEnv) * (hpAbs > deEssEnv ? deEssAtt : deEssRel);
-        const excess = Math.max(0, deEssEnv - 0.028);
-        const deEssGain = Math.min(0.72, excess * 5.2);
-        const deEssed = mixed - hp * deEssGain;
-
-        const fadeInSamples = Math.floor(sampleRate * 0.008);
-        const fadeOutSamples = Math.floor(sampleRate * 0.016);
-        let edgeEnv = 1;
-        if (globalIdx < fadeInSamples) edgeEnv = globalIdx / Math.max(1, fadeInSamples);
-        else if (globalIdx > totalSamples - fadeOutSamples) edgeEnv = (totalSamples - globalIdx) / Math.max(1, fadeOutSamples);
-
-        rawOut[globalIdx++] = deEssed * Math.max(0, Math.min(1, edgeEnv));
-      }
-    }
-
-    let peak = 1e-6;
-    for (let i = 0; i < rawOut.length; i++) {
-      const a = Math.abs(rawOut[i]);
-      if (a > peak) peak = a;
-    }
-    const norm = Math.min(3.0, 0.82 / peak);
-
-    const buffer = ctx.createBuffer(1, totalSamples, sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < totalSamples; i++) {
-      data[i] = Math.tanh(rawOut[i] * norm);
-    }
+    const buffer = ctx.createBuffer(1, synthesized.length, ctx.sampleRate);
+    buffer.getChannelData(0).set(synthesized);
 
     const src = ctx.createBufferSource();
     src.buffer = buffer;

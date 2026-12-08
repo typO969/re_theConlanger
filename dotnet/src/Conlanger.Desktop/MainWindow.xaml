@@ -53,6 +53,7 @@
                     </StackPanel>
 
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Content="Reset Layout" Click="OnResetLayoutClick" ToolTip="Restore default panel proportions across all tabs" Margin="0,0,6,0" />
                         <Button Content="{Binding ThemeToggleLabel}" Command="{Binding ToggleThemeCommand}" Background="{DynamicResource PillBackgroundBrush}" Foreground="{DynamicResource TextPrimaryBrush}" BorderBrush="{DynamicResource BorderBrushPrimary}" Margin="0,0,12,0" />
                         <TextBlock Text="{Binding AutosaveTime}" VerticalAlignment="Center" Foreground="{DynamicResource SuccessForegroundBrush}" FontSize="11" Margin="0,0,12,0" />
                         <TextBlock Text="{Binding StatusMessage}" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" />

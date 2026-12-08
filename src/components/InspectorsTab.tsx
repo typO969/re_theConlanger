@@ -13,7 +13,8 @@ import {
   exportSingleLexemeParadigmMarkdown,
 } from '../core/sketchExporter';
 import { RNG } from '../core/rng';
-import { speakIpaSequence } from '../core/audioPreview';
+import { speakIpaSequence, synthesizeIpaWavBytes } from '../core/audioPreview';
+import { downloadBinaryFile } from '../core/download';
 
 interface InspectorsTabProps {
   state: LanguageProjectState;
@@ -175,6 +176,17 @@ export const InspectorsTab: React.FC<InspectorsTabProps> = ({ state }) => {
           className="px-3 py-1.5 text-sm bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-indigo-800 rounded"
         >
           🔊 Pronounce Lexeme
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            const sr = lexemeInspector.match(/^SR\(Pres\):\s*(.+)$/m)?.[1] ?? '';
+            const wav = synthesizeIpaWavBytes(sr, activeLexeme);
+            if (wav.length > 0) downloadBinaryFile(`${activeLexeme || 'lexeme'}.wav`, wav, 'audio/wav');
+          }}
+          className="px-2.5 py-1.5 text-sm bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 rounded"
+        >
+          ⬇ .wav
         </button>
       </div>
 

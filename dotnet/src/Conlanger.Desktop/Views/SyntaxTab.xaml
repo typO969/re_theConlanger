@@ -98,7 +98,8 @@
                             <TextBox Text="{Binding SyntaxPreviewSeed, UpdateSourceTrigger=PropertyChanged}" Width="64" />
                         </StackPanel>
                         <Button Content="Sample New Seed" Command="{Binding SampleSyntaxSeedCommand}" VerticalAlignment="Bottom" Margin="0,0,6,4" />
-                        <Button Content="Pronounce" Command="{Binding PronounceSyntaxCommand}" VerticalAlignment="Bottom" Margin="0,0,0,4" />
+                        <Button Content="Pronounce" Command="{Binding PronounceSyntaxCommand}" VerticalAlignment="Bottom" Margin="0,0,6,4" />
+                        <Button Content="Export .wav..." Click="OnExportSyntaxWavClick" VerticalAlignment="Bottom" Margin="0,0,0,4" />
                     </WrapPanel>
                 </Grid>
             </StackPanel>
@@ -247,7 +248,8 @@
                         <ComboBox ItemsSource="{Binding SyntaxMoodOptions}" SelectedItem="{Binding ComposerMood}" Width="92" Margin="0,0,4,4" />
                         <ComboBox ItemsSource="{Binding SyntaxVoiceOptions}" SelectedItem="{Binding ComposerVoice}" Width="74" Margin="0,0,8,4" />
                         <Button Content="Compose Phrase" Command="{Binding ComposePhraseCommand}" Background="{DynamicResource PrimaryButtonBackgroundBrush}" Foreground="{DynamicResource PrimaryButtonForegroundBrush}" Margin="0,0,6,4" />
-                        <Button Content="Pronounce" Command="{Binding PronounceComposerCommand}" Margin="0,0,0,4" />
+                        <Button Content="Pronounce" Command="{Binding PronounceComposerCommand}" Margin="0,0,6,4" />
+                        <Button Content="Export .wav..." Click="OnExportComposerWavClick" Margin="0,0,0,4" />
                     </WrapPanel>
                     <Grid>
                         <Grid.ColumnDefinitions>

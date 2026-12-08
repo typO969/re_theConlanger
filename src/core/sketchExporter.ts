@@ -9,7 +9,22 @@ import {
   SyntaxNode,
 } from './languageEngine';
 import { RNG } from './rng';
+import { compileWritingSystemToTtf } from './fontCompiler';
 import { exportShapedSvg, runShapingGraph, tokenizeRawInput } from './writingSystem';
+
+function uint8ToBase64(bytes: Uint8Array): string {
+  if (typeof btoa === 'function') {
+    const chunks: string[] = [];
+    const chunkSize = 0x4000;
+    for (let i = 0; i < bytes.length; i += chunkSize) {
+      const slice = bytes.subarray(i, i + chunkSize);
+      chunks.push(String.fromCharCode(...slice));
+    }
+    return btoa(chunks.join(''));
+  }
+  const bufCtor = (globalThis as unknown as { Buffer?: { from(b: Uint8Array): { toString(enc: string): string } } }).Buffer;
+  return bufCtor ? bufCtor.from(bytes).toString('base64') : '';
+}
 
 function escMd(val: string | undefined): string {
   if (!val) return '';
@@ -354,6 +369,9 @@ export function exportGrammarSketchHtml(state: LanguageProjectState): string {
   const tokens = tokenizeRawInput(sample.written, Object.keys(state.WritingSystem.glyphs));
   const shaped = runShapingGraph(tokens, state.WritingSystem);
   const svg = exportShapedSvg(shaped, state.WritingSystem);
+  const compiledFont = compileWritingSystemToTtf(state.WritingSystem, state.Name);
+  const fontBase64 = uint8ToBase64(compiledFont.bytes);
+  const scriptDir = state.WritingSystem.flowDirection === 'RTL' ? 'rtl' : 'ltr';
 
   const consHtml = state.Phonemes.filter((p) => p.type === 'C').map((p) => `<code>${escHtml(p.symbol)}</code>`).join(' ');
   const vowsHtml = state.Phonemes.filter((p) => p.type === 'V').map((p) => `<code>${escHtml(p.symbol)}</code>`).join(' ');
@@ -394,7 +412,7 @@ export function exportGrammarSketchHtml(state: LanguageProjectState): string {
   const numeralRowsHtml = generateNumeralTable(state, htmlSampleNums)
     .map(
       (n) =>
-        `<tr><td>${n.value}</td><td>${escHtml(n.glossBreakdown)}</td><td><code>[${escHtml(n.surfaceForm)}]</code></td><td><strong>${escHtml(n.written)}</strong></td></tr>`
+        `<tr><td>${n.value}</td><td>${escHtml(n.glossBreakdown)}</td><td><code>[${escHtml(n.surfaceForm)}]</code></td><td><strong>${escHtml(n.written)}</strong> <span class="script-font" dir="${scriptDir}">${escHtml(n.written)}</span></td></tr>`
     )
     .join('');
 
@@ -402,7 +420,7 @@ export function exportGrammarSketchHtml(state: LanguageProjectState): string {
     .map((i) => {
       const gen = engine.generateSentence(new RNG(i * 17), { clauseType: state.ClauseTemplate, approxWords: 5 });
       const igt = formatInterlinearGloss(engine, gen.tree);
-      return `<p><strong>Example ${i}:</strong> ${escHtml(gen.written)}</p><pre>${escHtml(igt)}</pre>`;
+      return `<p><strong>Example ${i}:</strong> ${escHtml(gen.written)} &nbsp; <span class="script-font" dir="${scriptDir}">${escHtml(gen.written)}</span></p><pre>${escHtml(igt)}</pre>`;
     })
     .join('');
 
@@ -421,7 +439,7 @@ export function exportGrammarSketchHtml(state: LanguageProjectState): string {
       if (lex.ProtoUR) notes.push(`Proto: *${lex.ProtoUR}`);
       if (lex.LexClass) notes.push(`Class: ${lex.LexClass}`);
       if (lex.SemanticTags?.length) notes.push(`Tags: ${lex.SemanticTags.join(', ')}`);
-      return `<tr><td>${escHtml(lex.Lemma)}</td><td>${escHtml(lex.Pos)}</td><td>${escHtml(lex.Gloss)}</td><td><code>/${escHtml(lex.UR)}/</code></td><td><code>[${escHtml(derived.finalSurface)}]</code></td><td><strong>${escHtml(written)}</strong></td><td>${escHtml(notes.join('; '))}</td></tr>`;
+      return `<tr><td>${escHtml(lex.Lemma)}</td><td>${escHtml(lex.Pos)}</td><td>${escHtml(lex.Gloss)}</td><td><code>/${escHtml(lex.UR)}/</code></td><td><code>[${escHtml(derived.finalSurface)}]</code></td><td><strong>${escHtml(written)}</strong><br/><span class="script-font" dir="${scriptDir}">${escHtml(written)}</span></td><td>${escHtml(notes.join('; '))}</td></tr>`;
     })
     .join('');
 
@@ -431,6 +449,7 @@ export function exportGrammarSketchHtml(state: LanguageProjectState): string {
 <meta charset="utf-8" />
 <title>${escHtml(state.Name)} — Grammar &amp; Dictionary Sketch</title>
 <style>
+${fontBase64 ? `@font-face{font-family:'ConlangerScript';src:url('data:font/ttf;base64,${fontBase64}') format('truetype');font-weight:normal;font-style:normal;}` : ''}
 body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:960px;margin:32px auto;padding:0 20px;color:#0f172a;line-height:1.5}
 h1{font-size:28px;border-bottom:2px solid #0f172a;padding-bottom:8px;margin-bottom:6px}
 h2{font-size:18px;margin-top:28px;border-bottom:1px solid #cbd5e1;padding-bottom:4px;color:#1e293b}
@@ -443,6 +462,8 @@ code{padding:1px 4px;font-size:12px} pre{padding:10px;overflow-x:auto;font-size:
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin:10px 0}
 .card{background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;padding:8px 12px;font-size:13px}
 .svgbox{border:1px solid #cbd5e1;border-radius:6px;padding:12px;background:#fff;overflow-x:auto;margin:10px 0}
+.script-font{font-family:'ConlangerScript',system-ui,sans-serif;font-feature-settings:"liga" 1,"kern" 1;font-size:1.25em;line-height:1.45;color:#1e1b4b}
+.specimen{border:1px solid #cbd5e1;border-radius:6px;padding:12px 14px;background:#f8fafc;margin:10px 0}
 @media print{body{margin:12px;max-width:none}}
 </style>
 </head>
@@ -473,6 +494,10 @@ ${inflectedSamplesHtml}
 <h2>5. Writing System &amp; Interlinear Examples</h2>
 <p><strong>Sample Output:</strong> ${escHtml(sample.written)}</p>
 <div class="svgbox">${svg}</div>
+<div class="specimen">
+  <div style="font-size:12px;color:#475569;margin-bottom:4px"><strong>Embedded OpenType Font Specimen</strong> (${compiledFont.glyphCount} glyphs • ${compiledFont.ligatureCount} ligatures • ${compiledFont.contextualVariantCount} init/medi/fina • ${compiledFont.kerningPairCount} kern pairs):</div>
+  <div class="script-font" dir="${scriptDir}" style="font-size:24px">${escHtml(sample.written)}</div>
+</div>
 ${exampleBlocks}
 
 <h2>6. Lexicon (${state.Lexemes.length} Entries)</h2>

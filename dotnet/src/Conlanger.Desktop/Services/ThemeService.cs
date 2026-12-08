@@ -14,6 +14,34 @@ public enum AppThemeMode
     Dark
 }
 
+public sealed class SavedGridLength
+{
+    public string Type { get; set; } = "Star";
+    public double Value { get; set; } = 1.0;
+}
+
+public sealed class SavedGridSplitState
+{
+    public List<SavedGridLength> Columns { get; set; } = new();
+    public List<SavedGridLength> Rows { get; set; } = new();
+}
+
+public sealed class SavedWindowPlacement
+{
+    public double Width { get; set; }
+    public double Height { get; set; }
+    public double Left { get; set; }
+    public double Top { get; set; }
+    public string WindowState { get; set; } = "Normal";
+}
+
+public sealed class AppUserSettings
+{
+    public string? Theme { get; set; }
+    public SavedWindowPlacement? WindowPlacement { get; set; }
+    public Dictionary<string, SavedGridSplitState>? SplitLayouts { get; set; }
+}
+
 public static class ThemeService
 {
     private const int DwmwaUseImmersiveDarkModeBefore20H1 = 19;
@@ -21,8 +49,7 @@ public static class ThemeService
 
     private static readonly Uri LightThemeUri = new("Themes/LightTheme.xaml", UriKind.Relative);
     private static readonly Uri DarkThemeUri = new("Themes/DarkTheme.xaml", UriKind.Relative);
-
-    private sealed record UserThemeSettings(string Theme);
+    private static readonly SemaphoreSlim SettingsLock = new(1, 1);
 
     private static string SettingsPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -34,19 +61,55 @@ public static class ThemeService
     [DllImport("dwmapi.dll", PreserveSig = true)]
     private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
 
-    public static AppThemeMode LoadSavedOrSystemTheme()
+    public static AppUserSettings LoadSettingsSnapshot()
     {
         try
         {
             if (File.Exists(SettingsPath))
             {
                 var json = File.ReadAllText(SettingsPath);
-                var parsed = JsonSerializer.Deserialize<UserThemeSettings>(json, ProjectFactory.JsonOptions);
-                if (string.Equals(parsed?.Theme, "dark", StringComparison.OrdinalIgnoreCase))
-                    return AppThemeMode.Dark;
-                if (string.Equals(parsed?.Theme, "light", StringComparison.OrdinalIgnoreCase))
-                    return AppThemeMode.Light;
+                return JsonSerializer.Deserialize<AppUserSettings>(json, ProjectFactory.JsonOptions) ?? new AppUserSettings();
             }
+        }
+        catch
+        {
+            // Silent UI settings fallback
+        }
+        return new AppUserSettings();
+    }
+
+    public static async Task UpdateSettingsAsync(Action<AppUserSettings> mutator, CancellationToken ct = default)
+    {
+        await SettingsLock.WaitAsync(ct).ConfigureAwait(false);
+        try
+        {
+            var settings = LoadSettingsSnapshot();
+            mutator(settings);
+            var dir = Path.GetDirectoryName(SettingsPath);
+            if (!string.IsNullOrEmpty(dir))
+                Directory.CreateDirectory(dir);
+            var json = JsonSerializer.Serialize(settings, ProjectFactory.JsonOptions);
+            await File.WriteAllTextAsync(SettingsPath, json, ct).ConfigureAwait(false);
+        }
+        catch
+        {
+            // Silent persistence guard for UI preferences
+        }
+        finally
+        {
+            SettingsLock.Release();
+        }
+    }
+
+    public static AppThemeMode LoadSavedOrSystemTheme()
+    {
+        try
+        {
+            var parsed = LoadSettingsSnapshot();
+            if (string.Equals(parsed.Theme, "dark", StringComparison.OrdinalIgnoreCase))
+                return AppThemeMode.Dark;
+            if (string.Equals(parsed.Theme, "light", StringComparison.OrdinalIgnoreCase))
+                return AppThemeMode.Light;
         }
         catch
         {
@@ -70,22 +133,8 @@ public static class ThemeService
         return AppThemeMode.Light;
     }
 
-    public static async Task SaveThemeAsync(AppThemeMode mode, CancellationToken ct = default)
-    {
-        try
-        {
-            var dir = Path.GetDirectoryName(SettingsPath);
-            if (!string.IsNullOrEmpty(dir))
-                Directory.CreateDirectory(dir);
-            var payload = new UserThemeSettings(mode == AppThemeMode.Dark ? "dark" : "light");
-            var json = JsonSerializer.Serialize(payload, ProjectFactory.JsonOptions);
-            await File.WriteAllTextAsync(SettingsPath, json, ct).ConfigureAwait(false);
-        }
-        catch
-        {
-            // Silent persistence guard for UI preferences
-        }
-    }
+    public static Task SaveThemeAsync(AppThemeMode mode, CancellationToken ct = default)
+        => UpdateSettingsAsync(s => s.Theme = mode == AppThemeMode.Dark ? "dark" : "light", ct);
 
     public static void ApplyTheme(AppThemeMode mode, Window? targetWindow = null)
     {

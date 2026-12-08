@@ -19,7 +19,8 @@ import {
   normalizeSyntaxConfig,
 } from '../core/languageEngine';
 import { RNG } from '../core/rng';
-import { IntonationContour, speakIpaSequence } from '../core/audioPreview';
+import { IntonationContour, speakIpaSequence, synthesizeIpaWavBytes } from '../core/audioPreview';
+import { downloadBinaryFile } from '../core/download';
 import { SyntaxTreeGraph } from './SyntaxTreeGraph';
 
 interface SyntaxTabProps {
@@ -503,6 +504,17 @@ export const SyntaxTab: React.FC<SyntaxTabProps> = ({ state, onUpdate }) => {
         >
           🔊 Pronounce
         </button>
+        <button
+          type="button"
+          onClick={() => {
+            const wav = synthesizeIpaWavBytes(surfacePreview, writtenPreview, intonation);
+            if (wav.length > 0) downloadBinaryFile(`syntax-seed-${previewSeed}.wav`, wav, 'audio/wav');
+          }}
+          disabled={!surfacePreview && !writtenPreview}
+          className="px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 rounded whitespace-nowrap shrink-0 disabled:opacity-40"
+        >
+          ⬇ .wav
+        </button>
       </div>
 
       {/* Rendered Output & Leipzig Interlinear Gloss */}
@@ -600,6 +612,17 @@ export const SyntaxTab: React.FC<SyntaxTabProps> = ({ state, onUpdate }) => {
             className="px-3 py-1.5 text-xs font-medium bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-indigo-800 rounded"
           >
             🔊 Pronounce Phrase
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const wav = synthesizeIpaWavBytes(composedResult.surface, composedResult.written, intonation);
+              if (wav.length > 0) downloadBinaryFile('composed-phrase.wav', wav, 'audio/wav');
+            }}
+            disabled={!composedResult.surface && !composedResult.written}
+            className="px-2.5 py-1.5 text-xs font-medium bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 rounded disabled:opacity-40"
+          >
+            ⬇ .wav
           </button>
         </div>
 

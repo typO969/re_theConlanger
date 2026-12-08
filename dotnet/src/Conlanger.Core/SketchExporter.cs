@@ -198,12 +198,17 @@ public static class SketchExporter
         var tokens = WritingSystemEngine.TokenizeRawInput(sampleSentence.Written, project.WritingSystem.Glyphs.Keys);
         var shaped = WritingSystemEngine.RunShapingGraph(tokens, project.WritingSystem);
         var svg = WritingSystemEngine.ExportShapedSvg(shaped, project.WritingSystem);
+        var compiledFont = FontCompiler.CompileToTrueType(project.WritingSystem, project.Name);
+        string fontBase64 = Convert.ToBase64String(compiledFont.Bytes);
+        string scriptDir = project.WritingSystem.FlowDirection == FlowDirection.RTL ? "rtl" : "ltr";
 
         var sb = new StringBuilder();
         sb.AppendLine("<!DOCTYPE html>");
         sb.AppendLine("<html lang=\"en\"><head><meta charset=\"utf-8\" />");
         sb.AppendLine($"<title>{EscHtml(project.Name)} — Grammar &amp; Dictionary Sketch</title>");
         sb.AppendLine("<style>");
+        if (!string.IsNullOrEmpty(fontBase64))
+            sb.AppendLine($"@font-face{{font-family:'ConlangerScript';src:url('data:font/ttf;base64,{fontBase64}') format('truetype');font-weight:normal;font-style:normal;}}");
         sb.AppendLine("body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:960px;margin:32px auto;padding:0 20px;color:#0f172a;line-height:1.5}");
         sb.AppendLine("h1{font-size:28px;border-bottom:2px solid #0f172a;padding-bottom:8px;margin-bottom:6px}");
         sb.AppendLine("h2{font-size:18px;margin-top:28px;border-bottom:1px solid #cbd5e1;padding-bottom:4px;color:#1e293b}");
@@ -216,6 +221,8 @@ public static class SketchExporter
         sb.AppendLine(".grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin:10px 0}");
         sb.AppendLine(".card{background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;padding:8px 12px;font-size:13px}");
         sb.AppendLine(".svgbox{border:1px solid #cbd5e1;border-radius:6px;padding:12px;background:#fff;overflow-x:auto;margin:10px 0}");
+        sb.AppendLine(".script-font{font-family:'ConlangerScript',system-ui,sans-serif;font-feature-settings:\"liga\" 1,\"kern\" 1;font-size:1.25em;line-height:1.45;color:#1e1b4b}");
+        sb.AppendLine(".specimen{border:1px solid #cbd5e1;border-radius:6px;padding:12px 14px;background:#f8fafc;margin:10px 0}");
         sb.AppendLine("@media print{body{margin:12px;max-width:none}}");
         sb.AppendLine("</style></head><body>");
 
@@ -287,17 +294,21 @@ public static class SketchExporter
             registry: reg);
         sb.AppendLine("<table><thead><tr><th>Value</th><th>Breakdown</th><th>Surface (SR)</th><th>Written</th></tr></thead><tbody>");
         foreach (var n in htmlNumSamples)
-            sb.AppendLine($"<tr><td>{n.Value}</td><td>{EscHtml(n.GlossBreakdown)}</td><td><code>[{EscHtml(n.SurfaceForm)}]</code></td><td><strong>{EscHtml(n.Written)}</strong></td></tr>");
+            sb.AppendLine($"<tr><td>{n.Value}</td><td>{EscHtml(n.GlossBreakdown)}</td><td><code>[{EscHtml(n.SurfaceForm)}]</code></td><td><strong>{EscHtml(n.Written)}</strong> <span class=\"script-font\" dir=\"{scriptDir}\">{EscHtml(n.Written)}</span></td></tr>");
         sb.AppendLine("</tbody></table>");
 
         sb.AppendLine("<h2>5. Writing System &amp; Interlinear Examples</h2>");
         sb.AppendLine($"<p><strong>Sample Output:</strong> {EscHtml(sampleSentence.Written)}</p>");
         sb.AppendLine($"<div class=\"svgbox\">{svg}</div>");
+        sb.AppendLine("<div class=\"specimen\">");
+        sb.AppendLine($"  <div style=\"font-size:12px;color:#475569;margin-bottom:4px\"><strong>Embedded OpenType Font Specimen</strong> ({compiledFont.GlyphCount} glyphs • {compiledFont.LigatureCount} ligatures • {compiledFont.ContextualVariantCount} init/medi/fina • {compiledFont.KerningPairCount} kern pairs):</div>");
+        sb.AppendLine($"  <div class=\"script-font\" dir=\"{scriptDir}\" style=\"font-size:24px\">{EscHtml(sampleSentence.Written)}</div>");
+        sb.AppendLine("</div>");
         for (int i = 1; i <= 3; i++)
         {
             var res = engine.GenerateSentence(project, seed: i * 17, approxWords: 5);
             var igt = LangEngine.FormatInterlinearGloss(engine, res.Tree, project);
-            sb.AppendLine($"<p><strong>Example {i}:</strong> {EscHtml(res.Written)}</p><pre>{EscHtml(igt)}</pre>");
+            sb.AppendLine($"<p><strong>Example {i}:</strong> {EscHtml(res.Written)} &nbsp; <span class=\"script-font\" dir=\"{scriptDir}\">{EscHtml(res.Written)}</span></p><pre>{EscHtml(igt)}</pre>");
         }
 
         sb.AppendLine($"<h2>6. Lexicon ({project.Lexemes.Count} Entries)</h2>");
@@ -314,7 +325,7 @@ public static class SketchExporter
             if (!string.IsNullOrWhiteSpace(lex.LexClass)) notes.Add($"Class: {lex.LexClass}");
             if (lex.SemanticTags is { Count: > 0 }) notes.Add($"Tags: {string.Join(", ", lex.SemanticTags)}");
 
-            sb.AppendLine($"<tr><td>{EscHtml(lex.Lemma)}</td><td>{EscHtml(lex.Pos)}</td><td>{EscHtml(lex.Gloss)}</td><td><code>/{EscHtml(lex.UR)}/</code></td><td><code>[{EscHtml(string.Join(" ", derived.SurfacePhones))}]</code></td><td><strong>{EscHtml(written)}</strong></td><td>{EscHtml(string.Join("; ", notes))}</td></tr>");
+            sb.AppendLine($"<tr><td>{EscHtml(lex.Lemma)}</td><td>{EscHtml(lex.Pos)}</td><td>{EscHtml(lex.Gloss)}</td><td><code>/{EscHtml(lex.UR)}/</code></td><td><code>[{EscHtml(string.Join(" ", derived.SurfacePhones))}]</code></td><td><strong>{EscHtml(written)}</strong><br/><span class=\"script-font\" dir=\"{scriptDir}\">{EscHtml(written)}</span></td><td>{EscHtml(string.Join("; ", notes))}</td></tr>");
         }
         sb.AppendLine("</tbody></table></body></html>");
         return sb.ToString();

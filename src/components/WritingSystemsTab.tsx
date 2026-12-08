@@ -330,7 +330,7 @@ export const WritingSystemsTab: React.FC<WritingSystemsTabProps> = ({ state, onU
         setTtfPreviewText(rawInput.trim());
       }
       setFontCompileStatus(
-        `Compiled ${result.fileName} (${result.glyphCount} glyphs, ${(result.bytes.length / 1024).toFixed(1)} KB).`
+        `Compiled ${result.fileName} (${result.glyphCount} glyphs, ${result.ligatureCount} liga, ${result.contextualVariantCount} init/medi/fina, ${result.kerningPairCount} kern, ${(result.bytes.length / 1024).toFixed(1)} KB).`
       );
     } catch (err) {
       setFontCompileStatus(`Compile error: ${err instanceof Error ? err.message : String(err)}`);
@@ -1146,7 +1146,16 @@ export const WritingSystemsTab: React.FC<WritingSystemsTabProps> = ({ state, onU
                     type="text"
                     value={ttfPreviewText}
                     onChange={(e) => setTtfPreviewText(e.target.value)}
-                    style={loadedFontFamily ? { fontFamily: `"${loadedFontFamily}", monospace`, fontSize: '26px', lineHeight: '1.4' } : undefined}
+                    style={
+                      loadedFontFamily
+                        ? {
+                            fontFamily: `"${loadedFontFamily}", monospace`,
+                            fontSize: '26px',
+                            lineHeight: '1.4',
+                            fontFeatureSettings: '"liga" 1, "kern" 1',
+                          }
+                        : undefined
+                    }
                     className="w-full px-3 py-2 border border-slate-300 rounded bg-slate-50"
                   />
                 </div>
@@ -1171,7 +1180,14 @@ export const WritingSystemsTab: React.FC<WritingSystemsTabProps> = ({ state, onU
                           </td>
                           <td
                             className="px-2 py-1 text-base"
-                            style={loadedFontFamily ? { fontFamily: `"${loadedFontFamily}", monospace` } : undefined}
+                            style={
+                              loadedFontFamily
+                                ? {
+                                    fontFamily: `"${loadedFontFamily}", monospace`,
+                                    fontFeatureSettings: '"liga" 1, "kern" 1',
+                                  }
+                                : undefined
+                            }
                           >
                             {m.previewChar}
                           </td>

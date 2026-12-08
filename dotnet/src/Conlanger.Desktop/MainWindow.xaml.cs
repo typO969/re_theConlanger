@@ -12,6 +12,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        LayoutPersistenceService.Attach(this);
         SourceInitialized += (_, _) =>
             ThemeService.ApplyWindowTitleBarTheme(ThemeService.CurrentTheme, this);
     }
@@ -206,5 +207,12 @@ public partial class MainWindow : Window
         {
             vm.StatusMessage = "Failed to export HTML grammar sketch";
         }
+    }
+
+    private async void OnResetLayoutClick(object sender, RoutedEventArgs e)
+    {
+        await LayoutPersistenceService.ResetAllLayoutsAsync(this);
+        if (DataContext is MainViewModel vm)
+            vm.StatusMessage = "Panel proportions reset to defaults";
     }
 }

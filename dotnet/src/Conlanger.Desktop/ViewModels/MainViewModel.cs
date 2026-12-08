@@ -2217,7 +2217,7 @@ public sealed class MainViewModel : ViewModelBase
         var res = FontCompiler.CompileToTrueType(_project.WritingSystem, _project.Name);
         ReplaceCollection(CompiledFontMappings, res.Mappings);
         int puaCount = res.Mappings.Count(m => m.IsPua);
-        CompiledFontSummary = $"Compiled '{res.FamilyName}' ({res.FileName}): {res.GlyphCount} glyphs, {res.MappedCount} mapped ({puaCount} PUA), {res.Bytes.Length:N0} bytes.";
+        CompiledFontSummary = $"Compiled '{res.FamilyName}' ({res.FileName}): {res.GlyphCount} glyphs, {res.MappedCount} mapped ({puaCount} PUA), {res.LigatureCount} liga, {res.ContextualVariantCount} init/medi/fina, {res.KerningPairCount} kern, {res.Bytes.Length:N0} bytes.";
         return res;
     }
 
@@ -2349,16 +2349,28 @@ public sealed class MainViewModel : ViewModelBase
 
     private void PronounceInspectorLexeme()
     {
+        var ipa = ResolveInspectorLexemeSurface();
+        if (!string.IsNullOrEmpty(ipa)) IpaAudioPlayer.PlayIpaAsync(ipa);
+    }
+
+    private string ResolveInspectorLexemeSurface()
+    {
         var targetLemma = string.IsNullOrWhiteSpace(SelectedInspectorLexeme)
             ? (_project.Lexemes.FirstOrDefault()?.Lemma ?? "person")
             : SelectedInspectorLexeme;
         var lex = _project.Lexemes.FirstOrDefault(l => string.Equals(l.Lemma, targetLemma, StringComparison.OrdinalIgnoreCase));
-        if (lex is null) return;
+        if (lex is null) return "";
         var derived = PhonologyEngine.Derive(MorphologyEngine.SplitPhones(lex.UR), _project, _engine.ResolvePluginRules(_project));
-        IpaAudioPlayer.PlayIpaAsync(string.Concat(derived.SurfacePhones));
+        return string.Concat(derived.SurfacePhones);
     }
 
     private void PronounceFirstCorpusSentence()
+    {
+        var (surface, written) = ResolveCorpusSentenceSpeech();
+        IpaAudioPlayer.PlayIpaAsync(surface, SelectedIntonationContour, written);
+    }
+
+    private (string Surface, string Written) ResolveCorpusSentenceSpeech()
     {
         int baseSeed = int.TryParse(OutputSeedText, out var parsed) ? parsed : 1;
         var constraints = new Dictionary<string, string>();
@@ -2367,7 +2379,48 @@ public sealed class MainViewModel : ViewModelBase
         if (!constraints.ContainsKey("Mood")) constraints["Mood"] = OutputMoodFilter;
         if (OutputVoiceFilter is "Active" or "Passive" && !constraints.ContainsKey("Voice")) constraints["Voice"] = OutputVoiceFilter;
         var res = _engine.GenerateSentence(_project, baseSeed, OutputApproxWords, constraints);
-        IpaAudioPlayer.PlayIpaAsync(string.Join(" ", res.SurfaceWords.Select(w => string.Concat(w))), SelectedIntonationContour, res.Written);
+        return (string.Join(" ", res.SurfaceWords.Select(w => string.Concat(w))), res.Written);
+    }
+
+    public Task<byte[]> SynthesizeMorphPreviewWavAsync() =>
+        Task.Run(() => IpaAudioPlayer.SynthesizeIpaWavBytes(MorphPreviewOutput));
+
+    public Task<byte[]> SynthesizeLexemeWavAsync(LexemeEntry lex) =>
+        Task.Run(() => IpaAudioPlayer.SynthesizeIpaWavBytes(lex.UR));
+
+    public Task<byte[]> SynthesizeNumeralWavAsync() =>
+        Task.Run(() => IpaAudioPlayer.SynthesizeIpaWavBytes(NumeralTestOutput));
+
+    public Task<byte[]> SynthesizeNumeralRowWavAsync(NumeralEntryResult row) =>
+        Task.Run(() => IpaAudioPlayer.SynthesizeIpaWavBytes(row.SurfaceForm));
+
+    public Task<byte[]> SynthesizeSyntaxPreviewWavAsync()
+    {
+        string surface = SyntaxSurfacePreview;
+        string written = SyntaxWrittenPreview;
+        var contour = SelectedIntonationContour;
+        return Task.Run(() => IpaAudioPlayer.SynthesizeIpaWavBytes(surface, contour, written));
+    }
+
+    public Task<byte[]> SynthesizeComposerWavAsync()
+    {
+        string surface = ComposerSurfaceOutput;
+        string written = ComposerWrittenOutput;
+        var contour = SelectedIntonationContour;
+        return Task.Run(() => IpaAudioPlayer.SynthesizeIpaWavBytes(surface, contour, written));
+    }
+
+    public Task<byte[]> SynthesizeCorpusWavAsync()
+    {
+        var (surface, written) = ResolveCorpusSentenceSpeech();
+        var contour = SelectedIntonationContour;
+        return Task.Run(() => IpaAudioPlayer.SynthesizeIpaWavBytes(surface, contour, written));
+    }
+
+    public Task<byte[]> SynthesizeInspectorLexemeWavAsync()
+    {
+        string ipa = ResolveInspectorLexemeSurface();
+        return Task.Run(() => IpaAudioPlayer.SynthesizeIpaWavBytes(ipa));
     }
 
     private void RefreshDiagnostics()

@@ -58,13 +58,15 @@
                         <DataGridTextColumn Header="Tags" Binding="{Binding SemanticTagsSummary, UpdateSourceTrigger=LostFocus}" Width="74" />
                         <DataGridTextColumn Header="Spelling" Binding="{Binding Spelling}" Width="56" />
                         <DataGridTextColumn Header="Irregulars" Binding="{Binding IrregularsSummary, UpdateSourceTrigger=LostFocus}" Width="88" />
-                        <DataGridTemplateColumn Width="64">
+                        <DataGridTemplateColumn Width="94">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <StackPanel Orientation="Horizontal">
                                         <Button Content="Play" Padding="4,1" Margin="0,0,2,0" ToolTip="Pronounce UR"
                                                 Command="{Binding DataContext.PronounceLexemeCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                 CommandParameter="{Binding}" />
+                                        <Button Content="WAV" Padding="4,1" Margin="0,0,2,0" ToolTip="Export UR .wav"
+                                                Click="OnExportLexemeWavClick" />
                                         <Button Content="×" Padding="4,1" Margin="0"
                                                 Command="{Binding DataContext.RemoveLexemeCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                 CommandParameter="{Binding}" />
@@ -167,7 +169,8 @@
                     <TextBlock Text="=" VerticalAlignment="Center" Margin="0,0,6,0" />
                     <TextBox Text="{Binding MorphPreviewFeatVal, UpdateSourceTrigger=PropertyChanged}" Width="80" Margin="0,0,10,0" />
                     <Button Content="Realize" Command="{Binding RefreshMorphPreviewCommand}" Margin="0,0,6,0" />
-                    <Button Content="Pronounce" Command="{Binding PronounceMorphPreviewCommand}" Margin="0,0,10,0" />
+                    <Button Content="Pronounce" Command="{Binding PronounceMorphPreviewCommand}" Margin="0,0,6,0" />
+                    <Button Content="Export .wav..." Click="OnExportMorphPreviewWavClick" Margin="0,0,10,0" />
                     <TextBlock Text="UR Realized:" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" Margin="4,0,6,0" />
                     <TextBlock Text="{Binding MorphPreviewOutput}" VerticalAlignment="Center" FontWeight="SemiBold" FontFamily="Consolas" FontSize="14" Foreground="{DynamicResource TextPrimaryBrush}" />
                 </WrapPanel>
@@ -199,7 +202,8 @@
                         <TextBlock Text="Test Int (0-9999):" VerticalAlignment="Center" Margin="0,0,4,0" />
                         <TextBox Text="{Binding TestNumeralValue, UpdateSourceTrigger=PropertyChanged}" Width="64" Margin="0,0,8,0" FontFamily="Consolas" />
                         <CheckBox Content="Ordinal" IsChecked="{Binding TestNumeralOrdinal}" VerticalAlignment="Center" Margin="0,0,10,0" />
-                        <Button Content="Pronounce" Command="{Binding PronounceNumeralCommand}" Margin="0,0,10,0" />
+                        <Button Content="Pronounce" Command="{Binding PronounceNumeralCommand}" Margin="0,0,6,0" />
+                        <Button Content="Export .wav..." Click="OnExportNumeralWavClick" Margin="0,0,10,0" />
                         <TextBlock Text="{Binding NumeralTestOutput}" VerticalAlignment="Center" FontWeight="SemiBold" FontFamily="Consolas" Foreground="{DynamicResource TextDarkAccentBrush}" />
                     </WrapPanel>
                     <DataGrid ItemsSource="{Binding NumeralTableRows}" AutoGenerateColumns="False" IsReadOnly="True" MaxHeight="118" FontSize="11.5">
@@ -209,12 +213,16 @@
                             <DataGridTextColumn Header="UR" Binding="{Binding UnderlyingForm}" Width="1*" />
                             <DataGridTextColumn Header="SR" Binding="{Binding SurfaceForm}" Width="1*" />
                             <DataGridTextColumn Header="Written" Binding="{Binding Written}" Width="1*" />
-                            <DataGridTemplateColumn Width="54">
+                            <DataGridTemplateColumn Width="88">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <Button Content="Play" Padding="4,1"
-                                                Command="{Binding DataContext.PronounceNumeralRowCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                CommandParameter="{Binding}" />
+                                        <StackPanel Orientation="Horizontal">
+                                            <Button Content="Play" Padding="4,1" Margin="0,0,2,0"
+                                                    Command="{Binding DataContext.PronounceNumeralRowCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}" />
+                                            <Button Content="WAV" Padding="4,1" ToolTip="Export numeral .wav"
+                                                    Click="OnExportNumeralRowWavClick" />
+                                        </StackPanel>
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>

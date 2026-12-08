@@ -10,7 +10,8 @@ import {
   normalizeNumeralConfig,
   seedNumeralLexemes,
 } from '../core/languageEngine';
-import { speakIpaSequence } from '../core/audioPreview';
+import { speakIpaSequence, synthesizeIpaWavBytes } from '../core/audioPreview';
+import { downloadBinaryFile } from '../core/download';
 
 interface MorphologyTabProps {
   state: LanguageProjectState;
@@ -377,6 +378,17 @@ export const MorphologyTab: React.FC<MorphologyTabProps> = ({ state, onUpdate })
                     </button>
                     <button
                       type="button"
+                      onClick={() => {
+                        const wav = synthesizeIpaWavBytes(lex.UR.replace(/\s+/g, ''), lex.Spelling ?? lex.Lemma);
+                        if (wav.length > 0) downloadBinaryFile(`${lex.Lemma || 'lexeme'}.wav`, wav, 'audio/wav');
+                      }}
+                      className="px-1.5 py-0.5 text-xs bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 border border-slate-300 rounded"
+                      title="Export UR .wav"
+                    >
+                      ⬇
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => removeLexeme(lex.Lemma)}
                       className="px-2 py-0.5 text-xs bg-slate-100 hover:bg-rose-50 hover:text-rose-700 border border-slate-300 rounded"
                     >
@@ -723,6 +735,17 @@ export const MorphologyTab: React.FC<MorphologyTabProps> = ({ state, onUpdate })
           >
             🔊 Pronounce
           </button>
+          <button
+            type="button"
+            onClick={() => {
+              const wav = synthesizeIpaWavBytes(previewResult, previewLemma);
+              if (wav.length > 0) downloadBinaryFile(`${previewLemma || 'morpheme'}.wav`, wav, 'audio/wav');
+            }}
+            disabled={!previewResult}
+            className="px-2.5 py-1 text-sm bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 rounded disabled:opacity-40"
+          >
+            ⬇ .wav
+          </button>
         </div>
         <input
           type="text"
@@ -917,6 +940,17 @@ export const MorphologyTab: React.FC<MorphologyTabProps> = ({ state, onUpdate })
           >
             🔊 Pronounce
           </button>
+          <button
+            type="button"
+            onClick={() => {
+              const wav = synthesizeIpaWavBytes(numeralTestResult.surfaceForm, numeralTestResult.written);
+              if (wav.length > 0) downloadBinaryFile(`numeral-${testNumeralValue}.wav`, wav, 'audio/wav');
+            }}
+            disabled={!numeralTestResult.surfaceForm}
+            className="px-2.5 py-1 text-xs bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 rounded disabled:opacity-40"
+          >
+            ⬇ .wav
+          </button>
         </div>
 
         <div className="border border-slate-200 rounded max-h-52 overflow-y-auto">
@@ -928,7 +962,7 @@ export const MorphologyTab: React.FC<MorphologyTabProps> = ({ state, onUpdate })
                 <th className="px-2.5 py-1.5">Underlying (UR)</th>
                 <th className="px-2.5 py-1.5">Surface (SR)</th>
                 <th className="px-2.5 py-1.5">Written</th>
-                <th className="px-2.5 py-1.5 w-14"></th>
+                <th className="px-2.5 py-1.5 w-20"></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -939,7 +973,7 @@ export const MorphologyTab: React.FC<MorphologyTabProps> = ({ state, onUpdate })
                   <td className="px-2.5 py-1 font-mono text-slate-500">{row.underlyingForm}</td>
                   <td className="px-2.5 py-1 font-mono text-slate-800">[{row.surfaceForm}]</td>
                   <td className="px-2.5 py-1 font-semibold text-indigo-800">{row.written}</td>
-                  <td className="px-2.5 py-1 text-right">
+                  <td className="px-2.5 py-1 text-right whitespace-nowrap space-x-1">
                     <button
                       type="button"
                       onClick={() => speakIpaSequence(row.surfaceForm, row.written)}
@@ -947,6 +981,17 @@ export const MorphologyTab: React.FC<MorphologyTabProps> = ({ state, onUpdate })
                       title="Pronounce numeral"
                     >
                       🔊
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const wav = synthesizeIpaWavBytes(row.surfaceForm, row.written);
+                        if (wav.length > 0) downloadBinaryFile(`numeral-${row.value}.wav`, wav, 'audio/wav');
+                      }}
+                      className="px-1.5 py-0.5 bg-slate-100 hover:bg-emerald-50 border border-slate-300 rounded"
+                      title="Export numeral .wav"
+                    >
+                      ⬇
                     </button>
                   </td>
                 </tr>

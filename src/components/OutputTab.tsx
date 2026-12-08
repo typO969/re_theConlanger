@@ -2,14 +2,14 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { DiscourseResult, LanguageProjectState } from '../core/types';
 import { buildEngineFromState, TOP_10_LANGUAGE_PRESETS } from '../core/languageEngine';
 import { RNG } from '../core/rng';
-import { downloadTextFile } from '../core/download';
+import { downloadBinaryFile, downloadTextFile } from '../core/download';
 import {
   exportShapedSvg,
   getWritingSystemSampleInput,
   runShapingGraph,
   tokenizeRawInput,
 } from '../core/writingSystem';
-import { IntonationContour, speakIpaSequence } from '../core/audioPreview';
+import { IntonationContour, speakIpaSequence, synthesizeIpaWavBytes } from '../core/audioPreview';
 import { analyzeCorpusAndLexicon, formatAnalyticsMarkdown } from '../core/corpusAnalytics';
 
 interface OutputTabProps {
@@ -284,6 +284,20 @@ export const OutputTab: React.FC<OutputTabProps> = ({ state }) => {
             className="px-3 py-1 bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-indigo-800 rounded disabled:opacity-40 whitespace-nowrap shrink-0"
           >
             🔊 Pronounce
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const idx = Math.min(selectedSampleIdx, Math.max(0, samples.length - 1));
+              const surf = sampleSurfaces[idx] ?? discourseResult?.sentences[0]?.surface ?? '';
+              const fallback = samples[idx] ?? discourseResult?.sentences[0]?.written ?? scriptPreviewText;
+              const wav = synthesizeIpaWavBytes(surf, fallback, intonation);
+              if (wav.length > 0) downloadBinaryFile(`corpus-sample-${idx + 1}.wav`, wav, 'audio/wav');
+            }}
+            disabled={!scriptPreviewText.trim()}
+            className="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 rounded disabled:opacity-40 whitespace-nowrap shrink-0"
+          >
+            ⬇ .wav
           </button>
           <button
             type="button"

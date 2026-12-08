@@ -24,6 +24,9 @@ public sealed class CompiledFontResult
     public required string FamilyName { get; init; }
     public int GlyphCount { get; init; }
     public int MappedCount { get; init; }
+    public int LigatureCount { get; init; }
+    public int ContextualVariantCount { get; init; }
+    public int KerningPairCount { get; init; }
     public List<CompiledGlyphMapping> Mappings { get; } = new();
 }
 
@@ -656,6 +659,251 @@ public static partial class FontCompiler
         return w.ToArray();
     }
 
+    private static byte[] BuildCoverageFormat1(IEnumerable<int> glyphIds)
+    {
+        var list = glyphIds.ToList();
+        var w = new BigEndianWriter();
+        w.U16(1);
+        w.U16(list.Count);
+        foreach (int g in list) w.U16(g);
+        return w.ToArray();
+    }
+
+    private static byte[] BuildOtlHeaderWithScriptAndFeatures(
+        List<(string Tag, int[] LookupIndices)> features,
+        List<byte[]> lookups)
+    {
+        var sortedFeatures = features.OrderBy(f => f.Tag, StringComparer.Ordinal).ToList();
+        string[] scriptTags = ["DFLT", "arab", "latn"];
+        var scriptTables = new List<byte[]>(scriptTags.Length);
+        for (int s = 0; s < scriptTags.Length; s++)
+        {
+            var sw = new BigEndianWriter();
+            sw.U16(4); // defaultLangSysOffset from Script start
+            sw.U16(0); // langSysCount
+            sw.U16(0); // lookupOrderOffset
+            sw.U16(0xFFFF); // requiredFeatureIndex
+            sw.U16(sortedFeatures.Count);
+            for (int f = 0; f < sortedFeatures.Count; f++) sw.U16(f);
+            scriptTables.Add(sw.ToArray());
+        }
+
+        var scriptListW = new BigEndianWriter();
+        scriptListW.U16(scriptTags.Length);
+        int scriptOffset = 2 + scriptTags.Length * 6;
+        for (int s = 0; s < scriptTags.Length; s++)
+        {
+            scriptListW.Ascii(scriptTags[s]);
+            scriptListW.U16(scriptOffset);
+            scriptOffset += scriptTables[s].Length;
+        }
+        foreach (var st in scriptTables) scriptListW.Bytes(st);
+        byte[] scriptListBytes = scriptListW.ToArray();
+
+        var featureTables = new List<byte[]>(sortedFeatures.Count);
+        foreach (var f in sortedFeatures)
+        {
+            var fw = new BigEndianWriter();
+            fw.U16(0); // featureParamsOffset
+            fw.U16(f.LookupIndices.Length);
+            foreach (int idx in f.LookupIndices) fw.U16(idx);
+            featureTables.Add(fw.ToArray());
+        }
+        var featureListW = new BigEndianWriter();
+        featureListW.U16(sortedFeatures.Count);
+        int featOffset = 2 + sortedFeatures.Count * 6;
+        for (int i = 0; i < sortedFeatures.Count; i++)
+        {
+            featureListW.Ascii(sortedFeatures[i].Tag);
+            featureListW.U16(featOffset);
+            featOffset += featureTables[i].Length;
+        }
+        foreach (var ft in featureTables) featureListW.Bytes(ft);
+        byte[] featureListBytes = featureListW.ToArray();
+
+        var lookupListW = new BigEndianWriter();
+        lookupListW.U16(lookups.Count);
+        int lkpOffset = 2 + lookups.Count * 2;
+        foreach (var l in lookups)
+        {
+            lookupListW.U16(lkpOffset);
+            lkpOffset += l.Length;
+        }
+        foreach (var l in lookups) lookupListW.Bytes(l);
+        byte[] lookupListBytes = lookupListW.ToArray();
+
+        var w = new BigEndianWriter();
+        int scriptListOffset = 10;
+        int featureListOffset = scriptListOffset + scriptListBytes.Length;
+        int lookupListOffset = featureListOffset + featureListBytes.Length;
+        w.U16(1);
+        w.U16(0);
+        w.U16(scriptListOffset);
+        w.U16(featureListOffset);
+        w.U16(lookupListOffset);
+        w.Bytes(scriptListBytes);
+        w.Bytes(featureListBytes);
+        w.Bytes(lookupListBytes);
+        return w.ToArray();
+    }
+
+    private static byte[] BuildLookupWrapper(int lookupType, byte[] subtableBytes)
+    {
+        var w = new BigEndianWriter();
+        w.U16(lookupType);
+        w.U16(0);
+        w.U16(1);
+        w.U16(8);
+        w.Bytes(subtableBytes);
+        return w.ToArray();
+    }
+
+    private static byte[] BuildSingleSubstFormat2Subtable(List<(int From, int To)> pairs)
+    {
+        var dedup = new Dictionary<int, int>();
+        foreach (var (from, to) in pairs)
+        {
+            if (!dedup.ContainsKey(from)) dedup[from] = to;
+        }
+        var sorted = dedup.OrderBy(kv => kv.Key).ToList();
+        byte[] covBytes = BuildCoverageFormat1(sorted.Select(kv => kv.Key));
+        int coverageOffset = 6 + sorted.Count * 2;
+        var w = new BigEndianWriter();
+        w.U16(2);
+        w.U16(coverageOffset);
+        w.U16(sorted.Count);
+        foreach (var kv in sorted) w.U16(kv.Value);
+        w.Bytes(covBytes);
+        return w.ToArray();
+    }
+
+    private static byte[] BuildLigatureSubstFormat1Subtable(List<(int[] Components, int LigGlyph)> entries)
+    {
+        var byFirst = new Dictionary<int, List<(int[] Rest, int LigGlyph)>>();
+        var seenKey = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var e in entries)
+        {
+            if (e.Components.Length < 2) continue;
+            string sig = string.Join(",", e.Components);
+            if (!seenKey.Add(sig)) continue;
+            int first = e.Components[0];
+            int[] rest = e.Components.Skip(1).ToArray();
+            if (!byFirst.TryGetValue(first, out var bucket))
+            {
+                bucket = new List<(int[], int)>();
+                byFirst[first] = bucket;
+            }
+            bucket.Add((rest, e.LigGlyph));
+        }
+
+        var firstGlyphs = byFirst.Keys.OrderBy(g => g).ToList();
+        var ligSetBytesList = new List<byte[]>(firstGlyphs.Count);
+        foreach (int fg in firstGlyphs)
+        {
+            var ligs = byFirst[fg];
+            ligs.Sort((a, b) =>
+            {
+                int lenCmp = b.Rest.Length.CompareTo(a.Rest.Length);
+                if (lenCmp != 0) return lenCmp;
+                for (int i = 0; i < a.Rest.Length; i++)
+                {
+                    int c = a.Rest[i].CompareTo(b.Rest[i]);
+                    if (c != 0) return c;
+                }
+                return a.LigGlyph.CompareTo(b.LigGlyph);
+            });
+
+            var ligTables = ligs.Select(l =>
+            {
+                var lw = new BigEndianWriter();
+                lw.U16(l.LigGlyph);
+                lw.U16(l.Rest.Length + 1);
+                foreach (int comp in l.Rest) lw.U16(comp);
+                return lw.ToArray();
+            }).ToList();
+
+            var lsw = new BigEndianWriter();
+            lsw.U16(ligTables.Count);
+            int ligOff = 2 + ligTables.Count * 2;
+            foreach (var lt in ligTables)
+            {
+                lsw.U16(ligOff);
+                ligOff += lt.Length;
+            }
+            foreach (var lt in ligTables) lsw.Bytes(lt);
+            ligSetBytesList.Add(lsw.ToArray());
+        }
+
+        byte[] covBytes = BuildCoverageFormat1(firstGlyphs);
+        int coverageOffset = 6 + firstGlyphs.Count * 2;
+        int setOffset = coverageOffset + covBytes.Length;
+
+        var w = new BigEndianWriter();
+        w.U16(1);
+        w.U16(coverageOffset);
+        w.U16(firstGlyphs.Count);
+        foreach (var setBytes in ligSetBytesList)
+        {
+            w.U16(setOffset);
+            setOffset += setBytes.Length;
+        }
+        w.Bytes(covBytes);
+        foreach (var setBytes in ligSetBytesList) w.Bytes(setBytes);
+        return w.ToArray();
+    }
+
+    private static byte[] BuildPairPosFormat1Subtable(List<(int FirstGlyph, int SecondGlyph, int XAdvance)> pairs)
+    {
+        var byFirst = new Dictionary<int, Dictionary<int, int>>();
+        foreach (var p in pairs)
+        {
+            if (p.XAdvance == 0) continue;
+            if (!byFirst.TryGetValue(p.FirstGlyph, out var map))
+            {
+                map = new Dictionary<int, int>();
+                byFirst[p.FirstGlyph] = map;
+            }
+            if (!map.ContainsKey(p.SecondGlyph))
+            {
+                map[p.SecondGlyph] = Math.Clamp(p.XAdvance, -320, 320);
+            }
+        }
+
+        var firstGlyphs = byFirst.Keys.OrderBy(g => g).ToList();
+        var pairSetBytesList = new List<byte[]>(firstGlyphs.Count);
+        foreach (int fg in firstGlyphs)
+        {
+            var seconds = byFirst[fg].OrderBy(kv => kv.Key).ToList();
+            var psw = new BigEndianWriter();
+            psw.U16(seconds.Count);
+            foreach (var kv in seconds)
+            {
+                psw.U16(kv.Key);
+                psw.I16(kv.Value);
+            }
+            pairSetBytesList.Add(psw.ToArray());
+        }
+
+        byte[] covBytes = BuildCoverageFormat1(firstGlyphs);
+        int coverageOffset = 10 + firstGlyphs.Count * 2;
+        int pairSetOffset = coverageOffset + covBytes.Length;
+
+        var w = new BigEndianWriter();
+        w.U16(1);
+        w.U16(coverageOffset);
+        w.U16(0x0004);
+        w.U16(0);
+        w.U16(firstGlyphs.Count);
+        foreach (var psb in pairSetBytesList)
+        {
+            w.U16(pairSetOffset);
+            pairSetOffset += psb.Length;
+        }
+        w.Bytes(covBytes);
+        foreach (var psb in pairSetBytesList) w.Bytes(psb);
+        return w.ToArray();
+    }
+
     public static CompiledFontResult CompileToTrueType(WritingSystemConfig ws, string projectName = "Conlang")
     {
         string familyName = string.IsNullOrWhiteSpace(ws.Name) ? projectName : ws.Name.Trim();
@@ -695,11 +943,13 @@ public static partial class FontCompiler
 
         var cmapPairs = new List<(int Cp, int GlyphIndex)> { (0x0020, 1) };
         var usedCps = new HashSet<int> { 0x0020 };
+        var cpToIdx = new Dictionary<int, int> { [0x0020] = 1 };
         var uiMappings = new List<CompiledGlyphMapping>();
         var keyToIdx = new Dictionary<string, int>(StringComparer.Ordinal);
+        var sortedKeys = ws.Glyphs.Keys.OrderBy(k => k, StringComparer.Ordinal).ToList();
         int nextPua = 0xE000;
 
-        foreach (var key in ws.Glyphs.Keys.OrderBy(k => k, StringComparer.Ordinal))
+        foreach (var key in sortedKeys)
         {
             if (key == " ") continue;
             var def = ws.Glyphs[key];
@@ -738,6 +988,7 @@ public static partial class FontCompiler
             }
             usedCps.Add(cp);
             cmapPairs.Add((cp, idx));
+            cpToIdx.TryAdd(cp, idx);
 
             uiMappings.Add(new CompiledGlyphMapping
             {
@@ -760,8 +1011,158 @@ public static partial class FontCompiler
             {
                 usedCps.Add(upper);
                 cmapPairs.Add((upper, gIdx));
+                cpToIdx[upper] = gIdx;
             }
         }
+
+        // Contextual positional variants (init, medi, fina) for GSUB SingleSubst
+        var initSubsts = new List<(int From, int To)>();
+        var mediSubsts = new List<(int From, int To)>();
+        var finaSubsts = new List<(int From, int To)>();
+
+        if (ws.ContextualVariants)
+        {
+            void AppendVariant(int baseIdx, string? svgPath, int advWidth, List<(int From, int To)> targetList)
+            {
+                if (string.IsNullOrWhiteSpace(svgPath)) return;
+                var polys = ParseSvgPath(svgPath);
+                var contours = polys.Select(pl => ExpandPolylineToContourEm(pl, 2.9)).Where(c => c.Count >= 3).ToList();
+                if (contours.Count == 0) return;
+                var enc = EncodeSimpleGlyph(contours);
+                int vIdx = compiledGlyphs.Count;
+                compiledGlyphs.Add(new CompiledGlyph
+                {
+                    GlyphIndex = vIdx,
+                    AdvanceWidth = advWidth,
+                    Lsb = enc.XMin,
+                    XMin = enc.XMin,
+                    YMin = enc.YMin,
+                    XMax = enc.XMax,
+                    YMax = enc.YMax,
+                    Contours = contours,
+                    EncodedBytes = enc.Bytes
+                });
+                targetList.Add((baseIdx, vIdx));
+            }
+
+            foreach (string key in sortedKeys)
+            {
+                if (key == " " || !keyToIdx.TryGetValue(key, out int baseIdx)) continue;
+                var def = ws.Glyphs[key];
+                int adv = Math.Max(260, (int)Math.Round((def.AdvanceWidth > 0 ? def.AdvanceWidth : 72) * 10));
+                AppendVariant(baseIdx, def.InitialPath, adv, initSubsts);
+                AppendVariant(baseIdx, def.MedialPath, adv, mediSubsts);
+                AppendVariant(baseIdx, def.FinalPath, adv, finaSubsts);
+            }
+        }
+
+        // Ensure component glyphs exist for multi-codepoint ligature keys so OpenType 'liga' can match
+        var ligatureEntries = new List<(int[] Components, int LigGlyph)>();
+        foreach (string key in sortedKeys)
+        {
+            if (key == " " || string.IsNullOrWhiteSpace(key)) continue;
+            var runes = key.EnumerateRunes().ToList();
+            if (runes.Count < 2 || !keyToIdx.TryGetValue(key, out int ligGlyph)) continue;
+
+            var components = new int[runes.Count];
+            for (int r = 0; r < runes.Count; r++)
+            {
+                int rCp = runes[r].Value;
+                if (!cpToIdx.TryGetValue(rCp, out int compIdx))
+                {
+                    compIdx = compiledGlyphs.Count;
+                    compiledGlyphs.Add(new CompiledGlyph
+                    {
+                        GlyphIndex = compIdx,
+                        AdvanceWidth = 360,
+                        Lsb = 0,
+                        XMin = 0,
+                        YMin = 0,
+                        XMax = 0,
+                        YMax = 0,
+                        Contours = new List<List<IntPt>>(),
+                        EncodedBytes = Array.Empty<byte>()
+                    });
+                    usedCps.Add(rCp);
+                    cmapPairs.Add((rCp, compIdx));
+                    cpToIdx[rCp] = compIdx;
+                }
+                components[r] = compIdx;
+            }
+            ligatureEntries.Add((components, ligGlyph));
+        }
+
+        var gsubFeatures = new List<(string Tag, int[] LookupIndices)>();
+        var gsubLookups = new List<byte[]>();
+        if (initSubsts.Count > 0)
+        {
+            int idx = gsubLookups.Count;
+            gsubLookups.Add(BuildLookupWrapper(1, BuildSingleSubstFormat2Subtable(initSubsts)));
+            gsubFeatures.Add(("init", new[] { idx }));
+        }
+        if (mediSubsts.Count > 0)
+        {
+            int idx = gsubLookups.Count;
+            gsubLookups.Add(BuildLookupWrapper(1, BuildSingleSubstFormat2Subtable(mediSubsts)));
+            gsubFeatures.Add(("medi", new[] { idx }));
+        }
+        if (finaSubsts.Count > 0)
+        {
+            int idx = gsubLookups.Count;
+            gsubLookups.Add(BuildLookupWrapper(1, BuildSingleSubstFormat2Subtable(finaSubsts)));
+            gsubFeatures.Add(("fina", new[] { idx }));
+        }
+        if (ligatureEntries.Count > 0)
+        {
+            int idx = gsubLookups.Count;
+            gsubLookups.Add(BuildLookupWrapper(4, BuildLigatureSubstFormat1Subtable(ligatureEntries)));
+            gsubFeatures.Add(("liga", new[] { idx }));
+        }
+        byte[]? gsubBytes = gsubFeatures.Count > 0
+            ? BuildOtlHeaderWithScriptAndFeatures(gsubFeatures, gsubLookups)
+            : null;
+
+        // Curated optical/anchor pair kerning (GPOS 'kern')
+        var kerningPairs = new List<(int FirstGlyph, int SecondGlyph, int XAdvance)>();
+        var primaryForKern = sortedKeys
+            .Where(k => k != " " && keyToIdx.ContainsKey(k) && compiledGlyphs[keyToIdx[k]].Contours.Count > 0)
+            .Take(72)
+            .Select(k => (Key: k, Def: ws.Glyphs[k], GIdx: keyToIdx[k]))
+            .ToList();
+
+        int targetGap = Math.Clamp((int)Math.Round(140 + ws.LetterSpacing * 6), 80, 260);
+        const int maxKernPairs = 2200;
+        for (int i = 0; i < primaryForKern.Count && kerningPairs.Count < maxKernPairs; i++)
+        {
+            var left = primaryForKern[i];
+            var lg = compiledGlyphs[left.GIdx];
+            int rightBearing = lg.AdvanceWidth - lg.XMax;
+            double anchorOutShift = ws.CursiveBonding ? ((left.Def.ExitingAnchor?.X ?? 85) - 85) * 3 : 0;
+
+            for (int j = 0; j < primaryForKern.Count && kerningPairs.Count < maxKernPairs; j++)
+            {
+                var right = primaryForKern[j];
+                var rg = compiledGlyphs[right.GIdx];
+                double anchorInShift = ws.CursiveBonding ? (15 - (right.Def.EnteringAnchor?.X ?? 15)) * 3 : 0;
+                int gap = rightBearing + rg.XMin;
+                int diagTuck = ((lg.YMax < 360 && rg.YMin > 340) || (lg.YMin > 340 && rg.YMax < 360)) ? -45 : 0;
+                int rawDelta = (int)Math.Round((targetGap - gap) * 0.45 + anchorOutShift + anchorInShift + diagTuck);
+                int quantized = Math.Clamp((int)(Math.Round(rawDelta / 5.0) * 5), -180, 140);
+                if (Math.Abs(quantized) >= 20)
+                {
+                    kerningPairs.Add((left.GIdx, right.GIdx, quantized));
+                }
+            }
+        }
+        byte[]? gposBytes = kerningPairs.Count > 0
+            ? BuildOtlHeaderWithScriptAndFeatures(
+                new List<(string Tag, int[] LookupIndices)> { ("kern", new[] { 0 }) },
+                new List<byte[]> { BuildLookupWrapper(2, BuildPairPosFormat1Subtable(kerningPairs)) })
+            : null;
+
+        int contextualVariantCount = initSubsts.Count + mediSubsts.Count + finaSubsts.Count;
+        int ligatureCount = ligatureEntries.Count;
+        int kerningPairCount = kerningPairs.Count;
 
         int numGlyphs = compiledGlyphs.Count;
         int gxMin = 0, gyMin = -240, gxMax = 760, gyMax = 760, maxPts = 8, maxCnt = 2, maxAdv = 620;
@@ -839,7 +1240,7 @@ public static partial class FontCompiler
         foreach (var s in subtables) { cmapW.U16(s.Plat); cmapW.U16(s.Enc); cmapW.U32((uint)subOff); subOff += s.Data.Length; }
         foreach (var s in subtables) cmapW.Bytes(s.Data);
 
-        var tables = new (string Tag, byte[] Data)[]
+        var tableList = new List<(string Tag, byte[] Data)>
         {
             ("OS/2", os2.ToArray()),
             ("cmap", cmapW.ToArray()),
@@ -851,7 +1252,10 @@ public static partial class FontCompiler
             ("maxp", maxp.ToArray()),
             ("name", BuildNameTable(familyName)),
             ("post", post.ToArray())
-        }.OrderBy(t => t.Tag, StringComparer.Ordinal).ToArray();
+        };
+        if (gposBytes is not null) tableList.Add(("GPOS", gposBytes));
+        if (gsubBytes is not null) tableList.Add(("GSUB", gsubBytes));
+        var tables = tableList.OrderBy(t => t.Tag, StringComparer.Ordinal).ToArray();
 
         int numTables = tables.Length;
         int maxP2 = 1 << (int)Math.Floor(Math.Log2(numTables));
@@ -888,7 +1292,10 @@ public static partial class FontCompiler
             FileName = $"{slug}.ttf",
             FamilyName = familyName,
             GlyphCount = numGlyphs,
-            MappedCount = uiMappings.Count
+            MappedCount = uiMappings.Count,
+            LigatureCount = ligatureCount,
+            ContextualVariantCount = contextualVariantCount,
+            KerningPairCount = kerningPairCount
         };
         res.Mappings.AddRange(uiMappings);
         return res;

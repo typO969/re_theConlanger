@@ -59,6 +59,7 @@
                     <ComboBox ItemsSource="{Binding IntonationContourOptions}" SelectedItem="{Binding SelectedIntonationContour}" Width="116" ToolTip="Prosody contour for Pronounce" Margin="0,0,8,4" />
                     <Button Content="Generate Corpus" Command="{Binding GenerateBatchCommand}" Background="{DynamicResource PrimaryButtonBackgroundBrush}" Foreground="{DynamicResource PrimaryButtonForegroundBrush}" Margin="0,0,6,4" />
                     <Button Content="Pronounce" Command="{Binding PronounceCorpusCommand}" Margin="0,0,6,4" />
+                    <Button Content="Export .wav..." Click="OnExportCorpusWavClick" Margin="0,0,6,4" />
                     <Button Content="Export TXT..." Click="OnExportTxtClick" Margin="0,0,6,4" />
                     <Button Content="Export CSV..." Click="OnExportCsvClick" Margin="0,0,0,4" />
                 </WrapPanel>

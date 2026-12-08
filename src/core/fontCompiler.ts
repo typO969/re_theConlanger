@@ -19,6 +19,9 @@ export interface CompiledFontResult {
   familyName: string;
   glyphCount: number;
   mappedCount: number;
+  ligatureCount: number;
+  contextualVariantCount: number;
+  kerningPairCount: number;
   mappings: CompiledGlyphMapping[];
 }
 
@@ -813,6 +816,241 @@ function calcTableChecksum(bytes: Uint8Array): number {
   return sum >>> 0;
 }
 
+function buildCoverageFormat1(glyphIds: number[]): Uint8Array {
+  const w = new BinaryWriter();
+  w.u16(1); // coverageFormat = 1
+  w.u16(glyphIds.length);
+  for (const g of glyphIds) w.u16(g);
+  return w.toUint8Array();
+}
+
+function buildOtlHeaderWithScriptAndFeatures(
+  features: Array<{ tag: string; lookupIndices: number[] }>,
+  lookups: Uint8Array[]
+): Uint8Array {
+  const sortedFeatures = [...features].sort((a, b) =>
+    a.tag < b.tag ? -1 : a.tag > b.tag ? 1 : 0
+  );
+
+  // Build ScriptList: DFLT, arab, latn (ASCII sorted) pointing to all features
+  const scriptTags = ['DFLT', 'arab', 'latn'];
+  const scriptTables: Uint8Array[] = [];
+  for (let s = 0; s < scriptTags.length; s++) {
+    const sw = new BinaryWriter();
+    sw.u16(4); // defaultLangSysOffset from Script start
+    sw.u16(0); // langSysCount
+    // Default LangSys
+    sw.u16(0); // lookupOrderOffset
+    sw.u16(0xffff); // requiredFeatureIndex
+    sw.u16(sortedFeatures.length);
+    for (let f = 0; f < sortedFeatures.length; f++) sw.u16(f);
+    scriptTables.push(sw.toUint8Array());
+  }
+
+  const scriptListW = new BinaryWriter();
+  scriptListW.u16(scriptTags.length);
+  let scriptOffset = 2 + scriptTags.length * 6;
+  for (let s = 0; s < scriptTags.length; s++) {
+    scriptListW.ascii(scriptTags[s]);
+    scriptListW.u16(scriptOffset);
+    scriptOffset += scriptTables[s].length;
+  }
+  for (const st of scriptTables) scriptListW.bytes(st);
+  const scriptListBytes = scriptListW.toUint8Array();
+
+  // Build FeatureList
+  const featureTables: Uint8Array[] = sortedFeatures.map((f) => {
+    const fw = new BinaryWriter();
+    fw.u16(0); // featureParamsOffset
+    fw.u16(f.lookupIndices.length);
+    for (const idx of f.lookupIndices) fw.u16(idx);
+    return fw.toUint8Array();
+  });
+  const featureListW = new BinaryWriter();
+  featureListW.u16(sortedFeatures.length);
+  let featOffset = 2 + sortedFeatures.length * 6;
+  for (let i = 0; i < sortedFeatures.length; i++) {
+    featureListW.ascii(sortedFeatures[i].tag);
+    featureListW.u16(featOffset);
+    featOffset += featureTables[i].length;
+  }
+  for (const ft of featureTables) featureListW.bytes(ft);
+  const featureListBytes = featureListW.toUint8Array();
+
+  // Build LookupList
+  const lookupListW = new BinaryWriter();
+  lookupListW.u16(lookups.length);
+  let lkpOffset = 2 + lookups.length * 2;
+  for (const l of lookups) {
+    lookupListW.u16(lkpOffset);
+    lkpOffset += l.length;
+  }
+  for (const l of lookups) lookupListW.bytes(l);
+  const lookupListBytes = lookupListW.toUint8Array();
+
+  // Assemble top-level OTL table (GSUB / GPOS v1.0)
+  const w = new BinaryWriter();
+  const scriptListOffset = 10;
+  const featureListOffset = scriptListOffset + scriptListBytes.length;
+  const lookupListOffset = featureListOffset + featureListBytes.length;
+  w.u16(1); // majorVersion
+  w.u16(0); // minorVersion
+  w.u16(scriptListOffset);
+  w.u16(featureListOffset);
+  w.u16(lookupListOffset);
+  w.bytes(scriptListBytes);
+  w.bytes(featureListBytes);
+  w.bytes(lookupListBytes);
+  return w.toUint8Array();
+}
+
+function buildLookupWrapper(lookupType: number, subtableBytes: Uint8Array): Uint8Array {
+  const w = new BinaryWriter();
+  w.u16(lookupType);
+  w.u16(0); // lookupFlag
+  w.u16(1); // subTableCount
+  w.u16(8); // subtableOffsets[0] = 8 bytes from Lookup start
+  w.bytes(subtableBytes);
+  return w.toUint8Array();
+}
+
+function buildSingleSubstFormat2Subtable(pairs: Array<{ from: number; to: number }>): Uint8Array {
+  const dedup = new Map<number, number>();
+  for (const p of pairs) {
+    if (!dedup.has(p.from)) dedup.set(p.from, p.to);
+  }
+  const sorted = Array.from(dedup.entries())
+    .map(([from, to]) => ({ from, to }))
+    .sort((a, b) => a.from - b.from);
+
+  const covBytes = buildCoverageFormat1(sorted.map((s) => s.from));
+  const coverageOffset = 6 + sorted.length * 2;
+  const w = new BinaryWriter();
+  w.u16(2); // substFormat = 2
+  w.u16(coverageOffset);
+  w.u16(sorted.length);
+  for (const s of sorted) w.u16(s.to);
+  w.bytes(covBytes);
+  return w.toUint8Array();
+}
+
+function buildLigatureSubstFormat1Subtable(
+  entries: Array<{ components: number[]; ligGlyph: number }>
+): Uint8Array {
+  const byFirst = new Map<number, Array<{ rest: number[]; ligGlyph: number }>>();
+  const seenKey = new Set<string>();
+  for (const e of entries) {
+    if (e.components.length < 2) continue;
+    const sig = `${e.components.join(',')}`;
+    if (seenKey.has(sig)) continue;
+    seenKey.add(sig);
+    const first = e.components[0];
+    const rest = e.components.slice(1);
+    const bucket = byFirst.get(first) ?? [];
+    bucket.push({ rest, ligGlyph: e.ligGlyph });
+    byFirst.set(first, bucket);
+  }
+
+  const firstGlyphs = Array.from(byFirst.keys()).sort((a, b) => a - b);
+  const ligSetBytesList: Uint8Array[] = [];
+
+  for (const fg of firstGlyphs) {
+    const ligs = byFirst.get(fg)!;
+    // OpenType spec: longest sequences must precede shorter sequences sharing a prefix
+    ligs.sort((a, b) => {
+      if (b.rest.length !== a.rest.length) return b.rest.length - a.rest.length;
+      for (let i = 0; i < a.rest.length; i++) {
+        if (a.rest[i] !== b.rest[i]) return a.rest[i] - b.rest[i];
+      }
+      return a.ligGlyph - b.ligGlyph;
+    });
+
+    const ligTables = ligs.map((l) => {
+      const lw = new BinaryWriter();
+      lw.u16(l.ligGlyph);
+      lw.u16(l.rest.length + 1); // componentCount includes FirstGlyph
+      for (const comp of l.rest) lw.u16(comp);
+      return lw.toUint8Array();
+    });
+
+    const lsw = new BinaryWriter();
+    lsw.u16(ligTables.length);
+    let ligOff = 2 + ligTables.length * 2;
+    for (const lt of ligTables) {
+      lsw.u16(ligOff);
+      ligOff += lt.length;
+    }
+    for (const lt of ligTables) lsw.bytes(lt);
+    ligSetBytesList.push(lsw.toUint8Array());
+  }
+
+  const covBytes = buildCoverageFormat1(firstGlyphs);
+  const headerLen = 6 + firstGlyphs.length * 2;
+  const coverageOffset = headerLen;
+  let setOffset = coverageOffset + covBytes.length;
+
+  const w = new BinaryWriter();
+  w.u16(1); // substFormat = 1
+  w.u16(coverageOffset);
+  w.u16(firstGlyphs.length);
+  for (const setBytes of ligSetBytesList) {
+    w.u16(setOffset);
+    setOffset += setBytes.length;
+  }
+  w.bytes(covBytes);
+  for (const setBytes of ligSetBytesList) w.bytes(setBytes);
+  return w.toUint8Array();
+}
+
+function buildPairPosFormat1Subtable(
+  pairs: Array<{ firstGlyph: number; secondGlyph: number; xAdvance: number }>
+): Uint8Array {
+  const byFirst = new Map<number, Map<number, number>>();
+  for (const p of pairs) {
+    if (p.xAdvance === 0) continue;
+    let map = byFirst.get(p.firstGlyph);
+    if (!map) {
+      map = new Map<number, number>();
+      byFirst.set(p.firstGlyph, map);
+    }
+    if (!map.has(p.secondGlyph)) {
+      map.set(p.secondGlyph, clamp(Math.round(p.xAdvance), -320, 320));
+    }
+  }
+
+  const firstGlyphs = Array.from(byFirst.keys()).sort((a, b) => a - b);
+  const pairSetBytesList: Uint8Array[] = [];
+  for (const fg of firstGlyphs) {
+    const seconds = Array.from(byFirst.get(fg)!.entries()).sort((a, b) => a[0] - b[0]);
+    const psw = new BinaryWriter();
+    psw.u16(seconds.length);
+    for (const [sec, adv] of seconds) {
+      psw.u16(sec);
+      psw.i16(adv); // valueFormat1 = 0x0004 (XAdvance), valueFormat2 = 0 (empty)
+    }
+    pairSetBytesList.push(psw.toUint8Array());
+  }
+
+  const covBytes = buildCoverageFormat1(firstGlyphs);
+  const headerLen = 10 + firstGlyphs.length * 2;
+  const coverageOffset = headerLen;
+  let pairSetOffset = coverageOffset + covBytes.length;
+
+  const w = new BinaryWriter();
+  w.u16(1); // posFormat = 1
+  w.u16(coverageOffset);
+  w.u16(0x0004); // valueFormat1 = XAdvance
+  w.u16(0); // valueFormat2 = none
+  w.u16(firstGlyphs.length);
+  for (const psb of pairSetBytesList) {
+    w.u16(pairSetOffset);
+    pairSetOffset += psb.length;
+  }
+  w.bytes(covBytes);
+  for (const psb of pairSetBytesList) w.bytes(psb);
+  return w.toUint8Array();
+}
+
 export function compileWritingSystemToTtf(
   ws: WritingSystemConfig,
   projectName = 'Conlang'
@@ -840,10 +1078,11 @@ export function compileWritingSystemToTtf(
 
   const cmapPairs: Array<{ cp: number; glyphIndex: number }> = [{ cp: 0x0020, glyphIndex: 1 }];
   const usedCodePoints = new Set<number>([0x0020]);
+  const cpToGlyphIdx = new Map<number, number>([[0x0020, 1]]);
   const uiMappings: CompiledGlyphMapping[] = [];
   let nextPua = 0xe000;
 
-  // Allocate glyphs
+  // Allocate primary glyphs
   const keyToGlyphIdx = new Map<string, number>();
 
   for (const key of sortedKeys) {
@@ -890,6 +1129,7 @@ export function compileWritingSystemToTtf(
     }
     usedCodePoints.add(cp);
     cmapPairs.push({ cp, glyphIndex });
+    if (!cpToGlyphIdx.has(cp)) cpToGlyphIdx.set(cp, glyphIndex);
 
     uiMappings.push({
       glyphId: key,
@@ -913,8 +1153,162 @@ export function compileWritingSystemToTtf(
     if (gIdx !== undefined) {
       usedCodePoints.add(upper);
       cmapPairs.push({ cp: upper, glyphIndex: gIdx });
+      cpToGlyphIdx.set(upper, gIdx);
     }
   }
+
+  // Compile contextual positional variants (init, medi, fina) for GSUB SingleSubst
+  const initSubsts: Array<{ from: number; to: number }> = [];
+  const mediSubsts: Array<{ from: number; to: number }> = [];
+  const finaSubsts: Array<{ from: number; to: number }> = [];
+
+  if (ws.contextualVariants !== false) {
+    const appendVariant = (
+      baseGlyphIdx: number,
+      svgPath: string | undefined,
+      advWidth: number,
+      targetList: Array<{ from: number; to: number }>
+    ) => {
+      if (!svgPath || !svgPath.trim()) return;
+      const polylines = parseSvgPathToPolylines(svgPath);
+      const contours = polylines
+        .map((pl) => expandPolylineToContourEm(pl, 2.9))
+        .filter((c) => c.length >= 3);
+      if (contours.length === 0) return;
+      const enc = encodeSimpleGlyph(contours);
+      const vIdx = compiledGlyphs.length;
+      compiledGlyphs.push({
+        glyphIndex: vIdx,
+        advanceWidth: advWidth,
+        lsb: enc.xMin,
+        xMin: enc.xMin,
+        yMin: enc.yMin,
+        xMax: enc.xMax,
+        yMax: enc.yMax,
+        contours,
+        encodedBytes: enc.bytes,
+      });
+      targetList.push({ from: baseGlyphIdx, to: vIdx });
+    };
+
+    for (const key of sortedKeys) {
+      if (key === ' ') continue;
+      const baseIdx = keyToGlyphIdx.get(key);
+      if (baseIdx === undefined) continue;
+      const def = ws.glyphs[key];
+      const adv = Math.max(260, Math.round((def.advanceWidth || 72) * 10));
+      appendVariant(baseIdx, def.initialPath, adv, initSubsts);
+      appendVariant(baseIdx, def.medialPath, adv, mediSubsts);
+      appendVariant(baseIdx, def.finalPath, adv, finaSubsts);
+    }
+  }
+
+  // Ensure component BMP/Unicode glyphs exist for multi-codepoint keys so OpenType 'liga' can trigger
+  const ligatureEntries: Array<{ components: number[]; ligGlyph: number }> = [];
+  for (const key of sortedKeys) {
+    if (key === ' ' || !key.trim()) continue;
+    const codeUnits = Array.from(key);
+    if (codeUnits.length < 2) continue;
+    const ligGlyph = keyToGlyphIdx.get(key);
+    if (ligGlyph === undefined) continue;
+
+    const components: number[] = [];
+    for (const ch of codeUnits) {
+      const cp = ch.codePointAt(0)!;
+      let compIdx = cpToGlyphIdx.get(cp);
+      if (compIdx === undefined) {
+        compIdx = compiledGlyphs.length;
+        compiledGlyphs.push({
+          glyphIndex: compIdx,
+          advanceWidth: 360,
+          lsb: 0,
+          xMin: 0,
+          yMin: 0,
+          xMax: 0,
+          yMax: 0,
+          contours: [],
+          encodedBytes: new Uint8Array(0),
+        });
+        usedCodePoints.add(cp);
+        cmapPairs.push({ cp, glyphIndex: compIdx });
+        cpToGlyphIdx.set(cp, compIdx);
+      }
+      components.push(compIdx);
+    }
+    ligatureEntries.push({ components, ligGlyph });
+  }
+
+  // Build GSUB lookups & table if any substitutions exist
+  const gsubFeatures: Array<{ tag: string; lookupIndices: number[] }> = [];
+  const gsubLookups: Uint8Array[] = [];
+  if (initSubsts.length > 0) {
+    const idx = gsubLookups.length;
+    gsubLookups.push(buildLookupWrapper(1, buildSingleSubstFormat2Subtable(initSubsts)));
+    gsubFeatures.push({ tag: 'init', lookupIndices: [idx] });
+  }
+  if (mediSubsts.length > 0) {
+    const idx = gsubLookups.length;
+    gsubLookups.push(buildLookupWrapper(1, buildSingleSubstFormat2Subtable(mediSubsts)));
+    gsubFeatures.push({ tag: 'medi', lookupIndices: [idx] });
+  }
+  if (finaSubsts.length > 0) {
+    const idx = gsubLookups.length;
+    gsubLookups.push(buildLookupWrapper(1, buildSingleSubstFormat2Subtable(finaSubsts)));
+    gsubFeatures.push({ tag: 'fina', lookupIndices: [idx] });
+  }
+  if (ligatureEntries.length > 0) {
+    const idx = gsubLookups.length;
+    gsubLookups.push(buildLookupWrapper(4, buildLigatureSubstFormat1Subtable(ligatureEntries)));
+    gsubFeatures.push({ tag: 'liga', lookupIndices: [idx] });
+  }
+  const gsubBytes =
+    gsubFeatures.length > 0 ? buildOtlHeaderWithScriptAndFeatures(gsubFeatures, gsubLookups) : null;
+
+  // Compute curated optical/anchor pair kerning (GPOS 'kern') across primary visible glyphs
+  const kerningPairs: Array<{ firstGlyph: number; secondGlyph: number; xAdvance: number }> = [];
+  const primaryForKern = sortedKeys
+    .filter((k) => k !== ' ')
+    .map((k) => ({ key: k, def: ws.glyphs[k], gIdx: keyToGlyphIdx.get(k)! }))
+    .filter((item) => item.gIdx !== undefined && compiledGlyphs[item.gIdx].contours.length > 0)
+    .slice(0, 72);
+
+  const targetGap = clamp(Math.round(140 + (ws.letterSpacing ?? 6) * 6), 80, 260);
+  const maxKernPairs = 2200;
+  for (let i = 0; i < primaryForKern.length && kerningPairs.length < maxKernPairs; i++) {
+    const left = primaryForKern[i];
+    const lg = compiledGlyphs[left.gIdx];
+    const rightBearing = lg.advanceWidth - lg.xMax;
+    const anchorOutShift = ws.cursiveBonding ? ((left.def.exitingAnchor?.x ?? 85) - 85) * 3 : 0;
+
+    for (let j = 0; j < primaryForKern.length && kerningPairs.length < maxKernPairs; j++) {
+      const right = primaryForKern[j];
+      const rg = compiledGlyphs[right.gIdx];
+      const anchorInShift = ws.cursiveBonding ? (15 - (right.def.enteringAnchor?.x ?? 15)) * 3 : 0;
+      const gap = rightBearing + rg.xMin;
+      const diagTuck =
+        (lg.yMax < 360 && rg.yMin > 340) || (lg.yMin > 340 && rg.yMax < 360) ? -45 : 0;
+      const rawDelta = Math.round((targetGap - gap) * 0.45 + anchorOutShift + anchorInShift + diagTuck);
+      const quantized = clamp(Math.round(rawDelta / 5) * 5, -180, 140);
+      if (Math.abs(quantized) >= 20) {
+        kerningPairs.push({
+          firstGlyph: left.gIdx,
+          secondGlyph: right.gIdx,
+          xAdvance: quantized,
+        });
+      }
+    }
+  }
+  const gposBytes =
+    kerningPairs.length > 0
+      ? buildOtlHeaderWithScriptAndFeatures(
+          [{ tag: 'kern', lookupIndices: [0] }],
+          [buildLookupWrapper(2, buildPairPosFormat1Subtable(kerningPairs))]
+        )
+      : null;
+
+  const contextualVariantCount = initSubsts.length + mediSubsts.length + finaSubsts.length;
+  const ligatureCount = ligatureEntries.length;
+  const kerningPairCount = kerningPairs.length;
 
   const numGlyphs = compiledGlyphs.length;
   let globalXMin = 0;
@@ -1070,6 +1464,8 @@ export function compileWritingSystemToTtf(
   postWriter.u32(0);
 
   const tables: Array<{ tag: string; data: Uint8Array }> = [
+    ...(gposBytes ? [{ tag: 'GPOS', data: gposBytes }] : []),
+    ...(gsubBytes ? [{ tag: 'GSUB', data: gsubBytes }] : []),
     { tag: 'OS/2', data: os2Writer.toUint8Array() },
     { tag: 'cmap', data: buildCmapTable(cmapPairs) },
     { tag: 'glyf', data: glyfWriter.toUint8Array() },
@@ -1128,6 +1524,9 @@ export function compileWritingSystemToTtf(
     familyName,
     glyphCount: numGlyphs,
     mappedCount: uiMappings.length,
+    ligatureCount,
+    contextualVariantCount,
+    kerningPairCount,
     mappings: uiMappings,
   };
 }

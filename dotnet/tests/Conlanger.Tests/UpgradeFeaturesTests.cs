@@ -41,7 +41,7 @@ public sealed class UpgradeFeaturesTests
         Assert.Equal(0x00010000u, ReadU32Be(compiled.Bytes, 0));
 
         int numTables = ReadU16Be(compiled.Bytes, 4);
-        Assert.Equal(10, numTables);
+        Assert.InRange(numTables, 10, 12);
 
         var tableOffsets = new Dictionary<string, int>(StringComparer.Ordinal);
         for (int i = 0; i < numTables; i++)
@@ -137,5 +137,43 @@ public sealed class UpgradeFeaturesTests
         Assert.Contains("Northern Branch", famSvg);
         Assert.Contains("Southern Branch", famSvg);
         Assert.Contains("</svg>", famSvg);
+    }
+
+    [Fact]
+    public void FontCompiler_EmitsOpenTypeGsubContextualAndLigatureAndGposKerningTables()
+    {
+        var arabic = ProjectFactory.CreatePresetProject("arabic");
+        var arabFont = FontCompiler.CompileToTrueType(arabic.WritingSystem, arabic.Name);
+        Assert.True(arabFont.ContextualVariantCount > 0);
+        Assert.Equal(0xB1B0AFBAu, CalcTotalSfntChecksum(arabFont.Bytes));
+
+        var arabTables = new Dictionary<string, (int Offset, int Length)>(StringComparer.Ordinal);
+        int arabNumTables = ReadU16Be(arabFont.Bytes, 4);
+        for (int i = 0; i < arabNumTables; i++)
+        {
+            int entry = 12 + i * 16;
+            string tag = System.Text.Encoding.ASCII.GetString(arabFont.Bytes, entry, 4);
+            arabTables[tag] = ((int)ReadU32Be(arabFont.Bytes, entry + 8), (int)ReadU32Be(arabFont.Bytes, entry + 12));
+        }
+        Assert.True(arabTables.ContainsKey("GSUB"));
+        int gsubOff = arabTables["GSUB"].Offset;
+        Assert.Equal((ushort)1, ReadU16Be(arabFont.Bytes, gsubOff));
+        Assert.Equal((ushort)0, ReadU16Be(arabFont.Bytes, gsubOff + 2));
+
+        var sumerian = ProjectFactory.CreatePresetProject("sumerian");
+        var sumerFont = FontCompiler.CompileToTrueType(sumerian.WritingSystem, sumerian.Name);
+        Assert.True(sumerFont.LigatureCount > 0);
+        Assert.Equal(0xB1B0AFBAu, CalcTotalSfntChecksum(sumerFont.Bytes));
+    }
+
+    [Fact]
+    public void SketchExporter_EmbedsCompiledTtfWebfontInHtml()
+    {
+        var sumerian = ProjectFactory.CreatePresetProject("sumerian");
+        string html = SketchExporter.ExportPrintableHtml(sumerian);
+        Assert.Contains("@font-face", html);
+        Assert.Contains("data:font/ttf;base64,", html);
+        Assert.Contains(".script-font", html);
+        Assert.Contains("font-feature-settings:\"liga\" 1,\"kern\" 1", html);
     }
 }

@@ -77,4 +77,26 @@ public partial class OutputTab : UserControl
             vm.StatusMessage = $"Failed to export analytics: {ex.Message}";
         }
     }
+
+    private async void OnExportCorpusWavClick(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainViewModel vm) return;
+        try
+        {
+            var wav = await vm.SynthesizeCorpusWavAsync();
+            if (wav.Length == 0) { vm.StatusMessage = "No pronounceable IPA segments to export"; return; }
+            var dlg = new SaveFileDialog
+            {
+                Filter = "WAVE Audio (*.wav)|*.wav",
+                FileName = $"{vm.ProjectName}-corpus.wav"
+            };
+            if (dlg.ShowDialog() != true) return;
+            await File.WriteAllBytesAsync(dlg.FileName, wav);
+            vm.StatusMessage = $"Exported audio to {Path.GetFileName(dlg.FileName)}";
+        }
+        catch
+        {
+            vm.StatusMessage = "Failed to export WAV audio";
+        }
+    }
 }
