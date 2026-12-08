@@ -779,7 +779,7 @@ public static partial class FontCompiler
 
     private static byte[] BuildLigatureSubstFormat1Subtable(List<(int[] Components, int LigGlyph)> entries)
     {
-        var byFirst = new Dictionary<int, List<(int[] Rest, int LigGlyph)>>();
+        var byFirst = new Dictionary<int, List<(int[] TailGlyphs, int LigGlyph)>>();
         var seenKey = new HashSet<string>(StringComparer.Ordinal);
         foreach (var e in entries)
         {
@@ -787,13 +787,13 @@ public static partial class FontCompiler
             string sig = string.Join(",", e.Components);
             if (!seenKey.Add(sig)) continue;
             int first = e.Components[0];
-            int[] rest = e.Components.Skip(1).ToArray();
+            int[] tail = e.Components.Skip(1).ToArray();
             if (!byFirst.TryGetValue(first, out var bucket))
             {
                 bucket = new List<(int[], int)>();
                 byFirst[first] = bucket;
             }
-            bucket.Add((rest, e.LigGlyph));
+            bucket.Add((tail, e.LigGlyph));
         }
 
         var firstGlyphs = byFirst.Keys.OrderBy(g => g).ToList();
@@ -803,11 +803,11 @@ public static partial class FontCompiler
             var ligs = byFirst[fg];
             ligs.Sort((a, b) =>
             {
-                int lenCmp = b.Rest.Length.CompareTo(a.Rest.Length);
+                int lenCmp = b.TailGlyphs.Length.CompareTo(a.TailGlyphs.Length);
                 if (lenCmp != 0) return lenCmp;
-                for (int i = 0; i < a.Rest.Length; i++)
+                for (int i = 0; i < a.TailGlyphs.Length; i++)
                 {
-                    int c = a.Rest[i].CompareTo(b.Rest[i]);
+                    int c = a.TailGlyphs[i].CompareTo(b.TailGlyphs[i]);
                     if (c != 0) return c;
                 }
                 return a.LigGlyph.CompareTo(b.LigGlyph);
@@ -817,8 +817,8 @@ public static partial class FontCompiler
             {
                 var lw = new BigEndianWriter();
                 lw.U16(l.LigGlyph);
-                lw.U16(l.Rest.Length + 1);
-                foreach (int comp in l.Rest) lw.U16(comp);
+                lw.U16(l.TailGlyphs.Length + 1);
+                foreach (int comp in l.TailGlyphs) lw.U16(comp);
                 return lw.ToArray();
             }).ToList();
 
