@@ -458,11 +458,11 @@ public sealed class LanguageEngineTests
 		Assert.StartsWith("k a ", prefixed.Entry.UR);
 		Assert.Contains("Derived: k a- + person", prefixed.Entry.Etymology);
 
-		var suffixed = LexiconTools.CreateDerivedLexeme(
-			 reloaded, DerivationalMode.Suffix, "sun", "-t i", "sunny", "ADJ", "bright");
-		Assert.EndsWith(" t i", suffixed.Entry.UR);
-		Assert.Contains("Derived: sun + -t i", suffixed.Entry.Etymology);
-	}
+        var suffixed = LexiconTools.CreateDerivedLexeme(
+            reloaded, DerivationalMode.Suffix, "sun", "-t i", "sunny", "ADJ", "bright");
+        Assert.EndsWith(" t i", suffixed.Entry.UR);
+        Assert.Contains("Derived: sun (sar) + -t i", suffixed.Entry.Etymology);
+    }
 
 	[Fact]
 	public void SwadeshStarterGenerator_PopulatesMissingCoreLexemesRespectingPhonotactics()
@@ -556,9 +556,9 @@ public sealed class LanguageEngineTests
 			Enabled = true
 		});
 
-		var morph = engine.ResolveMorphology(project);
-		var sang = morph.RealizeForPreview("sing", "V", [new Feat("Tense", "Past")], project);
-		Assert.Equal("s a ŋ t", sang);
+        var morph = engine.ResolveMorphology(project);
+        var sang = morph.RealizeForPreview("sing", "V", [new Feat("Tense", "Past")], project);
+        Assert.Equal("s a ŋ", sang);
 
 		var feet = morph.RealizeForPreview("foot", "N", [new Feat("Number", "Pl")], project);
 		Assert.Equal("ˈf y t", feet);

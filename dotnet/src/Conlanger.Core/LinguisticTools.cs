@@ -146,6 +146,7 @@ public static class LexiconTools
         var pluginRules = reg.ResolvePhonoRules(project.Pipeline?.EnabledPhonoPluginRules);
         var orth = reg.ResolveOrthography(project.Pipeline?.OrthographyRendererId);
         var usedUrs = project.Lexemes.Select(l => l.UR).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var existingLemmas = project.Lexemes.Select(l => l.Lemma).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var added = new List<LexemeEntry>();
         int skipped = 0;
 
@@ -169,7 +170,7 @@ public static class LexiconTools
         foreach (var spec in CoreSwadeshSpecs)
         {
             var existing = project.Lexemes.FirstOrDefault(l => string.Equals(l.Lemma, spec.Lemma, StringComparison.OrdinalIgnoreCase));
-            if (existing is not null && !overwriteExisting)
+            if ((existing is not null || existingLemmas.Contains(spec.Lemma)) && !overwriteExisting)
             {
                 skipped++;
                 continue;
