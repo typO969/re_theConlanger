@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
@@ -6,9 +6,44 @@
     <RootNamespace>Conlanger.Desktop</RootNamespace>
     <AssemblyName>Conlanger.Desktop</AssemblyName>
     <Platforms>AnyCPU;x64</Platforms>
+    <StartupObject>Conlanger.Desktop.App</StartupObject>
+    <ApplicationIcon>assets\conlanger-icon-v1.ico</ApplicationIcon>
+    <PackageIcon>conlanger-icon-v1.png</PackageIcon>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <RepositoryUrl>https://github.com/typO969/re_theConlanger</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageProjectUrl>https://github.com/typO969/re_theConlanger</PackageProjectUrl>
+    <Product>re_theConlanger</Product>
+    <Company>969 Studios</Company>
   </PropertyGroup>
+  <ItemGroup>
+    <None Remove="assets\conlanger-icon-v1.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="assets\conlanger-icon-v1.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\..\README.md">
+      <Pack>True</Pack>
+      <PackagePath>\</PackagePath>
+    </None>
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Conlanger.SDK\Conlanger.SDK.csproj" />
     <ProjectReference Include="..\Conlanger.Core\Conlanger.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="assets\conlanger-icon-v1.ico">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Resource>
+    <Resource Include="assets\conlanger-icon-v1.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Resource>
+  </ItemGroup>
+  <ItemGroup>
+    <None Update="assets\conlanger-icon-v1.png">
+      <Pack>True</Pack>
+      <PackagePath>\</PackagePath>
+    </None>
   </ItemGroup>
 </Project>
