@@ -1,0 +1,153 @@
+name: Package & Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version label (e.g. 1.0.0)'
+        required: false
+        default: '1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  package-web:
+    name: Package Web Bundle
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve version
+        id: meta
+        run: |
+          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            VER="${GITHUB_REF#refs/tags/}"
+          else
+            VER="v${{ github.event.inputs.version || '1.0.0' }}"
+          fi
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies & verify build
+        run: |
+          npm install --no-audit --no-fund
+          npm run lint
+          npm run build
+
+      - name: Assemble portable web release archive
+        run: |
+          mkdir -p release-web/the-conlanger-web
+          cp -r dist/* release-web/the-conlanger-web/
+          cp README.md LICENSE.txt release-web/the-conlanger-web/
+          cd release-web
+          zip -r "conlanger-web-${{ steps.meta.outputs.version }}.zip" the-conlanger-web
+
+      - name: Upload web release artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-package
+          path: release-web/conlanger-web-*.zip
+
+  package-windows:
+    name: Package Windows Desktop (win-x64)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve version
+        id: meta
+        shell: pwsh
+        run: |
+          if ("${{ github.ref }}" -like "refs/tags/v*") {
+            $tag = "${{ github.ref_name }}"
+            $num = $tag.TrimStart('v')
+          } else {
+            $num = "${{ github.event.inputs.version }}"
+            if ([string]::IsNullOrWhiteSpace($num)) { $num = "1.0.0" }
+            $tag = "v$num"
+          }
+          "version=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "numeric=$num" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore & Test
+        run: |
+          dotnet restore dotnet/Conlanger.sln
+          dotnet test dotnet/Conlanger.sln --configuration Release --no-restore
+
+      - name: Publish Desktop & PluginHost + Plugins
+        shell: pwsh
+        run: |
+          $ver = "${{ steps.meta.outputs.numeric }}"
+          $stage = "release-win/Conlanger-win-x64"
+          New-Item -ItemType Directory -Force -Path "$stage/plugins" | Out-Null
+          New-Item -ItemType Directory -Force -Path "$stage/templates" | Out-Null
+
+          # Portable single-file self-contained Desktop executable (requires no separate .NET install)
+          dotnet publish dotnet/src/Conlanger.Desktop/Conlanger.Desktop.csproj `
+            -c Release -r win-x64 --self-contained true `
+            -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:Version=$ver `
+            -o "$stage"
+
+          # Isolated out-of-process PluginHost executable beside Desktop
+          dotnet publish dotnet/src/Conlanger.PluginHost/Conlanger.PluginHost.csproj `
+            -c Release -r win-x64 --self-contained true `
+            -p:PublishSingleFile=true `
+            -p:Version=$ver `
+            -o "$stage"
+
+          # Build first-party plugins into stage/plugins
+          dotnet build dotnet/plugins/EvolutionSimPlugin/EvolutionSimPlugin.csproj -c Release -p:Version=$ver -o "$stage/plugins"
+          dotnet build dotnet/plugins/GraphvizPlugin/GraphvizPlugin.csproj -c Release -p:Version=$ver -o "$stage/plugins"
+
+          # Include plugin template & license docs
+          Copy-Item -Recurse -Force dotnet/templates/* "$stage/templates/"
+          Copy-Item -Force LICENSE.txt README.md "$stage/"
+
+          # Strip symbol files to keep release zip compact
+          Get-ChildItem -Path $stage -Recurse -Filter *.pdb | Remove-Item -Force
+
+          Compress-Archive -Path $stage -DestinationPath "release-win/conlanger-desktop-win-x64-${{ steps.meta.outputs.version }}.zip" -Force
+
+      - name: Upload Windows release artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-package
+          path: release-win/conlanger-desktop-win-x64-*.zip
+
+  publish-release:
+    name: Create GitHub Release
+    needs: [package-web, package-windows]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download packaged artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            artifacts/web-package/*.zip
+            artifacts/windows-package/*.zip

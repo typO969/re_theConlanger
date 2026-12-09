@@ -112,3 +112,11 @@ dotnet test Conlanger.sln
 dotnet build Conlanger.sln -c Release
 dotnet run --project src/Conlanger.Desktop
 ```
+
+### Packaging & GitHub Releases
+- **Web Static Bundle (`dist/`)**: Running `npm run build` outputs a self-contained static site into `dist/` (configured with `base: './'` for GitHub Pages, CDN hosting, or serving locally with `npx serve dist`).
+- **Automated CI & Releases (`.github/workflows/`)**:
+  - `ci.yml` typechecks and builds the Web app and runs `dotnet test` + Release build on Windows on every push/PR.
+  - Pushing a version tag (`git tag v1.0.0 && git push origin v1.0.0`) runs `release.yml`, packaging both `conlanger-web-v*.zip` and the self-contained Windows portable bundle `conlanger-desktop-win-x64-v*.zip` (including `Conlanger.PluginHost`, first-party plugins, and templates) into a GitHub Release.
+  - `pages.yml` can be triggered manually from GitHub **Actions** to publish `dist/` to GitHub Pages.
+
