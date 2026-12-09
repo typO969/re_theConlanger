@@ -247,6 +247,7 @@ public static class LexiconTools
                 SemanticTags = spec.SemanticTags.Count > 0 ? new List<string>(spec.SemanticTags) : null
             };
             project.Lexemes.Add(entry);
+            existingLemmas.Add(entry.Lemma);
             added.Add(entry);
         }
 

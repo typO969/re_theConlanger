@@ -461,7 +461,7 @@ public sealed class LanguageEngineTests
         var suffixed = LexiconTools.CreateDerivedLexeme(
             reloaded, DerivationalMode.Suffix, "sun", "-t i", "sunny", "ADJ", "bright");
         Assert.EndsWith(" t i", suffixed.Entry.UR);
-        Assert.Contains("Derived: sun + -t i", suffixed.Entry.Etymology);
+        Assert.Contains("Derived: sun (sar) + -t i", suffixed.Entry.Etymology);
     }
 
 	[Fact]
@@ -531,6 +531,7 @@ public sealed class LanguageEngineTests
 	public void AblautMorphology_SupportsExplicitAndFeatureAlternations()
 	{
 		var project = ProjectFactory.CreateStarterProject();
+		project.Affixes.Clear();
 		var engine = new LangEngine();
 		project.Phonemes.Add(ProjectFactory.CreatePhoneme("y", "V"));
 		project.Lexemes.Add(new LexemeEntry { Lemma = "sing", Pos = "V", UR = "s i ŋ" });

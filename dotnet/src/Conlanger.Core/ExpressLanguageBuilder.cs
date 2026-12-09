@@ -373,15 +373,7 @@ public static class ExpressLanguageBuilder
 			}
 		};
 
-		var existingLemmas = new HashSet<string>(project.Lexemes.Select(l => l.Lemma), StringComparer.OrdinalIgnoreCase);
-		var seedResult = LexiconTools.GenerateCoreSwadeshStarter(project, recipe.Seed, overwriteExisting: false);
-		foreach (var l in seedResult.AddedLexemes)
-		{
-			if (existingLemmas.Add(l.Lemma))
-			{
-				project.Lexemes.Add(l);
-			}
-		}
+		_ = LexiconTools.GenerateCoreSwadeshStarter(project, recipe.Seed, overwriteExisting: false);
 
 		// Add clean numerals 1..5 built from inventory so the Numerals workbench works immediately
 		string[] numLemmas = ["one", "two", "three", "four", "five", "ten", "twenty", "sixty"];
@@ -503,15 +495,7 @@ public static class ExpressLanguageBuilder
 				new LexemeEntry { Lemma = "in", Pos = "PREP", UR = $"{vows[0]} {cons[Math.Min(1, cons.Count - 1)]}", Gloss = "in / at" }
 		]);
 
-		var blendExisting = new HashSet<string>(blended.Lexemes.Select(l => l.Lemma), StringComparer.OrdinalIgnoreCase);
-		var swadesh = LexiconTools.GenerateCoreSwadeshStarter(blended, seed, overwriteExisting: false);
-		foreach (var l in swadesh.AddedLexemes)
-		{
-			if (blendExisting.Add(l.Lemma))
-			{
-				blended.Lexemes.Add(l);
-			}
-		}
+		_ = LexiconTools.GenerateCoreSwadeshStarter(blended, seed, overwriteExisting: false);
 
 		ProjectFactory.SyncLegacyLists(blended);
 		return blended;
