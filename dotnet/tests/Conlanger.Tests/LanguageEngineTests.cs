@@ -460,7 +460,7 @@ public sealed class LanguageEngineTests
         var suffixed = LexiconTools.CreateDerivedLexeme(
             reloaded, DerivationalMode.Suffix, "sun", "-t i", "sunny", "ADJ", "bright");
         Assert.EndsWith(" t i", suffixed.Entry.UR);
-        Assert.Contains("Derived: sun + -t i", suffixed.Entry.Etymology);
+        Assert.Contains("Derived: sun (sar) + -t i", suffixed.Entry.Etymology);
     }
 
     [Fact]
@@ -557,7 +557,7 @@ public sealed class LanguageEngineTests
 
         var morph = engine.ResolveMorphology(project);
         var sang = morph.RealizeForPreview("sing", "V", [new Feat("Tense", "Past")], project);
-        Assert.Equal("s a ŋ t", sang);
+        Assert.Equal("s a ŋ", sang);
 
         var feet = morph.RealizeForPreview("foot", "N", [new Feat("Number", "Pl")], project);
         Assert.Equal("ˈf y t", feet);
