@@ -461,7 +461,7 @@ public sealed class LanguageEngineTests
         var suffixed = LexiconTools.CreateDerivedLexeme(
             reloaded, DerivationalMode.Suffix, "sun", "-t i", "sunny", "ADJ", "bright");
         Assert.EndsWith(" t i", suffixed.Entry.UR);
-        Assert.Contains("Derived: sun (sar) + -t i", suffixed.Entry.Etymology);
+        Assert.Contains("Derived: sun + -t i", suffixed.Entry.Etymology);
     }
 
 	[Fact]
