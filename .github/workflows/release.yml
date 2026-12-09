@@ -119,8 +119,9 @@ jobs:
           dotnet build dotnet/plugins/GraphvizPlugin/GraphvizPlugin.csproj -c Release -p:Version=$ver -o "$stage/plugins"
 
           # Include plugin template & license docs
-          Copy-Item -Recurse -Force dotnet/templates/* "$stage/templates/"
-          Copy-Item -Force LICENSE.txt README.md "$stage/"
+          Copy-Item -Recurse -Force "dotnet/templates" "$stage"
+          Copy-Item -Force LICENSE.txt "$stage"
+          Copy-Item -Force README.md "$stage"
 
           # Strip symbol files to keep release zip compact
           Get-ChildItem -Path $stage -Recurse -Filter *.pdb | Remove-Item -Force
@@ -136,7 +137,7 @@ jobs:
   publish-release:
     name: Create GitHub Release
     needs: [package-web, package-windows]
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - name: Download packaged artifacts
@@ -147,6 +148,7 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ needs.package-web.outputs.version }}
           generate_release_notes: true
           files: |
             artifacts/web-package/*.zip
