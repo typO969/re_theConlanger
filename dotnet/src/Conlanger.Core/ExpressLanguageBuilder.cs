@@ -467,7 +467,7 @@ public static class ExpressLanguageBuilder
             {
                 if (invSet.Contains(p)) return p;
                 bool isVow = "aeiouyɑɛɪɔʊəæɐʌɨɯɤ".Any(ch => p.Contains(ch));
-                return isVow ? vows[aIdx % vows.Length] : cons[aIdx % cons.Length];
+                return isVow ? vows[aIdx % vows.Count] : cons[aIdx % cons.Count];
             }).ToList();
             aIdx++;
             if (adapted.Count == 0) adapted.Add(vows[0]);
@@ -491,7 +491,7 @@ public static class ExpressLanguageBuilder
         blended.Lexemes.AddRange([
             new LexemeEntry { Lemma = "the", Pos = "DET", UR = $"{cons[0]} {vows[0]}", Gloss = "definite", SemanticTags = ["det:def"] },
             new LexemeEntry { Lemma = "a", Pos = "DET", UR = vows[^1], Gloss = "indefinite", SemanticTags = ["det:indef"] },
-            new LexemeEntry { Lemma = "and", Pos = "CONJ", UR = $"{cons[1 % cons.Length]} {vows[1 % vows.Length]}", Gloss = "and" },
+            new LexemeEntry { Lemma = "and", Pos = "CONJ", UR = $"{cons[1 % cons.Count]} {vows[1 % vows.Count]}", Gloss = "and" },
             new LexemeEntry { Lemma = "in", Pos = "PREP", UR = $"{vows[0]} {cons[Math.Min(1, cons.Count - 1)]}", Gloss = "in / at" }
         ]);
 
