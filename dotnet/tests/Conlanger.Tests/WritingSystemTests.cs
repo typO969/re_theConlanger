@@ -58,7 +58,7 @@ public sealed class WritingSystemTests
     public void EnsureMissingGlyphs_AndValidator_CoverWritingSystemGraphemes()
     {
         var project = ProjectFactory.CreateStarterProject();
-        project.OrthographyRules.Add(new OrthographyRule { Phone = "t", Grapheme = "þ", Enabled = true });
+        project.OrthographyRules.Add(new OrthRuleEntry { Phone = "t", Grapheme = "þ", Enabled = true });
         var issuesBefore = ProjectValidator.Validate(project);
         Assert.Contains(issuesBefore, i => i.Subsystem == "WritingSystem" && i.Message.Contains("þ"));
 

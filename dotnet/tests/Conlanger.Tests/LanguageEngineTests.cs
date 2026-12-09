@@ -94,7 +94,7 @@ public sealed class LanguageEngineTests
         var sentence = engine.GenerateSentence(project, seed: 42, approxWords: 2, new Dictionary<string, string> { ["Number"] = "Pl" });
         Assert.StartsWith("/", sentence.Written);
         Assert.EndsWith("/", sentence.Written);
-        Assert.True(sentence.Tree.Leaves().Count >= 5);
+        Assert.True(sentence.Tree.Leaves().Count() >= 5);
     }
 
     [Fact]
