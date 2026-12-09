@@ -830,8 +830,10 @@ public sealed class MainViewModel : ViewModelBase
     private static IpaAudioPlayer.IntonationContour ParseIntonationStyle(string? style) => style switch
     {
         "Declarative" => IpaAudioPlayer.IntonationContour.Declarative,
-        "Question" => IpaAudioPlayer.IntonationContour.Question,
+        "Question" or "QuestionRise" => IpaAudioPlayer.IntonationContour.QuestionRise,
         "Imperative" => IpaAudioPlayer.IntonationContour.Imperative,
+        "ListContinuation" => IpaAudioPlayer.IntonationContour.ListContinuation,
+        "Flat" => IpaAudioPlayer.IntonationContour.Flat,
         _ => IpaAudioPlayer.IntonationContour.Auto
     };
 
