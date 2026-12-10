@@ -23,6 +23,8 @@ interface WritingSystemsTabProps {
   onUpdate: (updater: (prev: LanguageProjectState) => LanguageProjectState, label: string) => void;
   isAdvancedMode?: boolean;
   showTooltips?: boolean;
+  strictCustomFontOnly?: boolean;
+  onToggleStrictCustomFont?: (next: boolean) => void;
 }
 
 const FLOW_OPTIONS: Array<{ value: FlowDirection; label: string }> = [
@@ -56,9 +58,16 @@ export const WritingSystemsTab: React.FC<WritingSystemsTabProps> = ({
   onUpdate,
   isAdvancedMode = true,
   showTooltips = true,
+  strictCustomFontOnly = false,
+  onToggleStrictCustomFont,
 }) => {
   const tip = (text: string): string | undefined => (showTooltips ? text : undefined);
   const ws = state.WritingSystem;
+  const [localStrictCustomOnly, setLocalStrictCustomOnly] = useState(strictCustomFontOnly);
+  useEffect(() => {
+    setLocalStrictCustomOnly(strictCustomFontOnly);
+  }, [strictCustomFontOnly]);
+  const effectiveStrictCustomOnly = onToggleStrictCustomFont ? strictCustomFontOnly : localStrictCustomOnly;
 
   const [inputMode, setInputMode] = useState<'custom' | 'engine'>('custom');
   const initialSample = getWritingSystemSampleInput(inferPresetIdFromState(state));
@@ -317,7 +326,7 @@ export const WritingSystemsTab: React.FC<WritingSystemsTabProps> = ({
 
   const handleCompileFont = async (downloadAfter: boolean) => {
     try {
-      const result = compileWritingSystemToTtf(ws, state.Name);
+      const result = compileWritingSystemToTtf(ws, state.Name, { strictCustomOnly: effectiveStrictCustomOnly });
       setCompiledFont(result);
       if (downloadAfter) {
         downloadBinaryFile(result.fileName, result.bytes, 'font/ttf');
@@ -1142,7 +1151,22 @@ export const WritingSystemsTab: React.FC<WritingSystemsTabProps> = ({
                   Expands centerline SVG paths into closed TrueType contours with Unicode + PUA cmap mappings.
                 </div>
               </div>
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <label
+                  className="flex items-center gap-1.5 text-xs text-slate-700 cursor-pointer mr-1"
+                  title={tip('Omit fallback Latin A–Z glyphs and unauthored ligature components so only authored conscript glyphs map in the .ttf')}
+                >
+                  <input
+                    type="checkbox"
+                    checked={effectiveStrictCustomOnly}
+                    onChange={(e) => {
+                      const next = e.target.checked;
+                      setLocalStrictCustomOnly(next);
+                      onToggleStrictCustomFont?.(next);
+                    }}
+                  />
+                  <span>Strict Custom Glyphs Only</span>
+                </label>
                 <button
                   type="button"
                   onClick={() => void handleCompileFont(false)}

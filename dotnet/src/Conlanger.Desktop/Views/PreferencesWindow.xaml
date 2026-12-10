@@ -60,6 +60,23 @@
                     <StackPanel>
                         <CheckBox x:Name="EnableDeEsserCheck" Content="Enable soft sibilant de-esser during IPA playback" Margin="0,0,0,12" ToolTip="Reduces sharp high-frequency peaks on /s/, /ʃ/, and fricative sequences in offline formant audio." />
 
+                        <TextBlock Text="Voice Timbre &amp; Pitch Profile" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,4" />
+                        <ComboBox x:Name="VoiceProfileCombo" Width="260" HorizontalAlignment="Left" Margin="0,0,0,12" ToolTip="Selects vocal tract formant scaling and baseline pitch register for IPA playback and .wav export.">
+                            <ComboBoxItem Content="Neutral Studio (~124 Hz)" Tag="Neutral" />
+                            <ComboBoxItem Content="Baritone (~96 Hz, deeper tract)" Tag="Baritone" />
+                            <ComboBoxItem Content="Tenor (~132 Hz)" Tag="Tenor" />
+                            <ComboBoxItem Content="Alto (~184 Hz, brighter tract)" Tag="Alto" />
+                        </ComboBox>
+
+                        <TextBlock Text="Speech Articulation Rate" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,4" />
+                        <ComboBox x:Name="SpeechRateCombo" Width="220" HorizontalAlignment="Left" Margin="0,0,0,12" ToolTip="Scales syllable/segment durations when pronouncing words and sentences.">
+                            <ComboBoxItem Content="0.75x (Slow / Learner)" Tag="0.75" />
+                            <ComboBoxItem Content="0.85x (Measured)" Tag="0.85" />
+                            <ComboBoxItem Content="1.00x (Natural Default)" Tag="1.0" />
+                            <ComboBoxItem Content="1.15x (Brisk)" Tag="1.15" />
+                            <ComboBoxItem Content="1.30x (Rapid)" Tag="1.3" />
+                        </ComboBox>
+
                         <TextBlock Text="Default Sentence Intonation Contour" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,4" />
                         <ComboBox x:Name="IntonationCombo" Width="220" HorizontalAlignment="Left" ToolTip="Default pitch contour applied when pronouncing phrases in Syntax and Output.">
                             <ComboBoxItem Content="Auto (Infer from punctuation)" Tag="Auto" />
@@ -76,6 +93,7 @@
                     <StackPanel>
                         <CheckBox x:Name="RunLiveValidationCheck" Content="Run live linguistic validation diagnostics after edits" Margin="0,0,0,10" ToolTip="Automatically checks phonotactics, lexicon references, and orthography coverage on every change." />
                         <CheckBox x:Name="EmbedFontsInSketchCheck" Content="Embed custom script metrics &amp; glyph previews in printable HTML sketches" Margin="0,0,0,10" ToolTip="Includes vector glyph preview metadata when exporting printable HTML grammar sketches." />
+                        <CheckBox x:Name="StrictCustomFontCheck" Content="Strict custom glyphs only when compiling TrueType (.ttf) fonts (omit A–Z fallbacks)" Margin="0,0,0,10" ToolTip="Exports only glyphs you explicitly authored in your Writing System, omitting synthesized Latin A–Z fallback letters." />
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>

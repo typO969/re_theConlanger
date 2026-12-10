@@ -22,6 +22,7 @@ export interface CompiledFontResult {
   ligatureCount: number;
   contextualVariantCount: number;
   kerningPairCount: number;
+  strictCustomOnly: boolean;
   mappings: CompiledGlyphMapping[];
 }
 
@@ -1053,8 +1054,10 @@ function buildPairPosFormat1Subtable(
 
 export function compileWritingSystemToTtf(
   ws: WritingSystemConfig,
-  projectName = 'Conlang'
+  projectName = 'Conlang',
+  options?: { strictCustomOnly?: boolean }
 ): CompiledFontResult {
+  const strictCustomOnly = Boolean(options?.strictCustomOnly);
   const familyName = (ws.name || projectName || 'ConlangerScript').trim();
   const sortedKeys = Object.keys(ws.glyphs).sort((a, b) => a.localeCompare(b));
 
@@ -1146,14 +1149,16 @@ export function compileWritingSystemToTtf(
   }
 
   // Fallback mapping for uppercase ASCII A-Z when lowercase a-z glyph exists without explicit uppercase key
-  for (let upper = 65; upper <= 90; upper++) {
-    if (usedCodePoints.has(upper)) continue;
-    const lowerChar = String.fromCharCode(upper + 32);
-    const gIdx = keyToGlyphIdx.get(lowerChar);
-    if (gIdx !== undefined) {
-      usedCodePoints.add(upper);
-      cmapPairs.push({ cp: upper, glyphIndex: gIdx });
-      cpToGlyphIdx.set(upper, gIdx);
+  if (!strictCustomOnly) {
+    for (let upper = 65; upper <= 90; upper++) {
+      if (usedCodePoints.has(upper)) continue;
+      const lowerChar = String.fromCharCode(upper + 32);
+      const gIdx = keyToGlyphIdx.get(lowerChar);
+      if (gIdx !== undefined) {
+        usedCodePoints.add(upper);
+        cmapPairs.push({ cp: upper, glyphIndex: gIdx });
+        cpToGlyphIdx.set(upper, gIdx);
+      }
     }
   }
 
@@ -1213,10 +1218,15 @@ export function compileWritingSystemToTtf(
     if (ligGlyph === undefined) continue;
 
     const components: number[] = [];
+    let missingComponent = false;
     for (const ch of codeUnits) {
       const cp = ch.codePointAt(0)!;
       let compIdx = cpToGlyphIdx.get(cp);
       if (compIdx === undefined) {
+        if (strictCustomOnly) {
+          missingComponent = true;
+          break;
+        }
         compIdx = compiledGlyphs.length;
         compiledGlyphs.push({
           glyphIndex: compIdx,
@@ -1235,7 +1245,9 @@ export function compileWritingSystemToTtf(
       }
       components.push(compIdx);
     }
-    ligatureEntries.push({ components, ligGlyph });
+    if (!missingComponent) {
+      ligatureEntries.push({ components, ligGlyph });
+    }
   }
 
   // Build GSUB lookups & table if any substitutions exist
@@ -1527,6 +1539,7 @@ export function compileWritingSystemToTtf(
     ligatureCount,
     contextualVariantCount,
     kerningPairCount,
+    strictCustomOnly,
     mappings: uiMappings,
   };
 }

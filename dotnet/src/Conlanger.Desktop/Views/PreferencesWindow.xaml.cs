@@ -37,10 +37,13 @@ public partial class PreferencesWindow : Window
         ConfirmResetsCheck.IsChecked = prefs.ConfirmDestructiveResets;
 
         EnableDeEsserCheck.IsChecked = prefs.EnableAudioDeEsser;
+        SelectComboTag(VoiceProfileCombo, prefs.VoiceProfile);
+        SelectComboTag(SpeechRateCombo, prefs.SpeechRate.ToString(System.Globalization.CultureInfo.InvariantCulture));
         SelectComboTag(IntonationCombo, prefs.DefaultIntonationStyle);
 
         RunLiveValidationCheck.IsChecked = prefs.RunLiveValidation;
         EmbedFontsInSketchCheck.IsChecked = prefs.PreferEmbeddedFontsInSketch;
+        StrictCustomFontCheck.IsChecked = prefs.StrictCustomFontOnly;
     }
 
     private static void SelectComboTag(ComboBox combo, string? tag)
@@ -60,23 +63,33 @@ public partial class PreferencesWindow : Window
     private static string GetSelectedTag(ComboBox combo, string fallback)
         => (combo.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? fallback;
 
-    private AppPreferences BuildPreferences() => new()
+    private AppPreferences BuildPreferences()
     {
-        WorkspaceMode = GetSelectedTag(WorkspaceModeCombo, "Advanced"),
-        ShowQuickToolbar = ShowQuickToolbarCheck.IsChecked == true,
-        ShowToolbarLabels = ShowToolbarLabelsCheck.IsChecked == true,
-        ShowBottomStepper = ShowBottomStepperCheck.IsChecked == true,
-        ShowDiagnosticsBar = ShowDiagnosticsBarCheck.IsChecked == true,
-        PersistWindowAndSplitLayouts = PersistLayoutsCheck.IsChecked == true,
-        ShowDetailedTooltips = ShowTooltipsCheck.IsChecked == true,
-        EnableAutosave = EnableAutosaveCheck.IsChecked == true,
-        AutoBackupOnSaveAndReset = AutoBackupCheck.IsChecked == true,
-        ConfirmDestructiveResets = ConfirmResetsCheck.IsChecked == true,
-        EnableAudioDeEsser = EnableDeEsserCheck.IsChecked == true,
-        DefaultIntonationStyle = GetSelectedTag(IntonationCombo, "Auto"),
-        RunLiveValidation = RunLiveValidationCheck.IsChecked == true,
-        PreferEmbeddedFontsInSketch = EmbedFontsInSketchCheck.IsChecked == true
-    };
+        var rateRaw = GetSelectedTag(SpeechRateCombo, "1.0");
+        double rate = double.TryParse(rateRaw, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var parsed)
+            ? Math.Clamp(parsed, 0.75, 1.35)
+            : 1.0;
+        return new()
+        {
+            WorkspaceMode = GetSelectedTag(WorkspaceModeCombo, "Advanced"),
+            ShowQuickToolbar = ShowQuickToolbarCheck.IsChecked == true,
+            ShowToolbarLabels = ShowToolbarLabelsCheck.IsChecked == true,
+            ShowBottomStepper = ShowBottomStepperCheck.IsChecked == true,
+            ShowDiagnosticsBar = ShowDiagnosticsBarCheck.IsChecked == true,
+            PersistWindowAndSplitLayouts = PersistLayoutsCheck.IsChecked == true,
+            ShowDetailedTooltips = ShowTooltipsCheck.IsChecked == true,
+            EnableAutosave = EnableAutosaveCheck.IsChecked == true,
+            AutoBackupOnSaveAndReset = AutoBackupCheck.IsChecked == true,
+            ConfirmDestructiveResets = ConfirmResetsCheck.IsChecked == true,
+            EnableAudioDeEsser = EnableDeEsserCheck.IsChecked == true,
+            VoiceProfile = GetSelectedTag(VoiceProfileCombo, "Neutral"),
+            SpeechRate = rate,
+            DefaultIntonationStyle = GetSelectedTag(IntonationCombo, "Auto"),
+            RunLiveValidation = RunLiveValidationCheck.IsChecked == true,
+            PreferEmbeddedFontsInSketch = EmbedFontsInSketchCheck.IsChecked == true,
+            StrictCustomFontOnly = StrictCustomFontCheck.IsChecked == true
+        };
+    }
 
     private async void OnResetLayoutsNowClick(object sender, RoutedEventArgs e)
     {

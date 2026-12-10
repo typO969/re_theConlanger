@@ -1,4 +1,5 @@
 export type WorkspaceMode = 'Basic' | 'Advanced';
+export type VoiceProfile = 'Neutral' | 'Baritone' | 'Tenor' | 'Alto';
 
 export interface AppPreferences {
   workspaceMode: WorkspaceMode;
@@ -12,9 +13,12 @@ export interface AppPreferences {
   autoBackupOnSaveAndReset: boolean;
   confirmDestructiveResets: boolean;
   enableAudioDeEsser: boolean;
+  voiceProfile: VoiceProfile;
+  speechRate: number;
   defaultIntonationStyle: 'Auto' | 'Declarative' | 'Question' | 'Imperative';
   runLiveValidation: boolean;
   preferEmbeddedFontsInSketch: boolean;
+  strictCustomFontOnly: boolean;
 }
 
 export const DEFAULT_PREFERENCES: AppPreferences = {
@@ -29,9 +33,12 @@ export const DEFAULT_PREFERENCES: AppPreferences = {
   autoBackupOnSaveAndReset: true,
   confirmDestructiveResets: true,
   enableAudioDeEsser: true,
+  voiceProfile: 'Neutral',
+  speechRate: 1.0,
   defaultIntonationStyle: 'Auto',
   runLiveValidation: true,
   preferEmbeddedFontsInSketch: true,
+  strictCustomFontOnly: false,
 };
 
 const PREFERENCES_STORAGE_KEY = 'conlanger.preferences.v1';
@@ -44,10 +51,21 @@ export function loadPreferences(): AppPreferences {
     const raw = window.localStorage.getItem(PREFERENCES_STORAGE_KEY);
     if (!raw) return { ...DEFAULT_PREFERENCES };
     const parsed = JSON.parse(raw) as Partial<AppPreferences>;
+    const rawRate = typeof parsed.speechRate === 'number' && Number.isFinite(parsed.speechRate)
+      ? Math.max(0.75, Math.min(1.35, parsed.speechRate))
+      : 1.0;
+    const voiceProfile: VoiceProfile =
+      parsed.voiceProfile === 'Baritone' ||
+      parsed.voiceProfile === 'Tenor' ||
+      parsed.voiceProfile === 'Alto'
+        ? parsed.voiceProfile
+        : 'Neutral';
     return {
       ...DEFAULT_PREFERENCES,
       ...parsed,
       workspaceMode: parsed.workspaceMode === 'Basic' ? 'Basic' : 'Advanced',
+      voiceProfile,
+      speechRate: rawRate,
       defaultIntonationStyle:
         parsed.defaultIntonationStyle === 'Declarative' ||
         parsed.defaultIntonationStyle === 'Question' ||

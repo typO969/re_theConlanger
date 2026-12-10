@@ -122,6 +122,7 @@ export type ClauseTemplate = 'Intransitive' | 'Transitive' | 'Copular';
 export type CapitalizationMode = 'None' | 'SentenceInitial' | 'AllWords';
 export type StressPattern = 'None' | 'Initial' | 'Penultimate' | 'Final' | 'Lexical';
 export type AlignmentSystem = 'NomAcc' | 'ErgAbs' | 'Tripartite';
+export type SplitErgativityMode = 'None' | 'AspectTense' | 'PersonHierarchy';
 export type ModifierOrder = 'BeforeNoun' | 'AfterNoun';
 export type AdpositionOrder = 'Preposition' | 'Postposition';
 export type QuestionStrategy = 'Inversion' | 'Particle';
@@ -129,12 +130,14 @@ export type SentenceMood = 'Decl' | 'YNQuestion' | 'Imp';
 
 export interface SyntaxConfig {
   alignment: AlignmentSystem;
+  splitErgativity?: SplitErgativityMode;
   adjectiveOrder: ModifierOrder;
   determinerOrder: ModifierOrder;
   adpositionType: AdpositionOrder;
   questionStrategy: QuestionStrategy;
   proDrop: boolean;
   polypersonalAgreement: boolean;
+  allowNounIncorporation?: boolean;
   allowEmbeddedClauses: boolean;
   allowRelativeClauses: boolean;
   allowPassive: boolean;

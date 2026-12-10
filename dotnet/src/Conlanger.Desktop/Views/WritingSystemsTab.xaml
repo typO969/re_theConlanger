@@ -317,7 +317,9 @@
                 <DockPanel Margin="6">
                     <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
                         <WrapPanel Orientation="Horizontal" Margin="0,0,0,6">
-                            <Button Content="Compile &amp; Save .ttf..." Click="OnCompileTtfClick" Background="{DynamicResource PrimaryButtonBackgroundBrush}" Foreground="{DynamicResource PrimaryButtonForegroundBrush}" FontWeight="SemiBold" />
+                            <Button Content="Compile &amp; Save .ttf..." Click="OnCompileTtfClick" Background="{DynamicResource PrimaryButtonBackgroundBrush}" Foreground="{DynamicResource PrimaryButtonForegroundBrush}" FontWeight="SemiBold" Margin="0,0,12,0" />
+                            <CheckBox Content="Strict Custom Glyphs Only (Omit Latin Fallbacks)" IsChecked="{Binding StrictCustomFontOnly}" VerticalAlignment="Center"
+                                      ToolTip="When checked, omits fallback Latin A–Z letters and unauthored ligature components so only your custom script glyphs map in the .ttf." />
                         </WrapPanel>
                         <TextBlock Text="{Binding CompiledFontSummary}" TextWrapping="Wrap" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" />
                     </StackPanel>

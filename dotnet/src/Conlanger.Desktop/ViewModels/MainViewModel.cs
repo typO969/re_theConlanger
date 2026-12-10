@@ -356,6 +356,8 @@ public sealed class MainViewModel : ViewModelBase
         _isDesignMode = DesignerProperties.GetIsInDesignMode(new DependencyObject());
         _preferences = _isDesignMode ? new AppPreferences() : ThemeService.GetPreferencesSnapshot();
         IpaAudioPlayer.EnableDeEsser = _preferences.EnableAudioDeEsser;
+        IpaAudioPlayer.VoiceProfile = ParseVoiceProfile(_preferences.VoiceProfile);
+        IpaAudioPlayer.SpeechRate = _preferences.SpeechRate;
         _selectedIntonationContour = ParseIntonationStyle(_preferences.DefaultIntonationStyle);
 
         _pipelineRegistry = PipelineRegistry.CreateDefaultWithPlugins();
@@ -643,6 +645,7 @@ public sealed class MainViewModel : ViewModelBase
     public Array FlowDirections => Enum.GetValues(typeof(Conlanger.SDK.FlowDirection));
     public Array AffixTypes => Enum.GetValues(typeof(AffixType));
     public Array AlignmentSystems => Enum.GetValues(typeof(AlignmentSystem));
+    public Array SplitErgativityModes => Enum.GetValues(typeof(SplitErgativityMode));
     public Array ModifierOrders => Enum.GetValues(typeof(ModifierOrder));
     public Array AdpositionOrders => Enum.GetValues(typeof(AdpositionOrder));
     public Array QuestionStrategies => Enum.GetValues(typeof(QuestionStrategy));
@@ -780,6 +783,22 @@ public sealed class MainViewModel : ViewModelBase
 
     public bool ShowDetailedTooltips => _preferences.ShowDetailedTooltips;
 
+    public bool StrictCustomFontOnly
+    {
+        get => _preferences.StrictCustomFontOnly;
+        set
+        {
+            if (_preferences.StrictCustomFontOnly == value) return;
+            _preferences.StrictCustomFontOnly = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(Preferences));
+            _ = PersistPreferencesSafeAsync();
+            StatusMessage = value
+                ? "Strict custom glyphs only enabled for TrueType export"
+                : "Fallback Latin A–Z glyphs enabled for TrueType export";
+        }
+    }
+
     public int ActiveTabIndex
     {
         get => _activeTabIndex;
@@ -805,6 +824,8 @@ public sealed class MainViewModel : ViewModelBase
     {
         _preferences = updated.Clone();
         IpaAudioPlayer.EnableDeEsser = _preferences.EnableAudioDeEsser;
+        IpaAudioPlayer.VoiceProfile = ParseVoiceProfile(_preferences.VoiceProfile);
+        IpaAudioPlayer.SpeechRate = _preferences.SpeechRate;
         SelectedIntonationContour = ParseIntonationStyle(_preferences.DefaultIntonationStyle);
 
         OnPropertyChanged(nameof(Preferences));
@@ -816,6 +837,7 @@ public sealed class MainViewModel : ViewModelBase
         OnPropertyChanged(nameof(ShowBottomStepper));
         OnPropertyChanged(nameof(ShowDiagnosticsBar));
         OnPropertyChanged(nameof(ShowDetailedTooltips));
+        OnPropertyChanged(nameof(StrictCustomFontOnly));
         OnPropertyChanged(nameof(DiagnosticsSummary));
 
         if (_preferences.RunLiveValidation)
@@ -826,6 +848,14 @@ public sealed class MainViewModel : ViewModelBase
 
         StatusMessage = "Preferences saved";
     }
+
+    private static IpaAudioPlayer.VoiceProfileKind ParseVoiceProfile(string? profile) => profile switch
+    {
+        "Baritone" => IpaAudioPlayer.VoiceProfileKind.Baritone,
+        "Tenor" => IpaAudioPlayer.VoiceProfileKind.Tenor,
+        "Alto" => IpaAudioPlayer.VoiceProfileKind.Alto,
+        _ => IpaAudioPlayer.VoiceProfileKind.Neutral
+    };
 
     private static IpaAudioPlayer.IntonationContour ParseIntonationStyle(string? style) => style switch
     {
@@ -1096,6 +1126,11 @@ public sealed class MainViewModel : ViewModelBase
         get => _project.SyntaxConfig.Alignment;
         set { _project.SyntaxConfig.Alignment = value; OnPropertyChanged(); CommitAndRefresh("Case alignment updated"); }
     }
+    public SplitErgativityMode SelectedSplitErgativity
+    {
+        get => _project.SyntaxConfig.SplitErgativity;
+        set { _project.SyntaxConfig.SplitErgativity = value; OnPropertyChanged(); CommitAndRefresh("Split ergativity updated"); }
+    }
     public ModifierOrder SelectedAdjectiveOrder
     {
         get => _project.SyntaxConfig.AdjectiveOrder;
@@ -1125,6 +1160,16 @@ public sealed class MainViewModel : ViewModelBase
     {
         get => _project.SyntaxConfig.PolypersonalAgreement;
         set { _project.SyntaxConfig.PolypersonalAgreement = value; OnPropertyChanged(); CommitAndRefresh("Polypersonal agreement updated"); }
+    }
+    public bool AllowNounIncorporation
+    {
+        get => _project.SyntaxConfig.AllowNounIncorporation;
+        set { _project.SyntaxConfig.AllowNounIncorporation = value; OnPropertyChanged(); CommitAndRefresh("Noun incorporation setting updated"); }
+    }
+    public bool AllowNounIncorporation
+    {
+        get => _project.SyntaxConfig.AllowNounIncorporation;
+        set { _project.SyntaxConfig.AllowNounIncorporation = value; OnPropertyChanged(); CommitAndRefresh("Noun incorporation setting updated"); }
     }
     public bool AllowEmbeddedClauses
     {
@@ -1683,12 +1728,14 @@ public sealed class MainViewModel : ViewModelBase
         OnPropertyChanged(nameof(SelectedWordOrder));
         OnPropertyChanged(nameof(SelectedClauseTemplate));
         OnPropertyChanged(nameof(SelectedAlignment));
+        OnPropertyChanged(nameof(SelectedSplitErgativity));
         OnPropertyChanged(nameof(SelectedAdjectiveOrder));
         OnPropertyChanged(nameof(SelectedDeterminerOrder));
         OnPropertyChanged(nameof(SelectedAdpositionType));
         OnPropertyChanged(nameof(SelectedQuestionStrategy));
         OnPropertyChanged(nameof(ProDrop));
         OnPropertyChanged(nameof(PolypersonalAgreement));
+        OnPropertyChanged(nameof(AllowNounIncorporation));
         OnPropertyChanged(nameof(AllowEmbeddedClauses));
         OnPropertyChanged(nameof(AllowRelativeClauses));
         OnPropertyChanged(nameof(AllowPassive));
@@ -2398,7 +2445,7 @@ public sealed class MainViewModel : ViewModelBase
     public CompiledFontResult BuildCompiledFont()
     {
         PushCollectionsBackToProject();
-        var res = FontCompiler.CompileToTrueType(_project.WritingSystem, _project.Name);
+        var res = FontCompiler.CompileToTrueType(_project.WritingSystem, _project.Name, StrictCustomFontOnly);
         ReplaceCollection(CompiledFontMappings, res.Mappings);
         int puaCount = res.Mappings.Count(m => m.IsPua);
         CompiledFontSummary = $"Compiled '{res.FamilyName}' ({res.FileName}): {res.GlyphCount} glyphs, {res.MappedCount} mapped ({puaCount} PUA), {res.LigatureCount} liga, {res.ContextualVariantCount} init/medi/fina, {res.KerningPairCount} kern, {res.Bytes.Length:N0} bytes.";

@@ -1,4 +1,8 @@
-type PhoneManner = 'vowel' | 'nasal' | 'approximant' | 'stop' | 'fricative' | 'affricate';
+import type { VoiceProfile } from './preferences';
+
+export type { VoiceProfile };
+
+type PhoneManner = 'vowel' | 'nasal' | 'approximant' | 'stop' | 'fricative' | 'affricate' | 'click';
 
 interface FormantSpec {
   f1: number;
@@ -10,6 +14,9 @@ interface FormantSpec {
   noiseBw: number;
   noiseAmp: number;
   isTrill?: boolean;
+  isImplosive?: boolean;
+  locusF2?: number;
+  antiFreq?: number;
 }
 
 const IPA_SPECS: Record<string, FormantSpec> = {
@@ -39,71 +46,84 @@ const IPA_SPECS: Record<string, FormantSpec> = {
   ɤ: { f1: 430, f2: 1120, f3: 2350, manner: 'vowel', voiced: true, noiseFreq: 0, noiseBw: 0, noiseAmp: 0 },
   ʌ: { f1: 640, f2: 1190, f3: 2390, manner: 'vowel', voiced: true, noiseFreq: 0, noiseBw: 0, noiseAmp: 0 },
 
-  // Nasals & Approximants
-  m: { f1: 260, f2: 1050, f3: 2150, manner: 'nasal', voiced: true, noiseFreq: 0, noiseBw: 0, noiseAmp: 0 },
-  ɱ: { f1: 260, f2: 1150, f3: 2200, manner: 'nasal', voiced: true, noiseFreq: 0, noiseBw: 0, noiseAmp: 0 },
-  n: { f1: 270, f2: 1550, f3: 2350, manner: 'nasal', voiced: true, noiseFreq: 0, noiseBw: 0, noiseAmp: 0 },
-  ɲ: { f1: 270, f2: 1950, f3: 2600, manner: 'nasal', voiced: true, noiseFreq: 0, noiseBw: 0, noiseAmp: 0 },
-  ŋ: { f1: 270, f2: 1200, f3: 2100, manner: 'nasal', voiced: true, noiseFreq: 0, noiseBw: 0, noiseAmp: 0 },
-  ɴ: { f1: 290, f2: 1050, f3: 2050, manner: 'nasal', voiced: true, noiseFreq: 0, noiseBw: 0, noiseAmp: 0 },
-  l: { f1: 350, f2: 1300, f3: 2550, manner: 'approximant', voiced: true, noiseFreq: 0, noiseBw: 0, noiseAmp: 0 },
-  ɫ: { f1: 370, f2: 950, f3: 2450, manner: 'approximant', voiced: true, noiseFreq: 0, noiseBw: 0, noiseAmp: 0 },
-  ʎ: { f1: 330, f2: 1950, f3: 2650, manner: 'approximant', voiced: true, noiseFreq: 0, noiseBw: 0, noiseAmp: 0 },
-  r: { f1: 420, f2: 1280, f3: 1720, manner: 'approximant', voiced: true, noiseFreq: 0, noiseBw: 0, noiseAmp: 0, isTrill: true },
-  ɾ: { f1: 400, f2: 1380, f3: 1820, manner: 'approximant', voiced: true, noiseFreq: 0, noiseBw: 0, noiseAmp: 0 },
-  ɹ: { f1: 430, f2: 1260, f3: 1680, manner: 'approximant', voiced: true, noiseFreq: 0, noiseBw: 0, noiseAmp: 0 },
-  ɻ: { f1: 430, f2: 1240, f3: 1650, manner: 'approximant', voiced: true, noiseFreq: 0, noiseBw: 0, noiseAmp: 0 },
-  w: { f1: 300, f2: 740, f3: 2200, manner: 'approximant', voiced: true, noiseFreq: 0, noiseBw: 0, noiseAmp: 0 },
-  j: { f1: 275, f2: 2220, f3: 2920, manner: 'approximant', voiced: true, noiseFreq: 0, noiseBw: 0, noiseAmp: 0 },
+  // Nasals & Approximants (with spectral antiformant zeros)
+  m: { f1: 260, f2: 1020, f3: 2150, manner: 'nasal', voiced: true, noiseFreq: 0, noiseBw: 0, noiseAmp: 0, locusF2: 800, antiFreq: 950 },
+  ɱ: { f1: 260, f2: 1120, f3: 2200, manner: 'nasal', voiced: true, noiseFreq: 0, noiseBw: 0, noiseAmp: 0, locusF2: 920, antiFreq: 1020 },
+  n: { f1: 270, f2: 1580, f3: 2350, manner: 'nasal', voiced: true, noiseFreq: 0, noiseBw: 0, noiseAmp: 0, locusF2: 1780, antiFreq: 1250 },
+  ɲ: { f1: 270, f2: 1980, f3: 2600, manner: 'nasal', voiced: true, noiseFreq: 0, noiseBw: 0, noiseAmp: 0, locusF2: 2050, antiFreq: 1450 },
+  ŋ: { f1: 270, f2: 1220, f3: 2100, manner: 'nasal', voiced: true, noiseFreq: 0, noiseBw: 0, noiseAmp: 0, locusF2: 1350, antiFreq: 1400 },
+  ɴ: { f1: 290, f2: 1050, f3: 2050, manner: 'nasal', voiced: true, noiseFreq: 0, noiseBw: 0, noiseAmp: 0, locusF2: 1100, antiFreq: 1350 },
+  l: { f1: 350, f2: 1300, f3: 2550, manner: 'approximant', voiced: true, noiseFreq: 0, noiseBw: 0, noiseAmp: 0, locusF2: 1650 },
+  ɫ: { f1: 370, f2: 950, f3: 2450, manner: 'approximant', voiced: true, noiseFreq: 0, noiseBw: 0, noiseAmp: 0, locusF2: 1050 },
+  ʎ: { f1: 330, f2: 1950, f3: 2650, manner: 'approximant', voiced: true, noiseFreq: 0, noiseBw: 0, noiseAmp: 0, locusF2: 2050 },
+  r: { f1: 420, f2: 1350, f3: 1780, manner: 'approximant', voiced: true, noiseFreq: 1400, noiseBw: 1000, noiseAmp: 0.025, isTrill: true, locusF2: 1620 },
+  ʀ: { f1: 450, f2: 1050, f3: 1950, manner: 'approximant', voiced: true, noiseFreq: 1150, noiseBw: 950, noiseAmp: 0.045, isTrill: true, locusF2: 1120 },
+  ɾ: { f1: 400, f2: 1380, f3: 1820, manner: 'approximant', voiced: true, noiseFreq: 0, noiseBw: 0, noiseAmp: 0, locusF2: 1680 },
+  ɹ: { f1: 430, f2: 1260, f3: 1680, manner: 'approximant', voiced: true, noiseFreq: 0, noiseBw: 0, noiseAmp: 0, locusF2: 1450 },
+  ɻ: { f1: 430, f2: 1240, f3: 1650, manner: 'approximant', voiced: true, noiseFreq: 0, noiseBw: 0, noiseAmp: 0, locusF2: 1400 },
+  w: { f1: 300, f2: 740, f3: 2200, manner: 'approximant', voiced: true, noiseFreq: 0, noiseBw: 0, noiseAmp: 0, locusF2: 740 },
+  j: { f1: 275, f2: 2220, f3: 2920, manner: 'approximant', voiced: true, noiseFreq: 0, noiseBw: 0, noiseAmp: 0, locusF2: 2220 },
 
-  // Stops
-  p: { f1: 300, f2: 850, f3: 2100, manner: 'stop', voiced: false, noiseFreq: 850, noiseBw: 1050, noiseAmp: 0.10 },
-  b: { f1: 250, f2: 850, f3: 2100, manner: 'stop', voiced: true, noiseFreq: 800, noiseBw: 950, noiseAmp: 0.06 },
-  t: { f1: 300, f2: 1750, f3: 2600, manner: 'stop', voiced: false, noiseFreq: 2450, noiseBw: 1650, noiseAmp: 0.12 },
-  ʈ: { f1: 300, f2: 1550, f3: 2300, manner: 'stop', voiced: false, noiseFreq: 2100, noiseBw: 1550, noiseAmp: 0.11 },
-  d: { f1: 250, f2: 1750, f3: 2600, manner: 'stop', voiced: true, noiseFreq: 2250, noiseBw: 1450, noiseAmp: 0.06 },
-  ɖ: { f1: 250, f2: 1550, f3: 2300, manner: 'stop', voiced: true, noiseFreq: 1950, noiseBw: 1400, noiseAmp: 0.06 },
-  c: { f1: 290, f2: 2050, f3: 2800, manner: 'stop', voiced: false, noiseFreq: 2700, noiseBw: 1600, noiseAmp: 0.11 },
-  ɟ: { f1: 250, f2: 2050, f3: 2800, manner: 'stop', voiced: true, noiseFreq: 2500, noiseBw: 1450, noiseAmp: 0.06 },
-  k: { f1: 300, f2: 1350, f3: 2200, manner: 'stop', voiced: false, noiseFreq: 1550, noiseBw: 1250, noiseAmp: 0.11 },
-  ɡ: { f1: 250, f2: 1350, f3: 2200, manner: 'stop', voiced: true, noiseFreq: 1450, noiseBw: 1150, noiseAmp: 0.06 },
-  g: { f1: 250, f2: 1350, f3: 2200, manner: 'stop', voiced: true, noiseFreq: 1450, noiseBw: 1150, noiseAmp: 0.06 },
-  q: { f1: 320, f2: 1050, f3: 2100, manner: 'stop', voiced: false, noiseFreq: 1100, noiseBw: 1050, noiseAmp: 0.10 },
+  // Stops & Implosives
+  p: { f1: 300, f2: 850, f3: 2100, manner: 'stop', voiced: false, noiseFreq: 850, noiseBw: 1050, noiseAmp: 0.10, locusF2: 800 },
+  b: { f1: 250, f2: 850, f3: 2100, manner: 'stop', voiced: true, noiseFreq: 800, noiseBw: 950, noiseAmp: 0.06, locusF2: 800 },
+  ɓ: { f1: 230, f2: 840, f3: 2050, manner: 'stop', voiced: true, noiseFreq: 700, noiseBw: 850, noiseAmp: 0.04, isImplosive: true, locusF2: 780 },
+  t: { f1: 300, f2: 1750, f3: 2600, manner: 'stop', voiced: false, noiseFreq: 2450, noiseBw: 1650, noiseAmp: 0.12, locusF2: 1800 },
+  ʈ: { f1: 300, f2: 1550, f3: 2300, manner: 'stop', voiced: false, noiseFreq: 2100, noiseBw: 1550, noiseAmp: 0.11, locusF2: 1600 },
+  d: { f1: 250, f2: 1750, f3: 2600, manner: 'stop', voiced: true, noiseFreq: 2250, noiseBw: 1450, noiseAmp: 0.06, locusF2: 1800 },
+  ɗ: { f1: 230, f2: 1750, f3: 2550, manner: 'stop', voiced: true, noiseFreq: 1850, noiseBw: 1200, noiseAmp: 0.045, isImplosive: true, locusF2: 1780 },
+  ɖ: { f1: 250, f2: 1550, f3: 2300, manner: 'stop', voiced: true, noiseFreq: 1950, noiseBw: 1400, noiseAmp: 0.06, locusF2: 1600 },
+  c: { f1: 290, f2: 2050, f3: 2800, manner: 'stop', voiced: false, noiseFreq: 2700, noiseBw: 1600, noiseAmp: 0.11, locusF2: 2050 },
+  ɟ: { f1: 250, f2: 2050, f3: 2800, manner: 'stop', voiced: true, noiseFreq: 2500, noiseBw: 1450, noiseAmp: 0.06, locusF2: 2050 },
+  k: { f1: 300, f2: 1350, f3: 2200, manner: 'stop', voiced: false, noiseFreq: 1550, noiseBw: 1250, noiseAmp: 0.11, locusF2: 1350 },
+  ɡ: { f1: 250, f2: 1350, f3: 2200, manner: 'stop', voiced: true, noiseFreq: 1450, noiseBw: 1150, noiseAmp: 0.06, locusF2: 1350 },
+  g: { f1: 250, f2: 1350, f3: 2200, manner: 'stop', voiced: true, noiseFreq: 1450, noiseBw: 1150, noiseAmp: 0.06, locusF2: 1350 },
+  ɠ: { f1: 230, f2: 1350, f3: 2150, manner: 'stop', voiced: true, noiseFreq: 1250, noiseBw: 1000, noiseAmp: 0.04, isImplosive: true, locusF2: 1350 },
+  q: { f1: 320, f2: 1050, f3: 2100, manner: 'stop', voiced: false, noiseFreq: 1100, noiseBw: 1050, noiseAmp: 0.10, locusF2: 1080 },
   ʔ: { f1: 360, f2: 1300, f3: 2300, manner: 'stop', voiced: false, noiseFreq: 1050, noiseBw: 1000, noiseAmp: 0.05 },
 
+  // Clicks
+  ʘ: { f1: 280, f2: 820, f3: 2050, manner: 'click', voiced: false, noiseFreq: 950, noiseBw: 750, noiseAmp: 0.24, locusF2: 800 },
+  ǀ: { f1: 310, f2: 1750, f3: 2600, manner: 'click', voiced: false, noiseFreq: 3200, noiseBw: 1400, noiseAmp: 0.26, locusF2: 1750 },
+  ǃ: { f1: 310, f2: 1600, f3: 2450, manner: 'click', voiced: false, noiseFreq: 1950, noiseBw: 1100, noiseAmp: 0.28, locusF2: 1650 },
+  ǂ: { f1: 290, f2: 2050, f3: 2800, manner: 'click', voiced: false, noiseFreq: 2700, noiseBw: 1300, noiseAmp: 0.26, locusF2: 2050 },
+  ǁ: { f1: 320, f2: 1450, f3: 2400, manner: 'click', voiced: false, noiseFreq: 2350, noiseBw: 1350, noiseAmp: 0.25, locusF2: 1550 },
+
   // Affricates
-  tʃ: { f1: 330, f2: 1950, f3: 2800, manner: 'affricate', voiced: false, noiseFreq: 2450, noiseBw: 1500, noiseAmp: 0.16 },
-  dʒ: { f1: 280, f2: 1950, f3: 2800, manner: 'affricate', voiced: true, noiseFreq: 2350, noiseBw: 1400, noiseAmp: 0.11 },
-  ts: { f1: 330, f2: 2150, f3: 3100, manner: 'affricate', voiced: false, noiseFreq: 4000, noiseBw: 1950, noiseAmp: 0.16 },
-  dz: { f1: 280, f2: 2150, f3: 3100, manner: 'affricate', voiced: true, noiseFreq: 3800, noiseBw: 1850, noiseAmp: 0.11 },
-  tɕ: { f1: 320, f2: 2100, f3: 2950, manner: 'affricate', voiced: false, noiseFreq: 2950, noiseBw: 1600, noiseAmp: 0.15 },
-  dʑ: { f1: 280, f2: 2100, f3: 2950, manner: 'affricate', voiced: true, noiseFreq: 2800, noiseBw: 1500, noiseAmp: 0.11 },
-  ʈʂ: { f1: 340, f2: 1750, f3: 2450, manner: 'affricate', voiced: false, noiseFreq: 2100, noiseBw: 1400, noiseAmp: 0.15 },
-  ɖʐ: { f1: 290, f2: 1750, f3: 2450, manner: 'affricate', voiced: true, noiseFreq: 2000, noiseBw: 1300, noiseAmp: 0.10 },
-  pf: { f1: 340, f2: 1120, f3: 2300, manner: 'affricate', voiced: false, noiseFreq: 2850, noiseBw: 2400, noiseAmp: 0.13 },
+  tʃ: { f1: 330, f2: 1950, f3: 2800, manner: 'affricate', voiced: false, noiseFreq: 2450, noiseBw: 1500, noiseAmp: 0.16, locusF2: 1950 },
+  dʒ: { f1: 280, f2: 1950, f3: 2800, manner: 'affricate', voiced: true, noiseFreq: 2350, noiseBw: 1400, noiseAmp: 0.11, locusF2: 1950 },
+  ts: { f1: 330, f2: 2150, f3: 3100, manner: 'affricate', voiced: false, noiseFreq: 4000, noiseBw: 1950, noiseAmp: 0.16, locusF2: 1820 },
+  dz: { f1: 280, f2: 2150, f3: 3100, manner: 'affricate', voiced: true, noiseFreq: 3800, noiseBw: 1850, noiseAmp: 0.11, locusF2: 1820 },
+  tɕ: { f1: 320, f2: 2100, f3: 2950, manner: 'affricate', voiced: false, noiseFreq: 2950, noiseBw: 1600, noiseAmp: 0.15, locusF2: 2050 },
+  dʑ: { f1: 280, f2: 2100, f3: 2950, manner: 'affricate', voiced: true, noiseFreq: 2800, noiseBw: 1500, noiseAmp: 0.11, locusF2: 2050 },
+  ʈʂ: { f1: 340, f2: 1750, f3: 2450, manner: 'affricate', voiced: false, noiseFreq: 2100, noiseBw: 1400, noiseAmp: 0.15, locusF2: 1680 },
+  ɖʐ: { f1: 290, f2: 1750, f3: 2450, manner: 'affricate', voiced: true, noiseFreq: 2000, noiseBw: 1300, noiseAmp: 0.10, locusF2: 1680 },
+  pf: { f1: 340, f2: 1120, f3: 2300, manner: 'affricate', voiced: false, noiseFreq: 2850, noiseBw: 2400, noiseAmp: 0.13, locusF2: 880 },
 
   // Fricatives
-  ɸ: { f1: 340, f2: 1050, f3: 2250, manner: 'fricative', voiced: false, noiseFreq: 2400, noiseBw: 2300, noiseAmp: 0.13 },
-  f: { f1: 350, f2: 1150, f3: 2350, manner: 'fricative', voiced: false, noiseFreq: 2900, noiseBw: 2500, noiseAmp: 0.13 },
-  v: { f1: 310, f2: 1150, f3: 2350, manner: 'fricative', voiced: true, noiseFreq: 2750, noiseBw: 2300, noiseAmp: 0.09 },
-  θ: { f1: 350, f2: 1450, f3: 2450, manner: 'fricative', voiced: false, noiseFreq: 3150, noiseBw: 2500, noiseAmp: 0.13 },
-  ð: { f1: 310, f2: 1450, f3: 2450, manner: 'fricative', voiced: true, noiseFreq: 2950, noiseBw: 2300, noiseAmp: 0.09 },
-  s: { f1: 340, f2: 2250, f3: 3200, manner: 'fricative', voiced: false, noiseFreq: 4100, noiseBw: 1950, noiseAmp: 0.17 },
-  z: { f1: 300, f2: 2250, f3: 3200, manner: 'fricative', voiced: true, noiseFreq: 3900, noiseBw: 1850, noiseAmp: 0.12 },
-  ʃ: { f1: 340, f2: 1950, f3: 2800, manner: 'fricative', voiced: false, noiseFreq: 2450, noiseBw: 1500, noiseAmp: 0.17 },
-  ʒ: { f1: 300, f2: 1950, f3: 2800, manner: 'fricative', voiced: true, noiseFreq: 2350, noiseBw: 1400, noiseAmp: 0.12 },
-  ɕ: { f1: 330, f2: 2100, f3: 2950, manner: 'fricative', voiced: false, noiseFreq: 2950, noiseBw: 1600, noiseAmp: 0.16 },
-  ʑ: { f1: 300, f2: 2100, f3: 2950, manner: 'fricative', voiced: true, noiseFreq: 2800, noiseBw: 1500, noiseAmp: 0.11 },
-  ʂ: { f1: 350, f2: 1750, f3: 2450, manner: 'fricative', voiced: false, noiseFreq: 2100, noiseBw: 1400, noiseAmp: 0.16 },
-  ʐ: { f1: 310, f2: 1750, f3: 2450, manner: 'approximant', voiced: true, noiseFreq: 2000, noiseBw: 1250, noiseAmp: 0.09 },
-  ç: { f1: 320, f2: 2050, f3: 2950, manner: 'fricative', voiced: false, noiseFreq: 3100, noiseBw: 1800, noiseAmp: 0.14 },
-  x: { f1: 380, f2: 1350, f3: 2250, manner: 'fricative', voiced: false, noiseFreq: 1500, noiseBw: 1150, noiseAmp: 0.15 },
-  ɣ: { f1: 320, f2: 1350, f3: 2250, manner: 'fricative', voiced: true, noiseFreq: 1450, noiseBw: 1050, noiseAmp: 0.10 },
-  χ: { f1: 420, f2: 1200, f3: 2200, manner: 'fricative', voiced: false, noiseFreq: 1300, noiseBw: 1050, noiseAmp: 0.15 },
-  ʁ: { f1: 360, f2: 1220, f3: 2150, manner: 'fricative', voiced: true, noiseFreq: 1250, noiseBw: 1000, noiseAmp: 0.10 },
+  ɸ: { f1: 340, f2: 1050, f3: 2250, manner: 'fricative', voiced: false, noiseFreq: 2400, noiseBw: 2300, noiseAmp: 0.13, locusF2: 850 },
+  f: { f1: 350, f2: 1150, f3: 2350, manner: 'fricative', voiced: false, noiseFreq: 2900, noiseBw: 2500, noiseAmp: 0.13, locusF2: 950 },
+  v: { f1: 310, f2: 1150, f3: 2350, manner: 'fricative', voiced: true, noiseFreq: 2750, noiseBw: 2300, noiseAmp: 0.09, locusF2: 950 },
+  θ: { f1: 350, f2: 1450, f3: 2450, manner: 'fricative', voiced: false, noiseFreq: 3150, noiseBw: 2500, noiseAmp: 0.13, locusF2: 1650 },
+  ð: { f1: 310, f2: 1450, f3: 2450, manner: 'fricative', voiced: true, noiseFreq: 2950, noiseBw: 2300, noiseAmp: 0.09, locusF2: 1650 },
+  s: { f1: 340, f2: 2250, f3: 3200, manner: 'fricative', voiced: false, noiseFreq: 4100, noiseBw: 1950, noiseAmp: 0.17, locusF2: 1820 },
+  z: { f1: 300, f2: 2250, f3: 3200, manner: 'fricative', voiced: true, noiseFreq: 3900, noiseBw: 1850, noiseAmp: 0.12, locusF2: 1820 },
+  ɬ: { f1: 350, f2: 1550, f3: 2550, manner: 'fricative', voiced: false, noiseFreq: 2750, noiseBw: 1750, noiseAmp: 0.14, locusF2: 1700 },
+  ɮ: { f1: 310, f2: 1550, f3: 2550, manner: 'fricative', voiced: true, noiseFreq: 2600, noiseBw: 1650, noiseAmp: 0.10, locusF2: 1700 },
+  ʃ: { f1: 340, f2: 1950, f3: 2800, manner: 'fricative', voiced: false, noiseFreq: 2450, noiseBw: 1500, noiseAmp: 0.17, locusF2: 1950 },
+  ʒ: { f1: 300, f2: 1950, f3: 2800, manner: 'fricative', voiced: true, noiseFreq: 2350, noiseBw: 1400, noiseAmp: 0.12, locusF2: 1950 },
+  ɕ: { f1: 330, f2: 2100, f3: 2950, manner: 'fricative', voiced: false, noiseFreq: 2950, noiseBw: 1600, noiseAmp: 0.16, locusF2: 2050 },
+  ʑ: { f1: 300, f2: 2100, f3: 2950, manner: 'fricative', voiced: true, noiseFreq: 2800, noiseBw: 1500, noiseAmp: 0.11, locusF2: 2050 },
+  ʂ: { f1: 350, f2: 1750, f3: 2450, manner: 'fricative', voiced: false, noiseFreq: 2100, noiseBw: 1400, noiseAmp: 0.16, locusF2: 1680 },
+  ʐ: { f1: 310, f2: 1750, f3: 2450, manner: 'approximant', voiced: true, noiseFreq: 2000, noiseBw: 1250, noiseAmp: 0.09, locusF2: 1680 },
+  ç: { f1: 320, f2: 2050, f3: 2950, manner: 'fricative', voiced: false, noiseFreq: 3100, noiseBw: 1800, noiseAmp: 0.14, locusF2: 2050 },
+  x: { f1: 380, f2: 1350, f3: 2250, manner: 'fricative', voiced: false, noiseFreq: 1500, noiseBw: 1150, noiseAmp: 0.15, locusF2: 1350 },
+  ɣ: { f1: 320, f2: 1350, f3: 2250, manner: 'fricative', voiced: true, noiseFreq: 1450, noiseBw: 1050, noiseAmp: 0.10, locusF2: 1350 },
+  χ: { f1: 420, f2: 1200, f3: 2200, manner: 'fricative', voiced: false, noiseFreq: 1300, noiseBw: 1050, noiseAmp: 0.15, locusF2: 1150 },
+  ʁ: { f1: 360, f2: 1220, f3: 2150, manner: 'fricative', voiced: true, noiseFreq: 1250, noiseBw: 1000, noiseAmp: 0.10, locusF2: 1150 },
   ħ: { f1: 540, f2: 1280, f3: 2350, manner: 'fricative', voiced: false, noiseFreq: 1500, noiseBw: 1300, noiseAmp: 0.14 },
   ʕ: { f1: 560, f2: 1300, f3: 2350, manner: 'approximant', voiced: true, noiseFreq: 0, noiseBw: 0, noiseAmp: 0 },
-  β: { f1: 310, f2: 950, f3: 2200, manner: 'approximant', voiced: true, noiseFreq: 0, noiseBw: 0, noiseAmp: 0 },
+  β: { f1: 310, f2: 950, f3: 2200, manner: 'approximant', voiced: true, noiseFreq: 0, noiseBw: 0, noiseAmp: 0, locusF2: 820 },
   h: { f1: 500, f2: 1500, f3: 2500, manner: 'fricative', voiced: false, noiseFreq: 1450, noiseBw: 1550, noiseAmp: 0.13 },
 };
 
@@ -143,6 +163,24 @@ class Resonator {
     const y = aCoef * x + bCoef * this.y1 + c * this.y2;
     this.y2 = this.y1;
     this.y1 = y;
+    return y;
+  }
+}
+
+class NotchFilter {
+  private x1 = 0;
+  private x2 = 0;
+
+  process(x: number, freq: number, bw: number, sampleRate: number): number {
+    const f = Math.max(200, Math.min(sampleRate * 0.42, freq));
+    const b = Math.max(80, Math.min(2000, bw));
+    const r = Math.exp((-Math.PI * b) / sampleRate);
+    const w = (2 * Math.PI * f) / sampleRate;
+    const cosW = Math.cos(w);
+    const dc = Math.max(0.05, 1 - 2 * r * cosW + r * r);
+    const y = (x - 2 * r * cosW * this.x1 + r * r * this.x2) / dc;
+    this.x2 = this.x1;
+    this.x1 = x;
     return y;
   }
 }
@@ -319,6 +357,7 @@ export function buildIpaPlaybackFrames(ipaInput: string): IpaPhoneFrame[] {
     if (spec.manner === 'vowel') durationSec = isLong ? 0.24 : 0.145;
     else if (spec.manner === 'affricate') durationSec = aspirated || isLong ? 0.165 : 0.13;
     else if (spec.manner === 'stop') durationSec = aspirated ? 0.125 : isLong ? 0.115 : 0.085;
+    else if (spec.manner === 'click') durationSec = aspirated ? 0.11 : 0.088;
     else if (spec.manner === 'fricative') durationSec = isLong ? 0.135 : 0.10;
     else durationSec = isLong ? 0.13 : 0.095;
 
@@ -366,6 +405,8 @@ export function stopAudioPreview(): void {
 
 let defaultAudioDeEsser = true;
 let defaultIntonationContour: IntonationContour = 'Auto';
+let defaultVoiceProfile: VoiceProfile = 'Neutral';
+let defaultSpeechRate = 1.0;
 
 export function setAudioDeEsserEnabled(enabled: boolean): void {
   defaultAudioDeEsser = enabled;
@@ -373,6 +414,28 @@ export function setAudioDeEsserEnabled(enabled: boolean): void {
 
 export function setDefaultIntonationContour(contour: IntonationContour): void {
   defaultIntonationContour = contour;
+}
+
+export function setAudioVoiceProfile(profile: VoiceProfile): void {
+  defaultVoiceProfile = profile;
+}
+
+export function setAudioSpeechRate(rate: number): void {
+  defaultSpeechRate = Math.max(0.75, Math.min(1.35, Number.isFinite(rate) ? rate : 1.0));
+}
+
+function getVoiceProfileScaling(profile: VoiceProfile): { f0Scale: number; tractScale: number } {
+  switch (profile) {
+    case 'Baritone':
+      return { f0Scale: 0.78, tractScale: 0.90 };
+    case 'Tenor':
+      return { f0Scale: 1.06, tractScale: 1.0 };
+    case 'Alto':
+      return { f0Scale: 1.48, tractScale: 1.15 };
+    case 'Neutral':
+    default:
+      return { f0Scale: 1.0, tractScale: 1.0 };
+  }
 }
 
 function resolveDefaultContour(contour: IntonationContour): IntonationContour {
@@ -385,13 +448,20 @@ function synthesizeIpaSamples(
   ipaInput: string,
   sampleRate: number,
   resolvedContour: Exclude<IntonationContour, 'Auto'>,
-  enableDeEsser = defaultAudioDeEsser
+  enableDeEsser = defaultAudioDeEsser,
+  voiceProfile: VoiceProfile = defaultVoiceProfile,
+  speechRate = defaultSpeechRate
 ): Float32Array {
   const frames = buildIpaPlaybackFrames(ipaInput);
   const firstSpeech = frames.find((f) => f.phone !== ' ');
   if (!firstSpeech) return new Float32Array(0);
 
-  const frameCounts = frames.map((f) => Math.max(1, Math.floor(f.durationSec * sampleRate)));
+  const clampedRate = Math.max(0.75, Math.min(1.35, Number.isFinite(speechRate) ? speechRate : 1.0));
+  const { f0Scale, tractScale } = getVoiceProfileScaling(voiceProfile);
+
+  const frameCounts = frames.map((f) =>
+    Math.max(1, Math.floor((f.durationSec / clampedRate) * sampleRate))
+  );
   const totalSamples = frameCounts.reduce((acc, n) => acc + n, 0);
   const rawOut = new Float32Array(totalSamples);
 
@@ -400,32 +470,35 @@ function synthesizeIpaSamples(
   const rF3 = new Resonator();
   const rF4 = new Resonator();
   const rNasal = new Resonator();
+  const rAntiNasal = new NotchFilter();
   const rNoise = new Resonator();
 
   let phase = 0;
   let prevPulse = 0;
   let prevBreath = 0;
-  let curF1 = firstSpeech.spec.f1;
-  let curF2 = firstSpeech.spec.f2;
-  let curF3 = firstSpeech.spec.f3;
+  let curF1 = firstSpeech.spec.f1 * tractScale;
+  let curF2 = firstSpeech.spec.f2 * tractScale;
+  let curF3 = Math.min(sampleRate * 0.43, firstSpeech.spec.f3 * tractScale);
   let smoothVoiced = 0;
   let smoothNoise = 0;
-  let smoothF0 = 128;
+  let smoothF0 = 128 * f0Scale;
   let smoothNoiseFreq = 1600;
   let smoothNoiseBw = 1200;
   let deEssLp = 0;
   let deEssEnv = 0;
   let globalIdx = 0;
+  let cycleJitter = 1.0;
+  let cycleShimmer = 1.0;
 
-  // Deterministic pseudo-random breath noise for reproducible WAV + speech output
+  // Deterministic pseudo-random generator for reproducible WAV + speech output
   let rngState = 0x5f3759df;
   const nextRand = () => {
     rngState = (rngState * 1664525 + 1013904223) >>> 0;
     return (rngState / 0xffffffff) * 2 - 1;
   };
 
-  const coartCoeff = 1 - Math.exp(-1 / (sampleRate * 0.011));
-  const envSmoothCoeff = 1 - Math.exp(-1 / (sampleRate * 0.0038));
+  const coartCoeff = 1 - Math.exp(-1 / (sampleRate * 0.010));
+  const envSmoothCoeff = 1 - Math.exp(-1 / (sampleRate * 0.0036));
   const lpAlpha = 1 - Math.exp((-2 * Math.PI * 3100) / sampleRate);
   const deEssAtt = 1 - Math.exp(-1 / (sampleRate * 0.002));
   const deEssRel = 1 - Math.exp(-1 / (sampleRate * 0.028));
@@ -436,13 +509,17 @@ function synthesizeIpaSamples(
     const spec = frame.spec;
     const isPause = frame.phone === ' ';
     const hasTone = Boolean(frame.toneContour && frame.toneContour.length > 0);
+    const prevFrame = fIdx > 0 && frames[fIdx - 1].phone !== ' ' ? frames[fIdx - 1] : undefined;
+    const nextFrame = fIdx + 1 < frames.length && frames[fIdx + 1].phone !== ' ' ? frames[fIdx + 1] : undefined;
 
     for (let n = 0; n < len; n++) {
       const u = n / len;
       const progress = globalIdx / Math.max(1, totalSamples);
       const intonationMul = sampleIntonationMultiplier(resolvedContour, progress, hasTone);
       const toneMul = hasTone ? sampleContour(frame.toneContour, u) : 1;
-      const f0Target = frame.f0 * intonationMul * toneMul;
+      const implosiveDip =
+        spec.isImplosive && u < 0.62 ? 1.0 - 0.12 * (u / 0.62) : 1.0;
+      const f0Target = frame.f0 * f0Scale * intonationMul * toneMul * implosiveDip;
 
       let tgtVoiced = 0;
       let tgtNoise = 0;
@@ -453,29 +530,94 @@ function synthesizeIpaSamples(
         let tgtF1 = spec.f1;
         let tgtF2 = spec.f2;
         let tgtF3 = spec.f3;
-        if (u > 0.72 && fIdx + 1 < frames.length && frames[fIdx + 1].phone !== ' ') {
-          const nextSpec = frames[fIdx + 1].spec;
-          const look = ((u - 0.72) / 0.28) * 0.35;
-          tgtF1 = tgtF1 * (1 - look) + nextSpec.f1 * look;
-          tgtF2 = tgtF2 * (1 - look) + nextSpec.f2 * look;
-          tgtF3 = tgtF3 * (1 - look) + nextSpec.f3 * look;
+
+        // CV onset formant locus transition on vowels following consonants
+        if (spec.manner === 'vowel' && u < 0.34 && prevFrame && prevFrame.spec.manner !== 'vowel') {
+          const prevLocusF2 = prevFrame.spec.locusF2 ?? prevFrame.spec.f2;
+          const wOn = Math.pow(1 - u / 0.34, 1.35) * 0.56;
+          tgtF2 = tgtF2 * (1 - wOn) + prevLocusF2 * wOn;
+          tgtF1 = tgtF1 * (1 - wOn * 0.35) + prevFrame.spec.f1 * (wOn * 0.35);
         }
+
+        // Release / VC lookahead coarticulation
+        if (
+          (spec.manner === 'stop' || spec.manner === 'affricate' || spec.manner === 'click') &&
+          u >= 0.54 &&
+          nextFrame
+        ) {
+          const look = ((u - 0.54) / 0.46) * 0.45;
+          tgtF1 = tgtF1 * (1 - look) + nextFrame.spec.f1 * look;
+          tgtF2 = tgtF2 * (1 - look) + nextFrame.spec.f2 * look;
+          tgtF3 = tgtF3 * (1 - look) + nextFrame.spec.f3 * look;
+        } else if (u > 0.72 && nextFrame) {
+          const nextTargetF2 = nextFrame.spec.manner === 'vowel'
+            ? nextFrame.spec.f2
+            : (nextFrame.spec.locusF2 ?? nextFrame.spec.f2);
+          const look = ((u - 0.72) / 0.28) * 0.38;
+          tgtF1 = tgtF1 * (1 - look) + nextFrame.spec.f1 * look;
+          tgtF2 = tgtF2 * (1 - look) + nextTargetF2 * look;
+          tgtF3 = tgtF3 * (1 - look) + nextFrame.spec.f3 * look;
+        }
+
+        tgtF1 *= tractScale;
+        tgtF2 *= tractScale;
+        tgtF3 = Math.min(sampleRate * 0.43, tgtF3 * tractScale);
+
+        if (spec.isTrill) {
+          const trillCycle = Math.cos(2 * Math.PI * 27 * (globalIdx / sampleRate));
+          const tap = Math.max(0, trillCycle);
+          tgtF1 *= 0.74 + 0.26 * tap;
+        }
+
         curF1 += (tgtF1 - curF1) * coartCoeff;
         curF2 += (tgtF2 - curF2) * coartCoeff;
         curF3 += (tgtF3 - curF3) * coartCoeff;
-        smoothF0 += (f0Target - smoothF0) * (hasTone ? 0.012 : 0.004);
+        smoothF0 += (f0Target - smoothF0) * (hasTone ? 0.012 : 0.0045);
 
-        if (spec.manner === 'stop') {
-          if (frame.ejective) {
-            if (u < 0.50) {
+        if (spec.manner === 'click') {
+          if (u < 0.32) {
+            tgtVoiced = 0;
+            tgtNoise = 0;
+          } else if (u < 0.52) {
+            const clickU = (u - 0.32) / 0.20;
+            const s = Math.sin(Math.PI * clickU);
+            tgtNoise = spec.noiseAmp * 1.45 * Math.pow(s, 3);
+            tgtNoiseFreq = spec.noiseFreq * (1.25 - 0.35 * clickU);
+            tgtNoiseBw = spec.noiseBw * 0.75;
+            tgtVoiced = 0.015;
+          } else if (frame.aspirated && u >= 0.56) {
+            const aspU = (u - 0.56) / 0.44;
+            tgtNoise = 0.095 * Math.sin(Math.PI * (1 - aspU * 0.6));
+            tgtNoiseFreq = 1380;
+            tgtNoiseBw = 1480;
+            tgtVoiced = 0.02;
+          } else {
+            const decay = 1 - (u - 0.52) / 0.48;
+            tgtNoise = spec.noiseAmp * 0.18 * decay * decay;
+            tgtVoiced = 0;
+          }
+        } else if (spec.manner === 'stop') {
+          if (spec.isImplosive) {
+            if (u < 0.54) {
+              // Strong pre-voicing during glottal lowering
+              tgtVoiced = 0.42 * (0.65 + 0.35 * (u / 0.54));
+            } else if (u < 0.72) {
+              const s = Math.sin((Math.PI * (u - 0.54)) / 0.18);
+              tgtNoise = spec.noiseAmp * s * s;
+              tgtVoiced = 0.55;
+            } else {
+              tgtVoiced = 0.78;
+            }
+          } else if (frame.ejective) {
+            if (u < 0.48) {
               tgtVoiced = 0;
-            } else if (u < 0.68) {
-              const s = Math.sin((Math.PI * (u - 0.50)) / 0.18);
-              tgtNoise = spec.noiseAmp * 1.15 * s * s;
-              tgtVoiced = 0.02;
+            } else if (u < 0.66) {
+              const s = Math.sin((Math.PI * (u - 0.48)) / 0.18);
+              tgtNoise = spec.noiseAmp * 1.25 * s * s;
+              tgtVoiced = 0.015;
             } else {
               tgtNoise = 0;
-              tgtVoiced = u > 0.86 ? 0.12 : 0;
+              tgtVoiced = u > 0.88 ? 0.10 : 0;
             }
           } else if (frame.aspirated) {
             if (u < 0.38) {
@@ -507,7 +649,22 @@ function synthesizeIpaSamples(
             }
           }
         } else if (spec.manner === 'affricate') {
-          if (u < 0.32) {
+          if (frame.ejective) {
+            if (u < 0.34) {
+              tgtVoiced = 0;
+            } else if (u < 0.48) {
+              const s = Math.sin((Math.PI * (u - 0.34)) / 0.14);
+              tgtNoise = spec.noiseAmp * 1.15 * s * s;
+              tgtVoiced = 0;
+            } else if (u < 0.80) {
+              const fricU = (u - 0.48) / 0.32;
+              tgtNoise = spec.noiseAmp * 1.12 * Math.sin(Math.PI * Math.pow(fricU, 0.8));
+              tgtVoiced = 0;
+            } else {
+              tgtNoise = 0;
+              tgtVoiced = 0;
+            }
+          } else if (u < 0.32) {
             tgtVoiced = spec.voiced ? 0.16 : 0;
           } else if (u < 0.46) {
             const s = Math.sin((Math.PI * (u - 0.32)) / 0.14);
@@ -527,28 +684,49 @@ function synthesizeIpaSamples(
             tgtVoiced = spec.voiced ? 0.44 * fricEnv : 0;
           }
         } else if (spec.manner === 'fricative') {
-          const env = Math.sin(Math.PI * Math.pow(u, 0.85));
-          tgtNoise = spec.noiseAmp * env;
-          tgtVoiced = spec.voiced ? 0.48 * env : 0;
+          if (frame.ejective) {
+            const fricEnd = 0.78;
+            if (u < fricEnd) {
+              const env = Math.sin(Math.PI * Math.pow(u / fricEnd, 0.85));
+              tgtNoise = spec.noiseAmp * 1.18 * env;
+            } else {
+              tgtNoise = 0;
+            }
+            tgtVoiced = 0;
+          } else {
+            const env = Math.sin(Math.PI * Math.pow(u, 0.85));
+            tgtNoise = spec.noiseAmp * env;
+            tgtVoiced = spec.voiced ? 0.48 * env : 0;
+          }
         } else {
           const env = u < 0.10 ? u / 0.10 : u > 0.90 ? (1 - u) / 0.10 : 1;
-          const trillMod = spec.isTrill ? 0.68 + 0.32 * Math.cos(2 * Math.PI * 26 * (globalIdx / sampleRate)) : 1;
+          const trillCycle = spec.isTrill ? Math.cos(2 * Math.PI * 27 * (globalIdx / sampleRate)) : 1;
+          const trillMod = spec.isTrill ? 0.54 + 0.46 * Math.max(0, trillCycle) : 1;
           tgtVoiced = (spec.manner === 'nasal' ? 0.78 : 1) * env * trillMod * frame.gain;
-          tgtNoise = 0.015 * env;
+          tgtNoise = spec.isTrill
+            ? (spec.noiseAmp || 0.03) * env * (0.4 + 0.6 * (1 - trillMod))
+            : 0.015 * env;
         }
 
         if (tgtNoiseFreq > 0) {
-          smoothNoiseFreq += (tgtNoiseFreq - smoothNoiseFreq) * 0.03;
-          smoothNoiseBw += (tgtNoiseBw - smoothNoiseBw) * 0.03;
+          smoothNoiseFreq += (tgtNoiseFreq - smoothNoiseFreq) * 0.035;
+          smoothNoiseBw += (tgtNoiseBw - smoothNoiseBw) * 0.035;
         }
       }
 
       smoothVoiced += (tgtVoiced - smoothVoiced) * envSmoothCoeff;
       smoothNoise += (tgtNoise - smoothNoise) * envSmoothCoeff;
 
-      const f0 = smoothF0 * (1 + 0.007 * Math.sin(2 * Math.PI * 5.0 * (globalIdx / sampleRate)));
+      const f0 =
+        smoothF0 *
+        cycleJitter *
+        (1 + 0.007 * Math.sin(2 * Math.PI * 5.0 * (globalIdx / sampleRate)));
       phase += f0 / sampleRate;
-      if (phase >= 1) phase -= 1;
+      if (phase >= 1) {
+        phase -= 1;
+        cycleJitter = 1.0 + nextRand() * 0.005;
+        cycleShimmer = 1.0 + nextRand() * 0.025;
+      }
 
       const tp = 0.42;
       const tn = 0.16;
@@ -558,29 +736,31 @@ function synthesizeIpaSamples(
           : phase < tp + tn
             ? Math.cos((Math.PI * (phase - tp)) / (2 * tn))
             : 0;
-      const glottalRad = glottalRaw - 0.96 * prevPulse;
+      const glottalRad = (glottalRaw - 0.96 * prevPulse) * cycleShimmer;
       prevPulse = glottalRaw;
 
       const rawRand = nextRand();
       const softNoise = 0.65 * rawRand + 0.35 * prevBreath;
       prevBreath = rawRand;
 
-      const vocalExcitation = (glottalRad * 0.96 + softNoise * 0.022) * smoothVoiced;
+      const vocalExcitation = (glottalRad * 0.96 + softNoise * 0.024) * smoothVoiced;
       const isPureNasal = !isPause && spec.manner === 'nasal';
       const isNasalVowel = !isPause && Boolean(frame.nasalized) && spec.manner === 'vowel';
       const bwScale = isPureNasal ? 1.85 : isNasalVowel ? 1.35 : 1;
 
-      let tract = rF4.process(vocalExcitation, 3550, 260, sampleRate);
+      let tract = rF4.process(vocalExcitation, Math.min(sampleRate * 0.44, 3550 * tractScale), 260, sampleRate);
       tract = rF3.process(tract, curF3, 170 * bwScale, sampleRate);
       tract = rF2.process(tract, curF2, 115 * bwScale, sampleRate);
       tract = rF1.process(tract, curF1, 82 * bwScale, sampleRate);
 
       if (isPureNasal) {
-        const murmur = rNasal.process(vocalExcitation * 0.85, 255, 65, sampleRate);
-        tract = tract * 0.42 + murmur * 0.75;
+        const notched = rAntiNasal.process(tract, spec.antiFreq ?? 1150, 290, sampleRate);
+        const murmur = rNasal.process(vocalExcitation * 0.88, 255 * Math.min(1.12, tractScale), 65, sampleRate);
+        tract = notched * 0.42 + murmur * 0.78;
       } else if (isNasalVowel) {
-        const murmur = rNasal.process(vocalExcitation * 0.72, 260, 72, sampleRate);
-        tract = tract * 0.70 + murmur * 0.42;
+        const notched = rAntiNasal.process(tract, 1400, 320, sampleRate);
+        const murmur = rNasal.process(vocalExcitation * 0.72, 260 * Math.min(1.12, tractScale), 72, sampleRate);
+        tract = notched * 0.72 + murmur * 0.42;
       }
 
       const fricOut = rNoise.process(softNoise * smoothNoise, smoothNoiseFreq, smoothNoiseBw, sampleRate);
@@ -627,10 +807,12 @@ export function synthesizeIpaWavBytes(
   ipaInput: string,
   fallbackText?: string,
   contour: IntonationContour = 'Auto',
-  enableDeEsser = defaultAudioDeEsser
+  enableDeEsser = defaultAudioDeEsser,
+  voiceProfile: VoiceProfile = defaultVoiceProfile,
+  speechRate = defaultSpeechRate
 ): Uint8Array {
   const resolvedContour = resolveIntonationContour(resolveDefaultContour(contour), ipaInput, fallbackText);
-  const samples = synthesizeIpaSamples(ipaInput, WAV_SAMPLE_RATE, resolvedContour, enableDeEsser);
+  const samples = synthesizeIpaSamples(ipaInput, WAV_SAMPLE_RATE, resolvedContour, enableDeEsser, voiceProfile, speechRate);
   if (samples.length === 0) return new Uint8Array(0);
 
   const dataBytes = samples.length * 2;
@@ -668,7 +850,9 @@ export function speakIpaSequence(
   ipaInput: string,
   fallbackText?: string,
   contour: IntonationContour = 'Auto',
-  enableDeEsser = defaultAudioDeEsser
+  enableDeEsser = defaultAudioDeEsser,
+  voiceProfile: VoiceProfile = defaultVoiceProfile,
+  speechRate = defaultSpeechRate
 ): void {
   try {
     const resolvedContour = resolveIntonationContour(resolveDefaultContour(contour), ipaInput, fallbackText);
@@ -698,7 +882,7 @@ export function speakIpaSequence(
     stopAudioPreview();
     const ctx = new AudioCtx();
     sharedCtx = ctx;
-    const synthesized = synthesizeIpaSamples(ipaInput, ctx.sampleRate, resolvedContour, enableDeEsser);
+    const synthesized = synthesizeIpaSamples(ipaInput, ctx.sampleRate, resolvedContour, enableDeEsser, voiceProfile, speechRate);
     if (synthesized.length === 0) return;
 
     const buffer = ctx.createBuffer(1, synthesized.length, ctx.sampleRate);

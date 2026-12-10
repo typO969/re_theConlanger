@@ -48,9 +48,12 @@ public sealed class AppPreferences
     public bool AutoBackupOnSaveAndReset { get; set; } = true;
     public bool ConfirmDestructiveResets { get; set; } = true;
     public bool EnableAudioDeEsser { get; set; } = true;
+    public string VoiceProfile { get; set; } = "Neutral"; // "Neutral" | "Baritone" | "Tenor" | "Alto"
+    public double SpeechRate { get; set; } = 1.0;
     public string DefaultIntonationStyle { get; set; } = "Auto";
     public bool RunLiveValidation { get; set; } = true;
     public bool PreferEmbeddedFontsInSketch { get; set; } = true;
+    public bool StrictCustomFontOnly { get; set; } = false;
 
     public AppPreferences Clone() => new()
     {
@@ -65,9 +68,12 @@ public sealed class AppPreferences
         AutoBackupOnSaveAndReset = AutoBackupOnSaveAndReset,
         ConfirmDestructiveResets = ConfirmDestructiveResets,
         EnableAudioDeEsser = EnableAudioDeEsser,
+        VoiceProfile = VoiceProfile,
+        SpeechRate = Math.Clamp(SpeechRate, 0.75, 1.35),
         DefaultIntonationStyle = DefaultIntonationStyle,
         RunLiveValidation = RunLiveValidation,
-        PreferEmbeddedFontsInSketch = PreferEmbeddedFontsInSketch
+        PreferEmbeddedFontsInSketch = PreferEmbeddedFontsInSketch,
+        StrictCustomFontOnly = StrictCustomFontOnly
     };
 }
 

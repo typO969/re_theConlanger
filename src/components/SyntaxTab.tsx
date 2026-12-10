@@ -7,6 +7,7 @@ import {
   ModifierOrder,
   QuestionStrategy,
   SentenceMood,
+  SplitErgativityMode,
   SyntaxConfig,
   WordOrder,
 } from '../core/types';
@@ -33,6 +34,11 @@ interface SyntaxTabProps {
 const WORD_ORDERS: WordOrder[] = ['SVO', 'SOV', 'VSO', 'VOS', 'OVS', 'OSV'];
 const CLAUSE_TEMPLATES: ClauseTemplate[] = ['Intransitive', 'Transitive', 'Copular'];
 const ALIGNMENTS: AlignmentSystem[] = ['NomAcc', 'ErgAbs', 'Tripartite'];
+const SPLIT_ERGATIVITY_MODES: Array<{ value: SplitErgativityMode; label: string }> = [
+  { value: 'None', label: 'None (Uniform)' },
+  { value: 'AspectTense', label: 'Aspect / Tense Split' },
+  { value: 'PersonHierarchy', label: 'Person Hierarchy (1/2 vs 3)' },
+];
 const MODIFIER_ORDERS: ModifierOrder[] = ['BeforeNoun', 'AfterNoun'];
 const ADPOSITION_TYPES: AdpositionOrder[] = ['Preposition', 'Postposition'];
 const QUESTION_STRATEGIES: QuestionStrategy[] = ['Inversion', 'Particle'];
@@ -238,6 +244,23 @@ export const SyntaxTab: React.FC<SyntaxTabProps> = ({
                   ))}
                 </select>
               </label>
+
+              <label className="flex flex-col gap-1" title={tip('Switch case marking between Nom/Acc and Erg/Abs by past tense or speech-act participant hierarchy')}>
+                <span className="text-xs font-medium text-slate-600">Split Ergativity</span>
+                <select
+                  value={syntaxCfg.splitErgativity ?? 'None'}
+                  onChange={(e) =>
+                    updateSyntaxConfig({ splitErgativity: e.target.value as SplitErgativityMode }, 'Split ergativity updated')
+                  }
+                  className="px-2 py-1.5 text-sm bg-white border border-slate-300 rounded"
+                >
+                  {SPLIT_ERGATIVITY_MODES.map((m) => (
+                    <option key={m.value} value={m.value}>
+                      {m.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
             </>
           )}
 
@@ -346,6 +369,20 @@ export const SyntaxTab: React.FC<SyntaxTabProps> = ({
               }
             />
             <span className="text-slate-700">Polypersonal Agreement</span>
+          </label>
+
+          <label className="flex items-center gap-1.5 cursor-pointer" title={tip('Incorporate bare generic direct-object nouns directly into the verb stem (polysynthesis)')}>
+            <input
+              type="checkbox"
+              checked={Boolean(syntaxCfg.allowNounIncorporation)}
+              onChange={(e) =>
+                updateSyntaxConfig(
+                  { allowNounIncorporation: e.target.checked },
+                  'Noun incorporation updated'
+                )
+              }
+            />
+            <span className="text-slate-700">Noun Incorporation</span>
           </label>
 
           <label className="flex items-center gap-1.5 cursor-pointer" title={tip('Allow nested complement clauses inside verbs like "say" or "know"')}>

@@ -421,7 +421,26 @@ public static class PhraseComposer
             : null;
 
         bool hasObj = !string.IsNullOrWhiteSpace(objLemma) && !isPassive && project.ClauseTemplate != ClauseTemplate.Intransitive;
-        var cases = ConfigurableSyntaxGenerator.ResolveAlignmentCases(cfg.Alignment, hasObj);
+
+        string ResolveHeadPerson(string? headLemma)
+        {
+            if (string.IsNullOrWhiteSpace(headLemma)) return "3";
+            var headLex = project.Lexemes.FirstOrDefault(l => string.Equals(l.Lemma, headLemma, StringComparison.OrdinalIgnoreCase));
+            if (!string.Equals(headLex?.Pos ?? "N", "PRON", StringComparison.OrdinalIgnoreCase)) return "3";
+            var low = headLemma.ToLowerInvariant();
+            bool HasTag(string tag) => headLex?.SemanticTags?.Any(t => string.Equals(t, tag, StringComparison.OrdinalIgnoreCase)) == true;
+            return HasTag("pron:1sg") || HasTag("pron:1pl") || low is "i" or "we" ? "1"
+                : HasTag("pron:2sg") || HasTag("pron:2pl") || low == "you" ? "2"
+                : "3";
+        }
+
+        var cases = ConfigurableSyntaxGenerator.ResolveAlignmentCases(
+            cfg.Alignment,
+            hasObj,
+            cfg.SplitErgativity,
+            tense,
+            ResolveHeadPerson(subjLemma),
+            ResolveHeadPerson(objLemma));
 
         SyntaxNode BuildNpNode(string role, string headLemma, string? detLemma, string? adjLemma, string number, string gramCase, out string person, out string? headClass)
         {
@@ -519,12 +538,27 @@ public static class PhraseComposer
                 if (!string.IsNullOrEmpty(objClass)) verbFeats.Add(new("ObjectClass", objClass));
             }
         }
+        var objLex = !string.IsNullOrWhiteSpace(objLemma)
+            ? project.Lexemes.FirstOrDefault(l => string.Equals(l.Lemma, objLemma, StringComparison.OrdinalIgnoreCase))
+            : null;
+        bool objIsBareNoun = hasObj
+            && !string.IsNullOrWhiteSpace(objLemma)
+            && !string.Equals(objLex?.Pos ?? "N", "PRON", StringComparison.OrdinalIgnoreCase)
+            && string.IsNullOrWhiteSpace(req.ObjectDetLemma)
+            && string.IsNullOrWhiteSpace(req.ObjectAdjLemma);
+        bool objIncorporated = cfg.AllowNounIncorporation && objIsBareNoun && objNode is not null;
+        if (objIncorporated && objLemma is not null)
+        {
+            verbFeats.Add(new("IncObj", objLex?.Lemma ?? objLemma));
+            if (!verbFeats.Any(f => f.Name == "ObjectNumber"))
+                verbFeats.Add(new("ObjectNumber", req.ObjectNumber));
+        }
         var vNode = new SyntaxNode("V", verbLex?.Lemma ?? verbLemma, verbFeats);
 
         var roles = new Dictionary<string, SyntaxNode> { ["V"] = vNode };
         if (mood != "Imp" && !(cfg.ProDrop && subjNode.Category == "PRON"))
             roles["S"] = subjNode;
-        if (objNode is not null && !(cfg.ProDrop && objNode.Category == "PRON"))
+        if (objNode is not null && !objIncorporated && !(cfg.ProDrop && objNode.Category == "PRON"))
             roles["O"] = objNode;
 
         string[] canonicalOrder = project.WordOrder switch
@@ -565,6 +599,7 @@ public static class PhraseComposer
         if (mood != "Decl") clauseFeats.Add(new("Mood", mood));
         if (isPassive) clauseFeats.Add(new("Voice", "Passive"));
         if (cfg.Alignment != AlignmentSystem.NomAcc) clauseFeats.Add(new("Alignment", cfg.Alignment.ToString()));
+        if (cfg.SplitErgativity != SplitErgativityMode.None) clauseFeats.Add(new("Split", cfg.SplitErgativity.ToString()));
 
         var tree = new SyntaxTree(new SyntaxNode("CLAUSE", isPassive ? "Passive" : (objNode is null ? "Intransitive" : "Transitive"), clauseFeats, rootChildren));
 
@@ -599,7 +634,8 @@ public static class PhraseComposer
         var sentenceRes = new SentenceGenerationResult(written, orth.Tokens, surfaceWords, issues, tree);
         var igt = LangEngine.FormatInterlinearGloss(engine, tree, project);
         var treeText = ConfigurableSyntaxGenerator.FormatSyntaxTree(tree.Root, 0, false);
-        var slotSummary = $"Subj={subjLemma} ({req.SubjectNumber}), Verb={verbLemma} ({tense}/{mood}/{req.Voice}), Obj={objLemma ?? "(none)"}";
+        var objSummary = objLemma is null ? "(none)" : (objIncorporated ? $"{objLemma} (incorporated)" : objLemma);
+        var slotSummary = $"Subj={subjLemma} ({req.SubjectNumber}), Verb={verbLemma} ({tense}/{mood}/{req.Voice}), Obj={objSummary}";
 
         return new PhraseCompositionResult(sentenceRes, igt, treeText, slotSummary);
     }

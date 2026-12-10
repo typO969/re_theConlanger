@@ -444,7 +444,9 @@ public sealed class LangEngine
 
             var morphSurface = string.Join("-", morphemeParts.Select(m => m.Phones.Count > 0 ? string.Concat(m.Phones) : "∅"));
             var morphGloss = string.Join("-", morphemeParts.Select(m =>
-                m.Id is "STEM" or "STEM_IRREG" ? lemma : m.Gloss.Replace("AFX_", "", StringComparison.Ordinal).ToUpperInvariant()));
+                m.Id is "STEM" or "STEM_IRREG" ? lemma
+                : m.Id == "INC_OBJ" ? m.Gloss.ToUpperInvariant()
+                : m.Gloss.Replace("AFX_", "", StringComparison.Ordinal).ToUpperInvariant()));
             var featSummary = node.Features is null
                 ? ""
                 : string.Join(".", node.Features.Where(f => f.Name != "Role" && f.Name != "Finiteness").Take(3).Select(f => f.Value));

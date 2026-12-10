@@ -31,6 +31,11 @@
                         <ComboBox ItemsSource="{Binding AlignmentSystems}" SelectedItem="{Binding SelectedAlignment}" Width="120"
                                   ToolTip="How subjects and objects receive grammatical case markings (Nominative-Accusative vs. Ergative-Absolutive)." />
                     </StackPanel>
+                    <StackPanel Margin="0,0,14,4" Visibility="{Binding IsAdvancedMode, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="Split Ergativity" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,3" />
+                        <ComboBox ItemsSource="{Binding SplitErgativityModes}" SelectedItem="{Binding SelectedSplitErgativity}" Width="135"
+                                  ToolTip="Switch case marking between Nom/Acc and Erg/Abs by past/perfective tense or 1st/2nd vs 3rd person hierarchy." />
+                    </StackPanel>
                     <StackPanel Margin="0,0,14,4">
                         <TextBlock Text="Adjective Order" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,3" />
                         <ComboBox ItemsSource="{Binding ModifierOrders}" SelectedItem="{Binding SelectedAdjectiveOrder}" Width="120"
@@ -64,6 +69,8 @@
                               ToolTip="Allow subject pronouns to be omitted when verb agreement already identifies who acts." />
                     <CheckBox Content="Polypersonal Agreement" IsChecked="{Binding PolypersonalAgreement}" Margin="0,0,16,4" VerticalAlignment="Center"
                               ToolTip="Verbs agree with both subject and object features." />
+                    <CheckBox Content="Noun Incorporation" IsChecked="{Binding AllowNounIncorporation}" Margin="0,0,16,4" VerticalAlignment="Center"
+                              ToolTip="Incorporate bare generic direct-object nouns directly into the verb stem (polysynthesis)." />
                     <CheckBox Content="Complement &amp; Coord Clauses" IsChecked="{Binding AllowEmbeddedClauses}" Margin="0,0,16,4" VerticalAlignment="Center"
                               ToolTip="Generate 'and/that' joined clauses in random output." />
                     <CheckBox Content="Relative Clauses" IsChecked="{Binding AllowRelativeClauses}" Margin="0,0,16,4" VerticalAlignment="Center"

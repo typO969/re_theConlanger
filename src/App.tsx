@@ -31,6 +31,8 @@ import {
 import {
   IntonationContour,
   setAudioDeEsserEnabled,
+  setAudioSpeechRate,
+  setAudioVoiceProfile,
   setDefaultIntonationContour,
 } from './core/audioPreview';
 import { PreferencesModal } from './components/PreferencesModal';
@@ -171,6 +173,8 @@ export const App: React.FC = () => {
   useEffect(() => {
     savePreferences(preferences);
     setAudioDeEsserEnabled(preferences.enableAudioDeEsser);
+    setAudioVoiceProfile(preferences.voiceProfile);
+    setAudioSpeechRate(preferences.speechRate);
     setDefaultIntonationContour(mapPreferenceIntonation(preferences.defaultIntonationStyle));
   }, [preferences]);
 
@@ -1248,6 +1252,10 @@ export const App: React.FC = () => {
               onUpdate={updateProject}
               isAdvancedMode={isAdvancedMode}
               showTooltips={preferences.showDetailedTooltips}
+              strictCustomFontOnly={preferences.strictCustomFontOnly}
+              onToggleStrictCustomFont={(next) =>
+                setPreferences((prev) => ({ ...prev, strictCustomFontOnly: next }))
+              }
             />
           )}
           {activeTab === 'Evolution' && (

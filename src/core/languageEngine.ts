@@ -38,6 +38,7 @@ import {
   RuleSpec,
   SentenceMood,
   SentenceSpec,
+  SplitErgativityMode,
   StressPattern,
   Syllable,
   SyntaxConfig,
@@ -247,6 +248,23 @@ const DEFAULT_IPA_FEATURES: Record<string, Partial<PhonologicalFeatures>> = {
   'ɔɪ': { voicing: 'voiced', manner: 'vowel', height: 'mid', backness: 'back', roundness: 'rounded', custom: 'diphthong' },
   'eː': { voicing: 'voiced', manner: 'vowel', height: 'mid', backness: 'front', roundness: 'unrounded', custom: 'tense long' },
   'oː': { voicing: 'voiced', manner: 'vowel', height: 'mid', backness: 'back', roundness: 'rounded', custom: 'tense long' },
+  'ʘ': { voicing: 'voiceless', manner: 'click', place: 'bilabial' },
+  'ǀ': { voicing: 'voiceless', manner: 'click', place: 'dental' },
+  'ǃ': { voicing: 'voiceless', manner: 'click', place: 'alveolar' },
+  'ǂ': { voicing: 'voiceless', manner: 'click', place: 'palatal' },
+  'ǁ': { voicing: 'voiceless', manner: 'click', place: 'alveolar', custom: 'lateral' },
+  'ɓ': { voicing: 'voiced', manner: 'stop', place: 'bilabial', custom: 'implosive' },
+  'ɗ': { voicing: 'voiced', manner: 'stop', place: 'alveolar', custom: 'implosive' },
+  'ɠ': { voicing: 'voiced', manner: 'stop', place: 'velar', custom: 'implosive' },
+  'pʼ': { voicing: 'voiceless', manner: 'stop', place: 'bilabial', custom: 'ejective' },
+  'tʼ': { voicing: 'voiceless', manner: 'stop', place: 'alveolar', custom: 'ejective' },
+  'kʼ': { voicing: 'voiceless', manner: 'stop', place: 'velar', custom: 'ejective' },
+  'qʼ': { voicing: 'voiceless', manner: 'stop', place: 'uvular', custom: 'ejective' },
+  'tsʼ': { voicing: 'voiceless', manner: 'affricate', place: 'alveolar', custom: 'ejective sibilant' },
+  'tʃʼ': { voicing: 'voiceless', manner: 'affricate', place: 'postalveolar', custom: 'ejective sibilant' },
+  'ʀ': { voicing: 'voiced', manner: 'trill', place: 'uvular', custom: 'liquid' },
+  'ɬ': { voicing: 'voiceless', manner: 'fricative', place: 'alveolar', custom: 'lateral' },
+  'ɮ': { voicing: 'voiced', manner: 'fricative', place: 'alveolar', custom: 'lateral' },
 };
 
 export function createPhoneme(symbol: string, type: 'C' | 'V', overrides?: Partial<Phoneme>): Phoneme {
@@ -1175,12 +1193,14 @@ export class SyntaxTree {
 
 export const DEFAULT_SYNTAX_CONFIG: SyntaxConfig = {
   alignment: 'NomAcc',
+  splitErgativity: 'None',
   adjectiveOrder: 'BeforeNoun',
   determinerOrder: 'BeforeNoun',
   adpositionType: 'Preposition',
   questionStrategy: 'Inversion',
   proDrop: false,
   polypersonalAgreement: false,
+  allowNounIncorporation: false,
   allowEmbeddedClauses: false,
   allowRelativeClauses: false,
   allowPassive: false,
@@ -1189,9 +1209,15 @@ export const DEFAULT_SYNTAX_CONFIG: SyntaxConfig = {
 };
 
 export function normalizeSyntaxConfig(raw?: Partial<SyntaxConfig>): SyntaxConfig {
+  const splitMode: SplitErgativityMode =
+    raw?.splitErgativity === 'AspectTense' || raw?.splitErgativity === 'PersonHierarchy'
+      ? raw.splitErgativity
+      : 'None';
   return {
     ...DEFAULT_SYNTAX_CONFIG,
     ...(raw ?? {}),
+    splitErgativity: splitMode,
+    allowNounIncorporation: Boolean(raw?.allowNounIncorporation ?? DEFAULT_SYNTAX_CONFIG.allowNounIncorporation),
     maxClauseDepth: Math.max(0, Math.min(3, raw?.maxClauseDepth ?? DEFAULT_SYNTAX_CONFIG.maxClauseDepth)),
     customRules: Array.isArray(raw?.customRules) ? raw!.customRules : [],
   };
@@ -1199,8 +1225,36 @@ export function normalizeSyntaxConfig(raw?: Partial<SyntaxConfig>): SyntaxConfig
 
 export function resolveAlignmentCases(
   alignment: AlignmentSystem,
-  hasDirectObject: boolean
+  hasDirectObject: boolean,
+  options?: {
+    splitErgativity?: SplitErgativityMode;
+    tense?: string;
+    subjPerson?: string;
+    objPerson?: string;
+  }
 ): { subjCase: string; objCase: string; obliqueCase: string } {
+  const splitMode = options?.splitErgativity ?? 'None';
+  if (splitMode === 'AspectTense') {
+    const t = (options?.tense ?? 'Pres').trim().toLowerCase();
+    const isErgDomain = t === 'past' || t === 'perf' || t === 'part';
+    if (isErgDomain) {
+      return {
+        subjCase: hasDirectObject ? 'Erg' : 'Abs',
+        objCase: 'Abs',
+        obliqueCase: 'Obl',
+      };
+    }
+    return { subjCase: 'Nom', objCase: 'Acc', obliqueCase: 'Acc' };
+  }
+  if (splitMode === 'PersonHierarchy') {
+    const subjLocal = options?.subjPerson === '1' || options?.subjPerson === '2';
+    const objLocal = options?.objPerson === '1' || options?.objPerson === '2';
+    return {
+      subjCase: subjLocal ? 'Nom' : (hasDirectObject ? 'Erg' : 'Abs'),
+      objCase: objLocal ? 'Acc' : 'Abs',
+      obliqueCase: 'Obl',
+    };
+  }
   if (alignment === 'ErgAbs') {
     return {
       subjCase: hasDirectObject ? 'Erg' : 'Abs',
@@ -1377,7 +1431,12 @@ export class ConfigurableSyntaxGenerator {
           rng.nextDouble() < 0.3));
 
     const hasDirectObject = this.clauseTemplate === 'Transitive' && !isPassive && !canEmbed;
-    const cases = resolveAlignmentCases(cfg.alignment, hasDirectObject);
+    const cases = resolveAlignmentCases(cfg.alignment, hasDirectObject, {
+      splitErgativity: cfg.splitErgativity,
+      tense,
+      subjPerson: '3',
+      objPerson: '3',
+    });
 
     const subjNumber = relHead ? relHead.number : (spec.constraints?.Number ?? (rng.nextDouble() < 0.35 ? 'Pl' : 'Sing'));
     const objNumber = spec.constraints?.Number ?? (rng.nextDouble() < 0.35 ? 'Pl' : 'Sing');
@@ -1560,6 +1619,20 @@ export class ConfigurableSyntaxGenerator {
         if (objInfo.headClass) verbFeats.push({ name: 'ObjectClass', value: objInfo.headClass });
       }
     }
+    const objIncorporated = Boolean(
+      cfg.allowNounIncorporation &&
+      this.clauseTemplate === 'Transitive' &&
+      !isPassive &&
+      !canEmbed &&
+      objInfo &&
+      objInfo.node.pos === 'N'
+    );
+    if (objIncorporated && objInfo) {
+      verbFeats.push({ name: 'IncObj', value: objInfo.headLemma });
+      if (!verbFeats.some((f) => f.name === 'ObjectNumber')) {
+        verbFeats.push({ name: 'ObjectNumber', value: objInfo.number });
+      }
+    }
     const verbNode = new SyntaxNode('V', verbLemma, new FeatBundle(verbFeats));
 
     const roles: Record<string, SyntaxNode> = { V: verbNode };
@@ -1571,7 +1644,7 @@ export class ConfigurableSyntaxGenerator {
       const predFeats: Feat[] = [{ name: 'Role', value: 'Pred' }, { name: 'Number', value: subj.number }];
       if (subj.headClass) predFeats.push({ name: 'Class', value: subj.headClass });
       roles.O = new SyntaxNode('ADJ', pickFrom(adjs, nouns[0]?.lemma ?? 'small'), new FeatBundle(predFeats));
-    } else if (objInfo) {
+    } else if (objInfo && !objIncorporated) {
       roles.O = objInfo.node;
     }
 
@@ -1606,6 +1679,9 @@ export class ConfigurableSyntaxGenerator {
     if (mood !== 'Decl') clauseFeats.push({ name: 'Mood', value: mood });
     if (isPassive) clauseFeats.push({ name: 'Voice', value: 'Passive' });
     if (cfg.alignment !== 'NomAcc') clauseFeats.push({ name: 'Alignment', value: cfg.alignment });
+    if (cfg.splitErgativity && cfg.splitErgativity !== 'None') {
+      clauseFeats.push({ name: 'Split', value: cfg.splitErgativity });
+    }
 
     const root = new SyntaxNode('CLAUSE', isPassive ? 'Passive' : this.clauseTemplate, new FeatBundle(clauseFeats));
     for (const r of effectiveOrder) {
@@ -1743,6 +1819,36 @@ export class Morphology {
         underlyingPhones: basePhones,
       },
     ];
+
+    if (node.pos === 'V') {
+      const incObjFeat = node.features.items.find((f) => f.name === 'IncObj');
+      if (incObjFeat?.value?.trim()) {
+        const incLemma = incObjFeat.value.trim();
+        const incLex = this.lexicon.resolveExact(incLemma);
+        const incUr = incLex?.rootPhones?.UR?.trim() || incLemma;
+        const incPhones = Morphology.splitPhones(incUr);
+        morphemes.unshift({
+          id: 'INC_OBJ',
+          gloss: incLemma,
+          underlyingPhones: incPhones,
+        });
+      }
+    }
+
+    if (node.pos === 'V') {
+      const incObjFeat = node.features.items.find((f) => f.name === 'IncObj');
+      if (incObjFeat?.value?.trim()) {
+        const incLemma = incObjFeat.value.trim();
+        const incLex = this.lexicon.resolveExact(incLemma);
+        const incUr = incLex?.rootPhones?.UR?.trim() || incLemma;
+        const incPhones = Morphology.splitPhones(incUr);
+        morphemes.unshift({
+          id: 'INC_OBJ',
+          gloss: incLemma,
+          underlyingPhones: incPhones,
+        });
+      }
+    }
 
     const effectiveClass =
       lex.lexClass?.trim() ||
@@ -2070,6 +2176,7 @@ export class Morphology {
     'iː', 'eɪ', 'oʊ', 'ɔː', 'uː', 'ɑː', 'ɝː', 'aɪ', 'aʊ', 'ɔɪ',
     'yː', 'øː', 'eː', 'oː',
     'tʃ', 'dʒ', 'ts', 'dz', 'pʰ', 'tʰ', 'kʰ', 'bʰ', 'dʰ', 'gʰ',
+    'pʼ', 'tʼ', 'kʼ', 'qʼ', 'tsʼ', 'tʃʼ',
   ]);
 
   public static splitPhones(source: string): string[] {
@@ -2088,9 +2195,13 @@ export class Morphology {
       const ch = chars[i];
       if (ch === 'ˈ' && i + 1 < chars.length) {
         result.push(ch + chars[++i]);
+      } else if (i + 2 < chars.length && chars[i + 2] === 'ʼ' && Morphology.MULTI_CHAR_SEGMENTS.has(ch + chars[i + 1] + 'ʼ')) {
+        result.push(ch + chars[i + 1] + 'ʼ');
+        i += 2;
       } else if (
         (ch === 'ː' ||
           ch === 'ʰ' ||
+          ch === 'ʼ' ||
           CHAO_TONE_SINGLE_RE.test(ch) ||
           /[\u0300-\u036f]/.test(ch)) &&
         result.length > 0
@@ -2548,7 +2659,12 @@ class PhraseStructureSyntaxGenerator extends ConfigurableSyntaxGenerator {
           rng.nextDouble() < 0.28));
 
     const hasDirectObject = requestedTemplate === 'Transitive' && !isPassive && !canEmbed;
-    const cases = resolveAlignmentCases(cfg.alignment, hasDirectObject);
+    const cases = resolveAlignmentCases(cfg.alignment, hasDirectObject, {
+      splitErgativity: cfg.splitErgativity,
+      tense,
+      subjPerson: '3',
+      objPerson: '3',
+    });
 
     const pickDetForNoun = (
       rolePrefix: 'Subj' | 'Obj',
@@ -2673,8 +2789,16 @@ class PhraseStructureSyntaxGenerator extends ConfigurableSyntaxGenerator {
       const headClass = noun?.lexClass?.trim();
       const number = constrainedNumber ?? (rng.nextDouble() < 0.35 ? 'Pl' : 'Sing');
 
+      const preferBareIncorpObj = Boolean(
+        cfg.allowNounIncorporation &&
+        rolePrefix === 'Obj' &&
+        !trackDefiniteness &&
+        !spec.constraints?.ObjDet &&
+        rng.nextDouble() < 0.65
+      );
+
       let detNode: SyntaxNode | null = null;
-      const det = pickDetForNoun(rolePrefix, noun, nounLemma, number, headClass);
+      const det = preferBareIncorpObj ? undefined : pickDetForNoun(rolePrefix, noun, nounLemma, number, headClass);
       if (det) {
         const detFeats: Feat[] = [
           { name: 'Role', value: 'Det' },
@@ -2685,7 +2809,7 @@ class PhraseStructureSyntaxGenerator extends ConfigurableSyntaxGenerator {
       }
 
       let adjNode: SyntaxNode | null = null;
-      if (spec.approxWords >= 4 && adjs.length > 0 && rng.nextDouble() < 0.65) {
+      if (!preferBareIncorpObj && spec.approxWords >= 4 && adjs.length > 0 && rng.nextDouble() < 0.65) {
         const adj = pick(adjs)!;
         const adjFeats: Feat[] = [
           { name: 'Role', value: 'Mod' },
@@ -2869,6 +2993,40 @@ class PhraseStructureSyntaxGenerator extends ConfigurableSyntaxGenerator {
       obj = buildNp('Obj', cases.objCase, subj.headLemma, objReqTags.length === 0, false, objReqTags, true);
     }
 
+    if (cfg.splitErgativity === 'PersonHierarchy') {
+      const hCases = resolveAlignmentCases(cfg.alignment, hasDirectObject, {
+        splitErgativity: cfg.splitErgativity,
+        tense,
+        subjPerson: subj.person,
+        objPerson: obj?.person ?? '3',
+      });
+      const patchHeadCase = (npNode: SyntaxNode | null, newCase: string) => {
+        if (!npNode) return;
+        const leaf = (npNode.pos === 'N' || npNode.pos === 'PRON')
+          ? npNode
+          : npNode.children.find((c) => c.pos === 'N' || c.pos === 'PRON');
+        if (!leaf) return;
+        const cFeat = leaf.features.items.find((f) => f.name === 'Case');
+        if (cFeat) cFeat.value = newCase;
+      };
+      patchHeadCase(subj.node, hCases.subjCase);
+      if (obj) patchHeadCase(obj.node, hCases.objCase);
+    }
+
+    const objIsBareNoun = Boolean(
+      obj &&
+      !obj.isPron &&
+      (obj.node.pos === 'N' || (obj.node.pos === 'NP' && obj.node.children.length === 1 && obj.node.children[0].pos === 'N'))
+    );
+    const objIncorporated = Boolean(
+      cfg.allowNounIncorporation &&
+      requestedTemplate === 'Transitive' &&
+      !isPassive &&
+      !canEmbed &&
+      objIsBareNoun &&
+      obj
+    );
+
     const beLex = this.lexRef.resolveExact('be');
     const wantFutureAux = tense === 'Fut' && auxes.some((a) => a.lemma === 'will') && mood !== 'Imp';
     const doAux = auxes.find((a) => a.lemma === 'do');
@@ -2881,6 +3039,12 @@ class PhraseStructureSyntaxGenerator extends ConfigurableSyntaxGenerator {
     const effSubjNumber = mood === 'Imp' ? 'Sing' : subj.number;
 
     const appendPolypersonal = (feats: Feat[]) => {
+      if (objIncorporated && obj) {
+        feats.push({ name: 'IncObj', value: obj.headLemma });
+        if (!cfg.polypersonalAgreement) {
+          feats.push({ name: 'ObjectNumber', value: obj.number });
+        }
+      }
       if (!cfg.polypersonalAgreement) return;
       feats.push({ name: 'SubjAgr', value: formatAgrCode(effSubjPerson, effSubjNumber) });
       if (obj) {
@@ -3040,7 +3204,7 @@ class PhraseStructureSyntaxGenerator extends ConfigurableSyntaxGenerator {
       roles.O = cpObj;
     } else if (requestedTemplate === 'Copular') {
       roles.O = new SyntaxNode('ADJ', pick(adjs)?.lemma ?? 'small', new FeatBundle(predFeats));
-    } else if (obj && !dropObj) {
+    } else if (obj && !dropObj && !objIncorporated) {
       roles.O = obj.node;
     }
 
@@ -3065,6 +3229,9 @@ class PhraseStructureSyntaxGenerator extends ConfigurableSyntaxGenerator {
     if (mood !== 'Decl') clauseFeats.push({ name: 'Mood', value: mood });
     if (isPassive) clauseFeats.push({ name: 'Voice', value: 'Passive' });
     if (cfg.alignment !== 'NomAcc') clauseFeats.push({ name: 'Alignment', value: cfg.alignment });
+    if (cfg.splitErgativity && cfg.splitErgativity !== 'None') {
+      clauseFeats.push({ name: 'Split', value: cfg.splitErgativity });
+    }
 
     const root = new SyntaxNode(
       'CLAUSE',
@@ -3852,6 +4019,7 @@ export function formatInterlinearGloss(engine: LangEngine, tree: SyntaxTree): st
     const morphGloss = tokens
       .map((t) => {
         if (t.morpheme.id === 'STEM' || t.morpheme.id === 'STEM_IRREG') return node.lemmaId;
+        if (t.morpheme.id === 'INC_OBJ') return t.morpheme.gloss.toUpperCase();
         return t.morpheme.gloss.replace(/^AFX_/, '').toUpperCase();
       })
       .join('-');
@@ -6056,7 +6224,24 @@ export function composePhrase(
     'person';
   const objLemma = req.objectLemma?.trim() || undefined;
   const hasObj = Boolean(objLemma) && !isPassive && state.ClauseTemplate !== 'Intransitive';
-  const cases = resolveAlignmentCases(cfg.alignment, hasObj);
+
+  const resolveHeadPerson = (headLemma?: string): string => {
+    if (!headLemma) return '3';
+    const headLex = state.Lexemes.find((l) => l.Lemma.toLowerCase() === headLemma.toLowerCase());
+    if ((headLex?.Pos ?? 'N').toUpperCase() !== 'PRON') return '3';
+    const low = headLemma.toLowerCase();
+    const hasTag = (tag: string) => headLex?.SemanticTags?.some((t) => t.toLowerCase() === tag) ?? false;
+    if (hasTag('pron:1sg') || hasTag('pron:1pl') || low === 'i' || low === 'we') return '1';
+    if (hasTag('pron:2sg') || hasTag('pron:2pl') || low === 'you') return '2';
+    return '3';
+  };
+
+  const cases = resolveAlignmentCases(cfg.alignment, hasObj, {
+    splitErgativity: cfg.splitErgativity,
+    tense,
+    subjPerson: resolveHeadPerson(subjLemma),
+    objPerson: resolveHeadPerson(objLemma),
+  });
 
   const buildNp = (
     role: string,
@@ -6159,13 +6344,28 @@ export function composePhrase(
       if (objInfo.headClass) vFeats.push({ name: 'ObjectClass', value: objInfo.headClass });
     }
   }
+  const objLex = objLemma ? state.Lexemes.find((l) => l.Lemma.toLowerCase() === objLemma.toLowerCase()) : undefined;
+  const objIsBareNoun = Boolean(
+    hasObj &&
+    objLemma &&
+    (objLex?.Pos ?? 'N').toUpperCase() !== 'PRON' &&
+    !req.objectDetLemma?.trim() &&
+    !req.objectAdjLemma?.trim()
+  );
+  const objIncorporated = Boolean(cfg.allowNounIncorporation && objIsBareNoun && objInfo);
+  if (objIncorporated && objLemma) {
+    vFeats.push({ name: 'IncObj', value: objLex?.Lemma ?? objLemma });
+    if (!vFeats.some((f) => f.name === 'ObjectNumber')) {
+      vFeats.push({ name: 'ObjectNumber', value: objNumber });
+    }
+  }
   const vNode = new SyntaxNode('V', verbLex?.Lemma ?? verbLemma, new FeatBundle(vFeats));
 
   const roles: Record<string, SyntaxNode> = { V: vNode };
   if (mood !== 'Imp' && !(cfg.proDrop && subjInfo.node.pos === 'PRON')) {
     roles.S = subjInfo.node;
   }
-  if (objInfo && !(cfg.proDrop && objInfo.node.pos === 'PRON')) {
+  if (objInfo && !objIncorporated && !(cfg.proDrop && objInfo.node.pos === 'PRON')) {
     roles.O = objInfo.node;
   }
 
@@ -6200,6 +6400,9 @@ export function composePhrase(
   if (mood !== 'Decl') clauseFeats.push({ name: 'Mood', value: mood });
   if (isPassive) clauseFeats.push({ name: 'Voice', value: 'Passive' });
   if (cfg.alignment !== 'NomAcc') clauseFeats.push({ name: 'Alignment', value: cfg.alignment });
+  if (cfg.splitErgativity && cfg.splitErgativity !== 'None') {
+    clauseFeats.push({ name: 'Split', value: cfg.splitErgativity });
+  }
 
   const tree = new SyntaxTree(
     new SyntaxNode('CLAUSE', isPassive ? 'Passive' : objInfo ? 'Transitive' : 'Intransitive', new FeatBundle(clauseFeats), rootChildren)
@@ -6231,13 +6434,14 @@ export function composePhrase(
     else if (mood === 'Imp' && !written.endsWith('!')) written += '!';
   }
 
+  const objSummary = objLemma ? (objIncorporated ? `${objLemma} (incorporated)` : objLemma) : '(none)';
   return {
     written,
     surface,
     issues: wordInfos.flatMap((w) => w.derived.phonotacticIssues),
     igt: formatInterlinearGloss(engine, tree),
     treeText: formatSyntaxTree(tree.root, 0, false),
-    resolvedSlotsSummary: `Subj=${subjLemma} (${subjNumber}), Verb=${verbLemma} (${tense}/${mood}/${voice}), Obj=${objLemma ?? '(none)'}`,
+    resolvedSlotsSummary: `Subj=${subjLemma} (${subjNumber}), Verb=${verbLemma} (${tense}/${mood}/${voice}), Obj=${objSummary}`,
     treeRoot: tree.root,
   };
 }

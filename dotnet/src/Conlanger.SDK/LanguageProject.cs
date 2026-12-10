@@ -27,6 +27,9 @@ public enum AffixType { Prefix, Suffix, Infix, Circumfix, Template, Ablaut }
 public enum AlignmentSystem { NomAcc, ErgAbs, Tripartite }
 
 [JsonConverter(typeof(JsonStringEnumConverter))]
+public enum SplitErgativityMode { None, AspectTense, PersonHierarchy }
+
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum ModifierOrder { BeforeNoun, AfterNoun }
 
 [JsonConverter(typeof(JsonStringEnumConverter))]
@@ -281,6 +284,9 @@ public sealed class SyntaxConfig
     [JsonPropertyName("alignment")]
     public AlignmentSystem Alignment { get; set; } = AlignmentSystem.NomAcc;
 
+    [JsonPropertyName("splitErgativity")]
+    public SplitErgativityMode SplitErgativity { get; set; } = SplitErgativityMode.None;
+
     [JsonPropertyName("adjectiveOrder")]
     public ModifierOrder AdjectiveOrder { get; set; } = ModifierOrder.BeforeNoun;
 
@@ -298,6 +304,9 @@ public sealed class SyntaxConfig
 
     [JsonPropertyName("polypersonalAgreement")]
     public bool PolypersonalAgreement { get; set; }
+
+    [JsonPropertyName("allowNounIncorporation")]
+    public bool AllowNounIncorporation { get; set; }
 
     [JsonPropertyName("allowEmbeddedClauses")]
     public bool AllowEmbeddedClauses { get; set; }

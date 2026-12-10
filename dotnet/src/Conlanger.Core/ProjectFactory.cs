@@ -118,7 +118,24 @@ public static class ProjectFactory
         ["lʲ"] = new() { Voicing = "voiced", Manner = "approximant", Place = "alveolar", Custom = "palatalized lateral" },
         ["ɴ"] = new() { Voicing = "voiced", Manner = "nasal", Place = "uvular" },
         ["ɨ"] = new() { Voicing = "voiced", Manner = "vowel", Height = "high", Backness = "central", Roundness = "unrounded" },
-        ["z̩"] = new() { Voicing = "voiced", Manner = "vowel", Height = "high", Backness = "central", Roundness = "unrounded", Custom = "apical" }
+        ["z̩"] = new() { Voicing = "voiced", Manner = "vowel", Height = "high", Backness = "central", Roundness = "unrounded", Custom = "apical" },
+        ["ʘ"] = new() { Voicing = "voiceless", Manner = "click", Place = "bilabial" },
+        ["ǀ"] = new() { Voicing = "voiceless", Manner = "click", Place = "dental" },
+        ["ǃ"] = new() { Voicing = "voiceless", Manner = "click", Place = "alveolar" },
+        ["ǂ"] = new() { Voicing = "voiceless", Manner = "click", Place = "palatal" },
+        ["ǁ"] = new() { Voicing = "voiceless", Manner = "click", Place = "alveolar", Custom = "lateral" },
+        ["ɓ"] = new() { Voicing = "voiced", Manner = "stop", Place = "bilabial", Custom = "implosive" },
+        ["ɗ"] = new() { Voicing = "voiced", Manner = "stop", Place = "alveolar", Custom = "implosive" },
+        ["ɠ"] = new() { Voicing = "voiced", Manner = "stop", Place = "velar", Custom = "implosive" },
+        ["pʼ"] = new() { Voicing = "voiceless", Manner = "stop", Place = "bilabial", Custom = "ejective" },
+        ["tʼ"] = new() { Voicing = "voiceless", Manner = "stop", Place = "alveolar", Custom = "ejective" },
+        ["kʼ"] = new() { Voicing = "voiceless", Manner = "stop", Place = "velar", Custom = "ejective" },
+        ["qʼ"] = new() { Voicing = "voiceless", Manner = "stop", Place = "uvular", Custom = "ejective" },
+        ["tsʼ"] = new() { Voicing = "voiceless", Manner = "affricate", Place = "alveolar", Custom = "ejective sibilant" },
+        ["tʃʼ"] = new() { Voicing = "voiceless", Manner = "affricate", Place = "postalveolar", Custom = "ejective sibilant" },
+        ["ʀ"] = new() { Voicing = "voiced", Manner = "trill", Place = "uvular", Custom = "liquid" },
+        ["ɬ"] = new() { Voicing = "voiceless", Manner = "fricative", Place = "alveolar", Custom = "lateral" },
+        ["ɮ"] = new() { Voicing = "voiced", Manner = "fricative", Place = "alveolar", Custom = "lateral" }
     };
 
     internal static PhonologicalFeatures? TryGetKnownFeatures(string symbol)

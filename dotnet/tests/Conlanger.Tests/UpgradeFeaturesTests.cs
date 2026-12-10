@@ -244,5 +244,93 @@ public sealed class UpgradeFeaturesTests
 		var sentence = new LangEngine().GenerateSentence(blended, seed: 99, approxWords: 5);
 		Assert.False(string.IsNullOrWhiteSpace(sentence.Written));
 	}
+
+	[Fact]
+	public void FontCompiler_StrictCustomOnly_OmitsFallbackAsciiGlyphsAndEmptyLigatureHalves()
+	{
+		var ws = new WritingSystemConfig
+		{
+			Name = "Strict Test Script",
+			Glyphs = new Dictionary<string, GlyphDefinition>(StringComparer.OrdinalIgnoreCase)
+			{
+				["a"] = new() { Id = "a", Label = "a", SvgPath = "M 10 20 L 40 20 L 40 60 Z", AdvanceWidth = 60 },
+				["ab"] = new() { Id = "ab", Label = "ab", SvgPath = "M 10 15 L 55 15 L 55 65 Z", AdvanceWidth = 70 }
+			}
+		};
+
+		var permissive = FontCompiler.CompileToTrueType(ws, "Strict Test", strictCustomOnly: false);
+		var strict = FontCompiler.CompileToTrueType(ws, "Strict Test", strictCustomOnly: true);
+
+		Assert.False(permissive.StrictCustomOnly);
+		Assert.True(strict.StrictCustomOnly);
+		Assert.True(permissive.GlyphCount > strict.GlyphCount);
+		Assert.Contains(permissive.Mappings, m => m.GlyphId == "A");
+		Assert.DoesNotContain(strict.Mappings, m => m.GlyphId == "A");
+		Assert.Contains(strict.Mappings, m => m.GlyphId == "a");
+		Assert.Equal(0, strict.LigatureCount);
+		Assert.Equal(0xB1B0AFBAu, CalcTotalSfntChecksum(strict.Bytes));
+	}
+
+	[Fact]
+	public void SyntaxAndMorphology_SupportsSplitErgativityAndNounIncorporation()
+	{
+		var tenseCasesPres = ConfigurableSyntaxGenerator.ResolveAlignmentCases(
+			AlignmentSystem.ErgAbs, hasDirectObject: true, SplitErgativityMode.AspectTense, tense: "Pres");
+		var tenseCasesPast = ConfigurableSyntaxGenerator.ResolveAlignmentCases(
+			AlignmentSystem.ErgAbs, hasDirectObject: true, SplitErgativityMode.AspectTense, tense: "Past");
+		Assert.Equal(("Nom", "Acc", "Acc"), tenseCasesPres);
+		Assert.Equal(("Erg", "Abs", "Obl"), tenseCasesPast);
+
+		var sapSubjCases = ConfigurableSyntaxGenerator.ResolveAlignmentCases(
+			AlignmentSystem.NomAcc, hasDirectObject: true, SplitErgativityMode.PersonHierarchy, subjPerson: "1", objPerson: "3");
+		var thirdSubjCases = ConfigurableSyntaxGenerator.ResolveAlignmentCases(
+			AlignmentSystem.NomAcc, hasDirectObject: true, SplitErgativityMode.PersonHierarchy, subjPerson: "3", objPerson: "1");
+		Assert.Equal(("Nom", "Abs", "Obl"), sapSubjCases);
+		Assert.Equal(("Erg", "Acc", "Obl"), thirdSubjCases);
+
+		var project = ProjectFactory.CreateStarterProject();
+		project.Lexemes.Add(new LexemeEntry { Lemma = "fish", Pos = "N", UR = "m i tʃ i", Gloss = "fish" });
+		project.Lexemes.Add(new LexemeEntry { Lemma = "catch", Pos = "V", UR = "k w a", Gloss = "catch" });
+		project.Affixes.Add(new AffixEntry
+		{
+			Name = "1sg",
+			Pos = "V",
+			FeatureName = "Agreement",
+			FeatureValue = "3sg",
+			Affix = "n i-",
+			IsPrefix = true,
+			AffixType = AffixType.Prefix,
+			Enabled = true
+		});
+		project.SyntaxConfig.AllowNounIncorporation = true;
+
+		var composed = PhraseComposer.Compose(new LangEngine(), project, new PhraseComposerRequest(
+			SubjectLemma: project.Lexemes.First(l => l.Pos == "N").Lemma,
+			VerbLemma: "catch",
+			ObjectLemma: "fish",
+			Tense: "Past"));
+
+		Assert.Contains("(incorporated)", composed.ResolvedSlotsSummary);
+		Assert.Contains("FISH-catch", composed.Igt);
+		Assert.DoesNotContain(composed.Sentence.Tree.Leaves(), n => n.Category == "N" && n.Lemma == "fish");
+	}
+
+	[Fact]
+	public void PhonologyAndMorphology_RecognizeClicksImplosivesAndEjectives()
+	{
+		var click = ProjectFactory.CreatePhoneme("ʘ", "C");
+		var implosive = ProjectFactory.CreatePhoneme("ɓ", "C");
+		var ejective = ProjectFactory.CreatePhoneme("pʼ", "C");
+		var uvularTrill = ProjectFactory.CreatePhoneme("ʀ", "C");
+
+		Assert.Equal("click", click.Features.Manner);
+		Assert.Equal("implosive", implosive.Features.Custom);
+		Assert.Equal("ejective", ejective.Features.Custom);
+		Assert.Equal("uvular", uvularTrill.Features.Place);
+
+		Assert.Equal(["pʼ", "a"], MorphologyEngine.SplitPhones("pʼa"));
+		Assert.Equal(["tʃʼ", "a"], MorphologyEngine.SplitPhones("tʃʼa"));
+	}
 }
+
 

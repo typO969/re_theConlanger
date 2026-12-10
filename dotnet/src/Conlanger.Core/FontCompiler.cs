@@ -27,6 +27,7 @@ public sealed class CompiledFontResult
     public int LigatureCount { get; init; }
     public int ContextualVariantCount { get; init; }
     public int KerningPairCount { get; init; }
+    public bool StrictCustomOnly { get; init; }
     public List<CompiledGlyphMapping> Mappings { get; } = new();
 }
 
@@ -904,7 +905,7 @@ public static partial class FontCompiler
         return w.ToArray();
     }
 
-    public static CompiledFontResult CompileToTrueType(WritingSystemConfig ws, string projectName = "Conlang")
+    public static CompiledFontResult CompileToTrueType(WritingSystemConfig ws, string projectName = "Conlang", bool strictCustomOnly = false)
     {
         string familyName = string.IsNullOrWhiteSpace(ws.Name) ? projectName : ws.Name.Trim();
         var compiledGlyphs = new List<CompiledGlyph>();
@@ -1003,15 +1004,18 @@ public static partial class FontCompiler
             });
         }
 
-        for (int upper = 'A'; upper <= 'Z'; upper++)
+        if (!strictCustomOnly)
         {
-            if (usedCps.Contains(upper)) continue;
-            string low = ((char)(upper + 32)).ToString();
-            if (keyToIdx.TryGetValue(low, out int gIdx))
+            for (int upper = 'A'; upper <= 'Z'; upper++)
             {
-                usedCps.Add(upper);
-                cmapPairs.Add((upper, gIdx));
-                cpToIdx[upper] = gIdx;
+                if (usedCps.Contains(upper)) continue;
+                string low = ((char)(upper + 32)).ToString();
+                if (keyToIdx.TryGetValue(low, out int gIdx))
+                {
+                    usedCps.Add(upper);
+                    cmapPairs.Add((upper, gIdx));
+                    cpToIdx[upper] = gIdx;
+                }
             }
         }
 
@@ -1065,11 +1069,17 @@ public static partial class FontCompiler
             if (runes.Count < 2 || !keyToIdx.TryGetValue(key, out int ligGlyph)) continue;
 
             var components = new int[runes.Count];
+            bool missingComponent = false;
             for (int r = 0; r < runes.Count; r++)
             {
                 int rCp = runes[r].Value;
                 if (!cpToIdx.TryGetValue(rCp, out int compIdx))
                 {
+                    if (strictCustomOnly)
+                    {
+                        missingComponent = true;
+                        break;
+                    }
                     compIdx = compiledGlyphs.Count;
                     compiledGlyphs.Add(new CompiledGlyph
                     {
@@ -1089,7 +1099,10 @@ public static partial class FontCompiler
                 }
                 components[r] = compIdx;
             }
-            ligatureEntries.Add((components, ligGlyph));
+            if (!missingComponent)
+            {
+                ligatureEntries.Add((components, ligGlyph));
+            }
         }
 
         var gsubFeatures = new List<(string Tag, int[] LookupIndices)>();
@@ -1295,7 +1308,8 @@ public static partial class FontCompiler
             MappedCount = uiMappings.Count,
             LigatureCount = ligatureCount,
             ContextualVariantCount = contextualVariantCount,
-            KerningPairCount = kerningPairCount
+            KerningPairCount = kerningPairCount,
+            StrictCustomOnly = strictCustomOnly
         };
         res.Mappings.AddRange(uiMappings);
         return res;

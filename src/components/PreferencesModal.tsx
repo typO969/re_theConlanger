@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { AppPreferences, DEFAULT_PREFERENCES } from '../core/preferences';
+import { AppPreferences, DEFAULT_PREFERENCES, VoiceProfile } from '../core/preferences';
 
 interface PreferencesModalProps {
   open: boolean;
@@ -276,6 +276,43 @@ export const PreferencesModal: React.FC<PreferencesModalProps> = ({
                 </span>
               </label>
 
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <label className="block space-y-1">
+                  <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                    Voice Timbre &amp; Pitch Profile
+                  </span>
+                  <select
+                    value={draft.voiceProfile}
+                    onChange={(e) => setField('voiceProfile', e.target.value as VoiceProfile)}
+                    className="w-full px-2.5 py-1.5 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded"
+                  >
+                    <option value="Neutral">Neutral Studio (~124 Hz)</option>
+                    <option value="Baritone">Baritone (~96 Hz, deeper tract)</option>
+                    <option value="Tenor">Tenor (~132 Hz)</option>
+                    <option value="Alto">Alto (~184 Hz, brighter tract)</option>
+                  </select>
+                </label>
+
+                <label className="block space-y-1">
+                  <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                    Speech Articulation Rate ({draft.speechRate.toFixed(2)}x)
+                  </span>
+                  <div className="flex items-center gap-2 pt-1.5">
+                    <span className="text-[11px] font-mono text-slate-500">0.75x</span>
+                    <input
+                      type="range"
+                      min={0.75}
+                      max={1.35}
+                      step={0.05}
+                      value={draft.speechRate}
+                      onChange={(e) => setField('speechRate', Number(e.target.value))}
+                      className="flex-1"
+                    />
+                    <span className="text-[11px] font-mono text-slate-500">1.35x</span>
+                  </div>
+                </label>
+              </div>
+
               <label className="block space-y-1 max-w-sm">
                 <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
                   Default Sentence Intonation Style
@@ -324,6 +361,21 @@ export const PreferencesModal: React.FC<PreferencesModalProps> = ({
                   <span className="block font-medium">Embed compiled TrueType script font in printable HTML sketches</span>
                   <span className="block text-xs text-slate-500 dark:text-slate-400">
                     Includes an inline @font-face binary specimen compiled directly from your drawn glyphs when exporting Grammar Sketches.
+                  </span>
+                </span>
+              </label>
+
+              <label className="flex items-start gap-2.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={draft.strictCustomFontOnly}
+                  onChange={(e) => setField('strictCustomFontOnly', e.target.checked)}
+                  className="mt-1"
+                />
+                <span>
+                  <span className="block font-medium">Strict custom glyphs only when compiling TrueType (.ttf) fonts</span>
+                  <span className="block text-xs text-slate-500 dark:text-slate-400">
+                    Omits synthesized A–Z fallback letters and unauthored ligature halves so only your drawn conscript glyphs appear in exported fonts.
                   </span>
                 </span>
               </label>

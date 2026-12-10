@@ -18,12 +18,14 @@ public class ConfigurableSyntaxGenerator : ISyntaxGenerator
         return new SyntaxConfig
         {
             Alignment = cfg.Alignment,
+            SplitErgativity = cfg.SplitErgativity,
             AdjectiveOrder = cfg.AdjectiveOrder,
             DeterminerOrder = cfg.DeterminerOrder,
             AdpositionType = cfg.AdpositionType,
             QuestionStrategy = cfg.QuestionStrategy,
             ProDrop = cfg.ProDrop,
             PolypersonalAgreement = cfg.PolypersonalAgreement,
+            AllowNounIncorporation = cfg.AllowNounIncorporation,
             AllowEmbeddedClauses = cfg.AllowEmbeddedClauses,
             AllowRelativeClauses = cfg.AllowRelativeClauses,
             AllowPassive = cfg.AllowPassive,
@@ -32,13 +34,39 @@ public class ConfigurableSyntaxGenerator : ISyntaxGenerator
         };
     }
 
-    public static (string SubjCase, string ObjCase, string ObliqueCase) ResolveAlignmentCases(AlignmentSystem alignment, bool hasDirectObject) =>
-        alignment switch
+    public static (string SubjCase, string ObjCase, string ObliqueCase) ResolveAlignmentCases(
+        AlignmentSystem alignment,
+        bool hasDirectObject,
+        SplitErgativityMode splitMode = SplitErgativityMode.None,
+        string? tense = null,
+        string? subjPerson = null,
+        string? objPerson = null)
+    {
+        if (splitMode == SplitErgativityMode.AspectTense)
+        {
+            var t = (tense ?? "Pres").Trim().ToLowerInvariant();
+            bool isErgDomain = t is "past" or "perf" or "part";
+            return isErgDomain
+                ? (hasDirectObject ? "Erg" : "Abs", "Abs", "Obl")
+                : ("Nom", "Acc", "Acc");
+        }
+        if (splitMode == SplitErgativityMode.PersonHierarchy)
+        {
+            bool subjLocal = subjPerson is "1" or "2";
+            bool objLocal = objPerson is "1" or "2";
+            return (
+                subjLocal ? "Nom" : (hasDirectObject ? "Erg" : "Abs"),
+                objLocal ? "Acc" : "Abs",
+                "Obl"
+            );
+        }
+        return alignment switch
         {
             AlignmentSystem.ErgAbs => (hasDirectObject ? "Erg" : "Abs", "Abs", "Obl"),
             AlignmentSystem.Tripartite => (hasDirectObject ? "Erg" : "Intrans", "Acc", "Obl"),
             _ => ("Nom", "Acc", "Acc")
         };
+    }
 
     protected static Dictionary<string, string[]> ParseCustomCfgRules(IEnumerable<string>? rules)
     {
@@ -128,7 +156,7 @@ public class ConfigurableSyntaxGenerator : ISyntaxGenerator
             && (forceEmbedded || (cfg.AllowEmbeddedClauses && comps.Count > 0 && !string.Equals(embeddedConstraint, "false", StringComparison.OrdinalIgnoreCase) && rng.NextDouble() < 0.3));
 
         bool hasDirectObject = project.ClauseTemplate == ClauseTemplate.Transitive && !isPassive && !canEmbed;
-        var cases = ResolveAlignmentCases(cfg.Alignment, hasDirectObject);
+        var cases = ResolveAlignmentCases(cfg.Alignment, hasDirectObject, cfg.SplitErgativity, tense, "3", "3");
 
         string? numConstraint = GetConstraint(spec, "Number");
         string subjNumber = relHead is not null ? relHead.Value.Number : (numConstraint ?? (rng.NextDouble() < 0.35 ? "Pl" : "Sing"));
@@ -304,6 +332,18 @@ public class ConfigurableSyntaxGenerator : ISyntaxGenerator
                 if (!string.IsNullOrEmpty(objInfo.Value.HeadClass)) verbFeats.Add(new("ObjectClass", objInfo.Value.HeadClass!));
             }
         }
+        bool objIncorporated = cfg.AllowNounIncorporation
+            && project.ClauseTemplate == ClauseTemplate.Transitive
+            && !isPassive
+            && !canEmbed
+            && objInfo is not null
+            && objInfo.Value.Node?.Category == "N";
+        if (objIncorporated && objInfo is not null)
+        {
+            verbFeats.Add(new("IncObj", objInfo.Value.HeadLemma));
+            if (!verbFeats.Any(f => f.Name == "ObjectNumber"))
+                verbFeats.Add(new("ObjectNumber", objInfo.Value.Number));
+        }
         var vNode = new SyntaxNode("V", verbLemma, verbFeats);
 
         var roles = new Dictionary<string, SyntaxNode> { ["V"] = vNode };
@@ -319,7 +359,7 @@ public class ConfigurableSyntaxGenerator : ISyntaxGenerator
             if (!string.IsNullOrEmpty(subj.Item5)) predFeats.Add(new("Class", subj.Item5));
             roles["O"] = new SyntaxNode("ADJ", PickLemma(adjs, nouns.FirstOrDefault()?.Lemma ?? "small"), predFeats);
         }
-        else if (objInfo?.Node is not null)
+        else if (objInfo?.Node is not null && !objIncorporated)
         {
             roles["O"] = objInfo.Value.Node;
         }
@@ -357,6 +397,7 @@ public class ConfigurableSyntaxGenerator : ISyntaxGenerator
         if (mood != "Decl") clauseFeats.Add(new("Mood", mood));
         if (isPassive) clauseFeats.Add(new("Voice", "Passive"));
         if (cfg.Alignment != AlignmentSystem.NomAcc) clauseFeats.Add(new("Alignment", cfg.Alignment.ToString()));
+        if (cfg.SplitErgativity != SplitErgativityMode.None) clauseFeats.Add(new("Split", cfg.SplitErgativity.ToString()));
 
         var rootChildren = new List<SyntaxNode>();
         foreach (var r in effectiveOrder)
@@ -516,7 +557,7 @@ public sealed class PhraseStructureSyntaxGenerator : ConfigurableSyntaxGenerator
             && (forceEmbedded || (cfg.AllowEmbeddedClauses && comps.Count > 0 && !string.Equals(embeddedConstraint, "false", StringComparison.OrdinalIgnoreCase) && rng.NextDouble() < 0.28));
 
         bool hasDirectObject = requestedTemplate == "Transitive" && !isPassive && !canEmbed;
-        var cases = ResolveAlignmentCases(cfg.Alignment, hasDirectObject);
+        var cases = ResolveAlignmentCases(cfg.Alignment, hasDirectObject, cfg.SplitErgativity, tense, "3", "3");
 
         (SyntaxNode? Node, string Person, string Number, string HeadLemma, string? HeadClass, bool IsPron) BuildNp(
             string rolePrefix,
@@ -563,8 +604,12 @@ public sealed class PhraseStructureSyntaxGenerator : ConfigurableSyntaxGenerator
             string? headClass = string.IsNullOrWhiteSpace(noun?.LexClass) ? null : noun!.LexClass!.Trim();
             string num = constrainedNumber ?? (rng.NextDouble() < 0.35 ? "Pl" : "Sing");
 
+            bool preferBareIncorpObj = cfg.AllowNounIncorporation
+                && rolePrefix == "Obj"
+                && rng.NextDouble() < 0.65;
+
             SyntaxNode? detNode = null;
-            if (dets.Count > 0)
+            if (!preferBareIncorpObj && dets.Count > 0)
             {
                 bool isMass = string.Equals(nounLemma, "water", StringComparison.OrdinalIgnoreCase)
                     || (noun?.SemanticTags?.Any(t => string.Equals(t, "mass", StringComparison.OrdinalIgnoreCase)) == true);
@@ -596,7 +641,7 @@ public sealed class PhraseStructureSyntaxGenerator : ConfigurableSyntaxGenerator
             }
 
             SyntaxNode? adjNode = null;
-            if (spec.ApproxWords >= 4 && adjs.Count > 0 && rng.NextDouble() < 0.65)
+            if (!preferBareIncorpObj && spec.ApproxWords >= 4 && adjs.Count > 0 && rng.NextDouble() < 0.65)
             {
                 var adj = Pick(adjs)!;
                 var adjFeats = new List<Feat> { new("Role", "Mod"), new("Number", num) };
@@ -735,6 +780,36 @@ public sealed class PhraseStructureSyntaxGenerator : ConfigurableSyntaxGenerator
             obj = BuildNp("Obj", cases.ObjCase, subj.Item4, true, false);
         }
 
+        if (cfg.SplitErgativity == SplitErgativityMode.PersonHierarchy)
+        {
+            var hCases = ResolveAlignmentCases(cfg.Alignment, hasDirectObject, cfg.SplitErgativity, tense, subj.Item2, obj?.Person ?? "3");
+            static void PatchHeadCase(SyntaxNode? npNode, string newCase)
+            {
+                if (npNode is null) return;
+                var leaf = npNode.Category is "N" or "PRON"
+                    ? npNode
+                    : npNode.Children?.FirstOrDefault(c => c.Category is "N" or "PRON");
+                if (leaf?.Features is List<Feat> list)
+                {
+                    int idx = list.FindIndex(f => f.Name == "Case");
+                    if (idx >= 0) list[idx] = new Feat("Case", newCase);
+                }
+            }
+            PatchHeadCase(subj.Item1, hCases.SubjCase);
+            if (obj is not null) PatchHeadCase(obj.Value.Node, hCases.ObjCase);
+        }
+
+        bool objIsBareNoun = obj is not null
+            && !obj.Value.IsPron
+            && obj.Value.Node is not null
+            && (obj.Value.Node.Category == "N"
+                || (obj.Value.Node.Category == "NP" && obj.Value.Node.Children?.Count == 1 && obj.Value.Node.Children[0].Category == "N"));
+        bool objIncorporated = cfg.AllowNounIncorporation
+            && requestedTemplate == "Transitive"
+            && !isPassive
+            && !canEmbed
+            && objIsBareNoun;
+
         bool isCopular = requestedTemplate == "Copular";
         var verbPool = isCopular
             ? verbs.Where(v => string.Equals(v.Lemma, "be", StringComparison.OrdinalIgnoreCase)).ToList()
@@ -759,6 +834,12 @@ public sealed class PhraseStructureSyntaxGenerator : ConfigurableSyntaxGenerator
 
         void AppendPolypersonal(List<Feat> feats)
         {
+            if (objIncorporated && obj is not null)
+            {
+                feats.Add(new("IncObj", obj.Value.HeadLemma));
+                if (!cfg.PolypersonalAgreement)
+                    feats.Add(new("ObjectNumber", obj.Value.Number));
+            }
             if (!cfg.PolypersonalAgreement) return;
             feats.Add(new("SubjAgr", FormatAgrCode(effSubjPerson, effSubjNumber)));
             if (obj is not null)
@@ -918,7 +999,7 @@ public sealed class PhraseStructureSyntaxGenerator : ConfigurableSyntaxGenerator
             roles["O"] = cpObj;
         else if (isCopular)
             roles["O"] = new SyntaxNode("ADJ", Pick(adjs)?.Lemma ?? "small", predFeats);
-        else if (obj?.Node is not null && !dropObj)
+        else if (obj?.Node is not null && !dropObj && !objIncorporated)
             roles["O"] = obj.Value.Node;
 
         string[] canonicalOrder = project.WordOrder switch
@@ -942,6 +1023,7 @@ public sealed class PhraseStructureSyntaxGenerator : ConfigurableSyntaxGenerator
         if (mood != "Decl") clauseFeats.Add(new("Mood", mood));
         if (isPassive) clauseFeats.Add(new("Voice", "Passive"));
         if (cfg.Alignment != AlignmentSystem.NomAcc) clauseFeats.Add(new("Alignment", cfg.Alignment.ToString()));
+        if (cfg.SplitErgativity != SplitErgativityMode.None) clauseFeats.Add(new("Split", cfg.SplitErgativity.ToString()));
 
         var rootChildren = new List<SyntaxNode>();
         if (frontedAuxOrVerb is not null) rootChildren.Add(frontedAuxOrVerb);
@@ -999,11 +1081,12 @@ public class MorphologyEngine : IMorphologyRealizer
     {
         "iː", "eɪ", "oʊ", "ɔː", "uː", "ɑː", "ɝː", "aɪ", "aʊ", "ɔɪ",
         "yː", "øː", "eː", "oː",
-        "tʃ", "dʒ", "ts", "dz", "pʰ", "tʰ", "kʰ", "bʰ", "dʰ", "gʰ"
+        "tʃ", "dʒ", "ts", "dz", "pʰ", "tʰ", "kʰ", "bʰ", "dʰ", "gʰ",
+        "pʼ", "tʼ", "kʼ", "qʼ", "tsʼ", "tʃʼ"
     };
 
     private static bool IsCombiningOrChao(char ch) =>
-        ch is 'ː' or 'ʰ' or '˥' or '˦' or '˧' or '˨' or '˩' ||
+        ch is 'ː' or 'ʰ' or 'ʼ' or '˥' or '˦' or '˧' or '˨' or '˩' ||
         (ch >= '\u0300' && ch <= '\u036f');
 
     public static List<string> SplitPhones(string source)
@@ -1024,6 +1107,11 @@ public class MorphologyEngine : IMorphologyRealizer
             if (ch == 'ˈ' && i + 1 < trimmed.Length)
             {
                 result.Add($"{ch}{trimmed[++i]}");
+            }
+            else if (i + 2 < trimmed.Length && trimmed[i + 2] == 'ʼ' && MultiCharSegments.Contains($"{ch}{trimmed[i + 1]}ʼ"))
+            {
+                result.Add($"{ch}{trimmed[i + 1]}ʼ");
+                i += 2;
             }
             else if (IsCombiningOrChao(ch) && result.Count > 0)
             {
@@ -1130,6 +1218,28 @@ public class MorphologyEngine : IMorphologyRealizer
         {
             (isIrregular ? "STEM_IRREG" : "STEM", lemma, SplitPhones(ur))
         };
+        if (string.Equals(pos, "V", StringComparison.OrdinalIgnoreCase))
+        {
+            var incObj = features?.FirstOrDefault(f => string.Equals(f.Name, "IncObj", StringComparison.OrdinalIgnoreCase))?.Value?.Trim();
+            if (!string.IsNullOrEmpty(incObj))
+            {
+                var incLex = project.Lexemes.FirstOrDefault(l => string.Equals(l.Lemma, incObj, StringComparison.Ordinal))
+                    ?? project.Lexemes.FirstOrDefault(l => string.Equals(l.Lemma, incObj, StringComparison.OrdinalIgnoreCase));
+                var incUr = incLex is not null && !string.IsNullOrWhiteSpace(incLex.UR) ? incLex.UR : incObj;
+                morphemes.Insert(0, ("INC_OBJ", incObj, SplitPhones(incUr)));
+            }
+        }
+        if (string.Equals(pos, "V", StringComparison.OrdinalIgnoreCase))
+        {
+            var incObj = features?.FirstOrDefault(f => string.Equals(f.Name, "IncObj", StringComparison.OrdinalIgnoreCase))?.Value?.Trim();
+            if (!string.IsNullOrEmpty(incObj))
+            {
+                var incLex = project.Lexemes.FirstOrDefault(l => string.Equals(l.Lemma, incObj, StringComparison.Ordinal))
+                    ?? project.Lexemes.FirstOrDefault(l => string.Equals(l.Lemma, incObj, StringComparison.OrdinalIgnoreCase));
+                var incUr = incLex is not null && !string.IsNullOrWhiteSpace(incLex.UR) ? incLex.UR : incObj;
+                morphemes.Insert(0, ("INC_OBJ", incObj, SplitPhones(incUr)));
+            }
+        }
         var handledFeatures = new HashSet<string>(matchedFeatures, StringComparer.OrdinalIgnoreCase);
 
         string? effectiveClass = !string.IsNullOrWhiteSpace(lex?.LexClass)
