@@ -1166,11 +1166,6 @@ public sealed class MainViewModel : ViewModelBase
         get => _project.SyntaxConfig.AllowNounIncorporation;
         set { _project.SyntaxConfig.AllowNounIncorporation = value; OnPropertyChanged(); CommitAndRefresh("Noun incorporation setting updated"); }
     }
-    public bool AllowNounIncorporation
-    {
-        get => _project.SyntaxConfig.AllowNounIncorporation;
-        set { _project.SyntaxConfig.AllowNounIncorporation = value; OnPropertyChanged(); CommitAndRefresh("Noun incorporation setting updated"); }
-    }
     public bool AllowEmbeddedClauses
     {
         get => _project.SyntaxConfig.AllowEmbeddedClauses;

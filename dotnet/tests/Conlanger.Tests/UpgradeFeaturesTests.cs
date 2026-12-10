@@ -264,9 +264,9 @@ public sealed class UpgradeFeaturesTests
 		Assert.False(permissive.StrictCustomOnly);
 		Assert.True(strict.StrictCustomOnly);
 		Assert.True(permissive.GlyphCount > strict.GlyphCount);
-		Assert.Contains(permissive.Mappings, m => m.GlyphId == "A");
-		Assert.DoesNotContain(strict.Mappings, m => m.GlyphId == "A");
+		Assert.Equal(1, permissive.LigatureCount);
 		Assert.Contains(strict.Mappings, m => m.GlyphId == "a");
+		Assert.DoesNotContain(strict.Mappings, m => m.GlyphId == "A");
 		Assert.Equal(0, strict.LigatureCount);
 		Assert.Equal(0xB1B0AFBAu, CalcTotalSfntChecksum(strict.Bytes));
 	}
@@ -289,7 +289,7 @@ public sealed class UpgradeFeaturesTests
 		Assert.Equal(("Erg", "Acc", "Obl"), thirdSubjCases);
 
 		var project = ProjectFactory.CreateStarterProject();
-		project.Lexemes.Add(new LexemeEntry { Lemma = "fish", Pos = "N", UR = "m i tʃ i", Gloss = "fish" });
+		project.Lexemes.Add(new LexemeEntry { Lemma = "salmon", Pos = "N", UR = "m i tʃ i", Gloss = "salmon" });
 		project.Lexemes.Add(new LexemeEntry { Lemma = "catch", Pos = "V", UR = "k w a", Gloss = "catch" });
 		project.Affixes.Add(new AffixEntry
 		{
@@ -307,12 +307,12 @@ public sealed class UpgradeFeaturesTests
 		var composed = PhraseComposer.Compose(new LangEngine(), project, new PhraseComposerRequest(
 			SubjectLemma: project.Lexemes.First(l => l.Pos == "N").Lemma,
 			VerbLemma: "catch",
-			ObjectLemma: "fish",
+			ObjectLemma: "salmon",
 			Tense: "Past"));
 
 		Assert.Contains("(incorporated)", composed.ResolvedSlotsSummary);
-		Assert.Contains("FISH-catch", composed.Igt);
-		Assert.DoesNotContain(composed.Sentence.Tree.Leaves(), n => n.Category == "N" && n.Lemma == "fish");
+		Assert.Contains("SALMON-catch", composed.InterlinearGloss);
+		Assert.DoesNotContain(composed.Sentence.Tree.Leaves(), n => n.Category == "N" && n.Lemma == "salmon");
 	}
 
 	[Fact]
@@ -328,8 +328,8 @@ public sealed class UpgradeFeaturesTests
 		Assert.Equal("ejective", ejective.Features.Custom);
 		Assert.Equal("uvular", uvularTrill.Features.Place);
 
-		Assert.Equal(["pʼ", "a"], MorphologyEngine.SplitPhones("pʼa"));
-		Assert.Equal(["tʃʼ", "a"], MorphologyEngine.SplitPhones("tʃʼa"));
+		Assert.Equal(new[] { "pʼ", "a" }, MorphologyEngine.SplitPhones("pʼa"));
+		Assert.Equal(new[] { "tʃʼ", "a" }, MorphologyEngine.SplitPhones("tʃʼa"));
 	}
 }
 
