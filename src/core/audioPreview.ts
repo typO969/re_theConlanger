@@ -279,7 +279,7 @@ export function buildIpaPlaybackFrames(ipaInput: string): IpaPhoneFrame[] {
     const ch = chars[i];
     if (/\s/.test(ch)) {
       if (frames.length > 0 && frames[frames.length - 1].phone !== ' ') {
-        frames.push({ phone: ' ', durationSec: 0.085, f0: 0, gain: 0, spec: IPA_SPECS['ə'] });
+        frames.push({ phone: ' ', durationSec: 0.048, f0: 0, gain: 0, spec: IPA_SPECS['ə'] });
       }
       continue;
     }
@@ -354,12 +354,12 @@ export function buildIpaPlaybackFrames(ipaInput: string): IpaPhoneFrame[] {
         : baseSpec;
 
     let durationSec: number;
-    if (spec.manner === 'vowel') durationSec = isLong ? 0.24 : 0.145;
-    else if (spec.manner === 'affricate') durationSec = aspirated || isLong ? 0.165 : 0.13;
-    else if (spec.manner === 'stop') durationSec = aspirated ? 0.125 : isLong ? 0.115 : 0.085;
-    else if (spec.manner === 'click') durationSec = aspirated ? 0.11 : 0.088;
-    else if (spec.manner === 'fricative') durationSec = isLong ? 0.135 : 0.10;
-    else durationSec = isLong ? 0.13 : 0.095;
+    if (spec.manner === 'vowel') durationSec = isLong ? 0.19 : 0.115;
+    else if (spec.manner === 'affricate') durationSec = aspirated || isLong ? 0.135 : 0.105;
+    else if (spec.manner === 'stop') durationSec = aspirated ? 0.098 : isLong ? 0.092 : 0.068;
+    else if (spec.manner === 'click') durationSec = aspirated ? 0.095 : 0.072;
+    else if (spec.manner === 'fricative') durationSec = isLong ? 0.115 : 0.084;
+    else durationSec = isLong ? 0.108 : 0.076;
 
     const f0 = nextStressed ? 144 : 124;
     const gain = nextStressed ? 1.0 : 0.88;
@@ -575,131 +575,156 @@ function synthesizeIpaSamples(
         smoothF0 += (f0Target - smoothF0) * (hasTone ? 0.012 : 0.0045);
 
         if (spec.manner === 'click') {
-          if (u < 0.32) {
+          const closureEnd = prevFrame ? 0.20 : 0.08;
+          const burstEnd = prevFrame ? 0.44 : 0.34;
+          if (u < closureEnd) {
             tgtVoiced = 0;
             tgtNoise = 0;
-          } else if (u < 0.52) {
-            const clickU = (u - 0.32) / 0.20;
+          } else if (u < burstEnd) {
+            const clickU = (u - closureEnd) / (burstEnd - closureEnd);
             const s = Math.sin(Math.PI * clickU);
             tgtNoise = spec.noiseAmp * 1.45 * Math.pow(s, 3);
             tgtNoiseFreq = spec.noiseFreq * (1.25 - 0.35 * clickU);
             tgtNoiseBw = spec.noiseBw * 0.75;
             tgtVoiced = 0.015;
-          } else if (frame.aspirated && u >= 0.56) {
-            const aspU = (u - 0.56) / 0.44;
+          } else if (frame.aspirated && u >= burstEnd + 0.04) {
+            const aspU = (u - (burstEnd + 0.04)) / (1 - (burstEnd + 0.04));
             tgtNoise = 0.095 * Math.sin(Math.PI * (1 - aspU * 0.6));
             tgtNoiseFreq = 1380;
             tgtNoiseBw = 1480;
-            tgtVoiced = 0.02;
+            tgtVoiced = nextFrame ? 0.04 + 0.18 * aspU : 0.02;
           } else {
-            const decay = 1 - (u - 0.52) / 0.48;
-            tgtNoise = spec.noiseAmp * 0.18 * decay * decay;
-            tgtVoiced = 0;
+            const decay = 1 - (u - burstEnd) / (1 - burstEnd);
+            tgtNoise = spec.noiseAmp * 0.24 * decay * decay;
+            tgtVoiced = nextFrame ? 0.05 * (1 - decay) : 0;
           }
         } else if (spec.manner === 'stop') {
           if (spec.isImplosive) {
-            if (u < 0.54) {
-              // Strong pre-voicing during glottal lowering
-              tgtVoiced = 0.42 * (0.65 + 0.35 * (u / 0.54));
-            } else if (u < 0.72) {
-              const s = Math.sin((Math.PI * (u - 0.54)) / 0.18);
+            const closureEnd = prevFrame ? 0.40 : 0.26;
+            const burstEnd = prevFrame ? 0.62 : 0.50;
+            if (u < closureEnd) {
+              tgtVoiced = 0.46 * (0.68 + 0.32 * (u / closureEnd));
+            } else if (u < burstEnd) {
+              const s = Math.sin((Math.PI * (u - closureEnd)) / (burstEnd - closureEnd));
               tgtNoise = spec.noiseAmp * s * s;
-              tgtVoiced = 0.55;
+              tgtVoiced = 0.58;
             } else {
-              tgtVoiced = 0.78;
+              tgtVoiced = 0.80;
             }
           } else if (frame.ejective) {
-            if (u < 0.48) {
+            const closureEnd = prevFrame ? 0.28 : 0.12;
+            const burstEnd = prevFrame ? 0.54 : 0.42;
+            if (u < closureEnd) {
               tgtVoiced = 0;
-            } else if (u < 0.66) {
-              const s = Math.sin((Math.PI * (u - 0.48)) / 0.18);
+            } else if (u < burstEnd) {
+              const s = Math.sin((Math.PI * (u - closureEnd)) / (burstEnd - closureEnd));
               tgtNoise = spec.noiseAmp * 1.25 * s * s;
-              tgtVoiced = 0.015;
-            } else {
-              tgtNoise = 0;
-              tgtVoiced = u > 0.88 ? 0.10 : 0;
-            }
-          } else if (frame.aspirated) {
-            if (u < 0.38) {
-              tgtVoiced = spec.voiced ? 0.14 : 0;
-            } else if (u < 0.54) {
-              const s = Math.sin((Math.PI * (u - 0.38)) / 0.16);
-              tgtNoise = spec.noiseAmp * 0.92 * s * s;
               tgtVoiced = 0.02;
             } else {
-              const aspU = (u - 0.54) / 0.46;
-              const votEnv = Math.sin(Math.PI * Math.pow(aspU, 0.75));
+              const tailU = (u - burstEnd) / (1 - burstEnd);
+              tgtNoise = spec.noiseAmp * 0.22 * (1 - tailU) * (1 - tailU);
+              tgtVoiced = nextFrame ? 0.04 + 0.14 * tailU : 0.03 * (1 - tailU);
+            }
+          } else if (frame.aspirated) {
+            const closureEnd = prevFrame ? 0.28 : 0.12;
+            const burstEnd = prevFrame ? 0.46 : 0.32;
+            if (u < closureEnd) {
+              tgtVoiced = spec.voiced ? 0.16 : 0;
+            } else if (u < burstEnd) {
+              const s = Math.sin((Math.PI * (u - closureEnd)) / (burstEnd - closureEnd));
+              tgtNoise = spec.noiseAmp * 0.92 * s * s;
+              tgtVoiced = 0.03;
+            } else {
+              const aspU = (u - burstEnd) / (1 - burstEnd);
+              const votEnv = Math.sin(Math.PI * Math.pow(aspU, 0.72));
               tgtNoise = 0.115 * votEnv;
               tgtNoiseFreq = 1380;
               tgtNoiseBw = 1480;
-              tgtVoiced = aspU > 0.72 ? 0.35 * ((aspU - 0.72) / 0.28) : 0.02;
+              tgtVoiced = aspU > 0.65 ? 0.42 * ((aspU - 0.65) / 0.35) : 0.03;
             }
           } else {
-            if (u < 0.56) {
-              tgtVoiced = spec.voiced ? 0.18 : 0;
-            } else if (u < 0.76) {
-              const s = Math.sin((Math.PI * (u - 0.56)) / 0.20);
+            const closureEnd = prevFrame ? 0.34 : 0.14;
+            const burstEnd = prevFrame ? 0.58 : 0.44;
+            if (u < closureEnd) {
+              tgtVoiced = spec.voiced ? 0.22 : 0;
+            } else if (u < burstEnd) {
+              const s = Math.sin((Math.PI * (u - closureEnd)) / (burstEnd - closureEnd));
               const burstEnv = s * s;
               tgtNoise = spec.noiseAmp * burstEnv;
-              tgtVoiced = spec.voiced ? 0.34 : 0.02;
+              tgtVoiced = spec.voiced ? 0.38 : 0.03;
             } else {
-              const votEnv = 1 - (u - 0.76) / 0.24;
-              tgtNoise = spec.voiced ? spec.noiseAmp * 0.08 * votEnv : spec.noiseAmp * 0.22 * votEnv;
-              tgtVoiced = spec.voiced ? 0.68 * (1 - votEnv * 0.42) : 0.08;
+              const votEnv = 1 - (u - burstEnd) / (1 - burstEnd);
+              tgtNoise = spec.voiced ? spec.noiseAmp * 0.08 * votEnv : spec.noiseAmp * 0.24 * votEnv;
+              tgtVoiced = spec.voiced ? 0.72 * (1 - votEnv * 0.38) : (nextFrame ? 0.18 * (1 - votEnv) : 0.08);
             }
           }
         } else if (spec.manner === 'affricate') {
+          const closureEnd = prevFrame ? 0.24 : 0.10;
+          const burstEnd = prevFrame ? 0.40 : 0.28;
           if (frame.ejective) {
-            if (u < 0.34) {
+            if (u < closureEnd) {
               tgtVoiced = 0;
-            } else if (u < 0.48) {
-              const s = Math.sin((Math.PI * (u - 0.34)) / 0.14);
+            } else if (u < burstEnd) {
+              const s = Math.sin((Math.PI * (u - closureEnd)) / (burstEnd - closureEnd));
               tgtNoise = spec.noiseAmp * 1.15 * s * s;
               tgtVoiced = 0;
-            } else if (u < 0.80) {
-              const fricU = (u - 0.48) / 0.32;
-              tgtNoise = spec.noiseAmp * 1.12 * Math.sin(Math.PI * Math.pow(fricU, 0.8));
-              tgtVoiced = 0;
             } else {
-              tgtNoise = 0;
-              tgtVoiced = 0;
+              const fricU = (u - burstEnd) / (1 - burstEnd);
+              tgtNoise = spec.noiseAmp * 1.10 * Math.sin(Math.PI * Math.pow(fricU, 0.75));
+              tgtVoiced = nextFrame && fricU > 0.75 ? 0.12 * ((fricU - 0.75) / 0.25) : 0;
             }
-          } else if (u < 0.32) {
-            tgtVoiced = spec.voiced ? 0.16 : 0;
-          } else if (u < 0.46) {
-            const s = Math.sin((Math.PI * (u - 0.32)) / 0.14);
+          } else if (u < closureEnd) {
+            tgtVoiced = spec.voiced ? 0.18 : 0;
+          } else if (u < burstEnd) {
+            const s = Math.sin((Math.PI * (u - closureEnd)) / (burstEnd - closureEnd));
             tgtNoise = spec.noiseAmp * 0.85 * s * s;
-            tgtVoiced = spec.voiced ? 0.30 : 0.02;
-          } else if (frame.aspirated && u >= 0.78) {
-            const aspU = (u - 0.78) / 0.22;
+            tgtVoiced = spec.voiced ? 0.32 : 0.02;
+          } else if (frame.aspirated && u >= 0.76) {
+            const aspU = (u - 0.76) / 0.24;
             tgtNoise = 0.105 * Math.sin(Math.PI * (1 - aspU * 0.5));
             tgtNoiseFreq = 1420;
             tgtNoiseBw = 1480;
-            tgtVoiced = aspU * 0.18;
+            tgtVoiced = aspU * 0.22;
           } else {
-            const fricLen = frame.aspirated ? 0.32 : 0.54;
-            const fricU = Math.min(1, (u - 0.46) / fricLen);
+            const fricLen = frame.aspirated ? 0.76 - burstEnd : 1 - burstEnd;
+            const fricU = Math.min(1, (u - burstEnd) / fricLen);
             const fricEnv = Math.sin(Math.PI * Math.pow(fricU, 0.85));
             tgtNoise = spec.noiseAmp * fricEnv;
-            tgtVoiced = spec.voiced ? 0.44 * fricEnv : 0;
+            tgtVoiced = spec.voiced ? 0.46 * fricEnv : 0;
           }
         } else if (spec.manner === 'fricative') {
           if (frame.ejective) {
-            const fricEnd = 0.78;
+            const fricEnd = 0.86;
             if (u < fricEnd) {
               const env = Math.sin(Math.PI * Math.pow(u / fricEnd, 0.85));
               tgtNoise = spec.noiseAmp * 1.18 * env;
             } else {
-              tgtNoise = 0;
+              tgtNoise = nextFrame ? 0.02 : 0;
             }
             tgtVoiced = 0;
           } else {
-            const env = Math.sin(Math.PI * Math.pow(u, 0.85));
+            const edgeFadeIn = prevFrame && prevFrame.spec.voiced ? 0.35 + 0.65 * Math.min(1, u / 0.12) : Math.sin((Math.PI * Math.min(0.5, u)) / 1);
+            const edgeFadeOut = nextFrame && nextFrame.spec.voiced ? 0.35 + 0.65 * Math.min(1, (1 - u) / 0.12) : Math.sin((Math.PI * Math.min(0.5, 1 - u)) / 1);
+            const env = Math.min(edgeFadeIn, edgeFadeOut, Math.max(0.45, Math.sin(Math.PI * Math.pow(u, 0.85))));
             tgtNoise = spec.noiseAmp * env;
             tgtVoiced = spec.voiced ? 0.48 * env : 0;
           }
         } else {
-          const env = u < 0.10 ? u / 0.10 : u > 0.90 ? (1 - u) / 0.10 : 1;
+          const prevVoicedConnected = Boolean(
+            prevFrame &&
+              prevFrame.spec.manner !== 'stop' &&
+              prevFrame.spec.manner !== 'click' &&
+              prevFrame.spec.voiced
+          );
+          const nextVoicedConnected = Boolean(
+            nextFrame &&
+              nextFrame.spec.manner !== 'stop' &&
+              nextFrame.spec.manner !== 'click' &&
+              nextFrame.spec.voiced
+          );
+          const fadeIn = prevVoicedConnected ? 1 : u < 0.08 ? u / 0.08 : 1;
+          const fadeOut = nextVoicedConnected ? 1 : u > 0.92 ? (1 - u) / 0.08 : 1;
+          const env = Math.min(fadeIn, fadeOut);
           const trillCycle = spec.isTrill ? Math.cos(2 * Math.PI * 27 * (globalIdx / sampleRate)) : 1;
           const trillMod = spec.isTrill ? 0.54 + 0.46 * Math.max(0, trillCycle) : 1;
           tgtVoiced = (spec.manner === 'nasal' ? 0.78 : 1) * env * trillMod * frame.gain;

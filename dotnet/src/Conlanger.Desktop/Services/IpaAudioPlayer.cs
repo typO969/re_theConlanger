@@ -305,7 +305,7 @@ public static class IpaAudioPlayer
             {
                 if (plan.Count > 0 && !plan[^1].IsPause)
                 {
-                    int pauseSamples = Math.Max(220, (int)(SampleRate * (0.085 / clampedRate)));
+                    int pauseSamples = Math.Max(180, (int)(SampleRate * (0.048 / clampedRate)));
                     plan.Add(new PlannedPhone { Spec = Specs["ə"], SampleCount = pauseSamples, IsPause = true });
                 }
                 continue;
@@ -385,12 +385,12 @@ public static class IpaAudioPlayer
 
             double durSec = spec.Manner switch
             {
-                PhoneManner.Vowel => isLong ? 0.24 : 0.145,
-                PhoneManner.Affricate => (aspirated || isLong) ? 0.165 : 0.13,
-                PhoneManner.Stop => aspirated ? 0.125 : (isLong ? 0.115 : 0.085),
-                PhoneManner.Click => aspirated ? 0.11 : 0.088,
-                PhoneManner.Fricative => isLong ? 0.135 : 0.10,
-                _ => isLong ? 0.13 : 0.095
+                PhoneManner.Vowel => isLong ? 0.19 : 0.115,
+                PhoneManner.Affricate => (aspirated || isLong) ? 0.135 : 0.105,
+                PhoneManner.Stop => aspirated ? 0.098 : (isLong ? 0.092 : 0.068),
+                PhoneManner.Click => aspirated ? 0.095 : 0.072,
+                PhoneManner.Fricative => isLong ? 0.115 : 0.084,
+                _ => isLong ? 0.108 : 0.076
             };
             int len = Math.Max(360, (int)(SampleRate * (durSec / clampedRate)));
             var entry = new PlannedPhone
@@ -544,173 +544,181 @@ public static class IpaAudioPlayer
 
                     if (spec.Manner == PhoneManner.Click)
                     {
-                        if (u < 0.32)
+                        double closureEnd = prevSeg is not null ? 0.20 : 0.08;
+                        double burstEnd = prevSeg is not null ? 0.44 : 0.34;
+                        if (u < closureEnd)
                         {
                             tgtVoiced = 0.0;
                             tgtNoise = 0.0;
                         }
-                        else if (u < 0.52)
+                        else if (u < burstEnd)
                         {
-                            double clickU = (u - 0.32) / 0.20;
+                            double clickU = (u - closureEnd) / (burstEnd - closureEnd);
                             double s = Math.Sin(Math.PI * clickU);
                             tgtNoise = spec.NoiseAmp * 1.45 * Math.Pow(s, 3.0);
                             tgtNoiseFreq = spec.NoiseFreq * (1.25 - 0.35 * clickU);
                             tgtNoiseBw = spec.NoiseBw * 0.75;
                             tgtVoiced = 0.015;
                         }
-                        else if (seg.Aspirated && u >= 0.56)
+                        else if (seg.Aspirated && u >= burstEnd + 0.04)
                         {
-                            double aspU = (u - 0.56) / 0.44;
+                            double aspU = (u - (burstEnd + 0.04)) / (1.0 - (burstEnd + 0.04));
                             tgtNoise = 0.095 * Math.Sin(Math.PI * (1.0 - aspU * 0.6));
                             tgtNoiseFreq = 1380.0;
                             tgtNoiseBw = 1480.0;
-                            tgtVoiced = 0.02;
+                            tgtVoiced = nextSeg is not null ? 0.04 + 0.18 * aspU : 0.02;
                         }
                         else
                         {
-                            double decay = 1.0 - (u - 0.52) / 0.48;
-                            tgtNoise = spec.NoiseAmp * 0.18 * decay * decay;
-                            tgtVoiced = 0.0;
+                            double decay = 1.0 - (u - burstEnd) / (1.0 - burstEnd);
+                            tgtNoise = spec.NoiseAmp * 0.24 * decay * decay;
+                            tgtVoiced = nextSeg is not null ? 0.05 * (1.0 - decay) : 0.0;
                         }
                     }
                     else if (spec.Manner == PhoneManner.Stop)
                     {
                         if (spec.IsImplosive)
                         {
-                            if (u < 0.54)
+                            double closureEnd = prevSeg is not null ? 0.40 : 0.26;
+                            double burstEnd = prevSeg is not null ? 0.62 : 0.50;
+                            if (u < closureEnd)
                             {
-                                tgtVoiced = 0.42 * (0.65 + 0.35 * (u / 0.54));
+                                tgtVoiced = 0.46 * (0.68 + 0.32 * (u / closureEnd));
                             }
-                            else if (u < 0.72)
+                            else if (u < burstEnd)
                             {
-                                double s = Math.Sin(Math.PI * (u - 0.54) / 0.18);
+                                double s = Math.Sin(Math.PI * (u - closureEnd) / (burstEnd - closureEnd));
                                 tgtNoise = spec.NoiseAmp * s * s;
-                                tgtVoiced = 0.55;
+                                tgtVoiced = 0.58;
                             }
                             else
                             {
-                                tgtVoiced = 0.78;
+                                tgtVoiced = 0.80;
                             }
                         }
                         else if (seg.Ejective)
                         {
-                            if (u < 0.48)
+                            double closureEnd = prevSeg is not null ? 0.28 : 0.12;
+                            double burstEnd = prevSeg is not null ? 0.54 : 0.42;
+                            if (u < closureEnd)
                             {
                                 tgtVoiced = 0.0;
                             }
-                            else if (u < 0.66)
+                            else if (u < burstEnd)
                             {
-                                double s = Math.Sin(Math.PI * (u - 0.48) / 0.18);
+                                double s = Math.Sin(Math.PI * (u - closureEnd) / (burstEnd - closureEnd));
                                 tgtNoise = spec.NoiseAmp * 1.25 * s * s;
-                                tgtVoiced = 0.015;
-                            }
-                            else
-                            {
-                                tgtNoise = 0.0;
-                                tgtVoiced = u > 0.88 ? 0.10 : 0.0;
-                            }
-                        }
-                        else if (seg.Aspirated)
-                        {
-                            if (u < 0.38)
-                            {
-                                tgtVoiced = spec.Voiced ? 0.14 : 0.0;
-                            }
-                            else if (u < 0.54)
-                            {
-                                double s = Math.Sin(Math.PI * (u - 0.38) / 0.16);
-                                tgtNoise = spec.NoiseAmp * 0.92 * s * s;
                                 tgtVoiced = 0.02;
                             }
                             else
                             {
-                                double aspU = (u - 0.54) / 0.46;
-                                double votEnv = Math.Sin(Math.PI * Math.Pow(aspU, 0.75));
+                                double tailU = (u - burstEnd) / (1.0 - burstEnd);
+                                tgtNoise = spec.NoiseAmp * 0.22 * (1.0 - tailU) * (1.0 - tailU);
+                                tgtVoiced = nextSeg is not null ? 0.04 + 0.14 * tailU : 0.03 * (1.0 - tailU);
+                            }
+                        }
+                        else if (seg.Aspirated)
+                        {
+                            double closureEnd = prevSeg is not null ? 0.28 : 0.12;
+                            double burstEnd = prevSeg is not null ? 0.46 : 0.32;
+                            if (u < closureEnd)
+                            {
+                                tgtVoiced = spec.Voiced ? 0.16 : 0.0;
+                            }
+                            else if (u < burstEnd)
+                            {
+                                double s = Math.Sin(Math.PI * (u - closureEnd) / (burstEnd - closureEnd));
+                                tgtNoise = spec.NoiseAmp * 0.92 * s * s;
+                                tgtVoiced = 0.03;
+                            }
+                            else
+                            {
+                                double aspU = (u - burstEnd) / (1.0 - burstEnd);
+                                double votEnv = Math.Sin(Math.PI * Math.Pow(aspU, 0.72));
                                 tgtNoise = 0.115 * votEnv;
                                 tgtNoiseFreq = 1380.0;
                                 tgtNoiseBw = 1480.0;
-                                tgtVoiced = aspU > 0.72 ? 0.35 * ((aspU - 0.72) / 0.28) : 0.02;
+                                tgtVoiced = aspU > 0.65 ? 0.42 * ((aspU - 0.65) / 0.35) : 0.03;
                             }
                         }
                         else
                         {
-                            if (u < 0.56)
+                            double closureEnd = prevSeg is not null ? 0.34 : 0.14;
+                            double burstEnd = prevSeg is not null ? 0.58 : 0.44;
+                            if (u < closureEnd)
                             {
-                                tgtVoiced = spec.Voiced ? 0.18 : 0.0;
+                                tgtVoiced = spec.Voiced ? 0.22 : 0.0;
                             }
-                            else if (u < 0.76)
+                            else if (u < burstEnd)
                             {
-                                double s = Math.Sin(Math.PI * (u - 0.56) / 0.20);
+                                double s = Math.Sin(Math.PI * (u - closureEnd) / (burstEnd - closureEnd));
                                 double burstEnv = s * s;
                                 tgtNoise = spec.NoiseAmp * burstEnv;
-                                tgtVoiced = spec.Voiced ? 0.34 : 0.02;
+                                tgtVoiced = spec.Voiced ? 0.38 : 0.03;
                             }
                             else
                             {
-                                double votEnv = 1.0 - (u - 0.76) / 0.24;
-                                tgtNoise = spec.Voiced ? spec.NoiseAmp * 0.08 * votEnv : spec.NoiseAmp * 0.22 * votEnv;
-                                tgtVoiced = spec.Voiced ? 0.68 * (1.0 - votEnv * 0.42) : 0.08;
+                                double votEnv = 1.0 - (u - burstEnd) / (1.0 - burstEnd);
+                                tgtNoise = spec.Voiced ? spec.NoiseAmp * 0.08 * votEnv : spec.NoiseAmp * 0.24 * votEnv;
+                                tgtVoiced = spec.Voiced ? 0.72 * (1.0 - votEnv * 0.38) : (nextSeg is not null ? 0.18 * (1.0 - votEnv) : 0.08);
                             }
                         }
                     }
                     else if (spec.Manner == PhoneManner.Affricate)
                     {
+                        double closureEnd = prevSeg is not null ? 0.24 : 0.10;
+                        double burstEnd = prevSeg is not null ? 0.40 : 0.28;
                         if (seg.Ejective)
                         {
-                            if (u < 0.34)
+                            if (u < closureEnd)
                             {
                                 tgtVoiced = 0.0;
                             }
-                            else if (u < 0.48)
+                            else if (u < burstEnd)
                             {
-                                double s = Math.Sin(Math.PI * (u - 0.34) / 0.14);
+                                double s = Math.Sin(Math.PI * (u - closureEnd) / (burstEnd - closureEnd));
                                 tgtNoise = spec.NoiseAmp * 1.15 * s * s;
-                                tgtVoiced = 0.0;
-                            }
-                            else if (u < 0.80)
-                            {
-                                double fricU = (u - 0.48) / 0.32;
-                                tgtNoise = spec.NoiseAmp * 1.12 * Math.Sin(Math.PI * Math.Pow(fricU, 0.8));
                                 tgtVoiced = 0.0;
                             }
                             else
                             {
-                                tgtNoise = 0.0;
-                                tgtVoiced = 0.0;
+                                double fricU = (u - burstEnd) / (1.0 - burstEnd);
+                                tgtNoise = spec.NoiseAmp * 1.10 * Math.Sin(Math.PI * Math.Pow(fricU, 0.75));
+                                tgtVoiced = nextSeg is not null && fricU > 0.75 ? 0.12 * ((fricU - 0.75) / 0.25) : 0.0;
                             }
                         }
-                        else if (u < 0.32)
+                        else if (u < closureEnd)
                         {
-                            tgtVoiced = spec.Voiced ? 0.16 : 0.0;
+                            tgtVoiced = spec.Voiced ? 0.18 : 0.0;
                         }
-                        else if (u < 0.46)
+                        else if (u < burstEnd)
                         {
-                            double s = Math.Sin(Math.PI * (u - 0.32) / 0.14);
+                            double s = Math.Sin(Math.PI * (u - closureEnd) / (burstEnd - closureEnd));
                             tgtNoise = spec.NoiseAmp * 0.85 * s * s;
-                            tgtVoiced = spec.Voiced ? 0.30 : 0.02;
+                            tgtVoiced = spec.Voiced ? 0.32 : 0.02;
                         }
-                        else if (seg.Aspirated && u >= 0.78)
+                        else if (seg.Aspirated && u >= 0.76)
                         {
-                            double aspU = (u - 0.78) / 0.22;
+                            double aspU = (u - 0.76) / 0.24;
                             tgtNoise = 0.105 * Math.Sin(Math.PI * (1.0 - aspU * 0.5));
                             tgtNoiseFreq = 1420.0;
                             tgtNoiseBw = 1480.0;
-                            tgtVoiced = aspU * 0.18;
+                            tgtVoiced = aspU * 0.22;
                         }
                         else
                         {
-                            double fricLen = seg.Aspirated ? 0.32 : 0.54;
-                            double fricU = Math.Min(1.0, (u - 0.46) / fricLen);
+                            double fricLen = seg.Aspirated ? 0.76 - burstEnd : 1.0 - burstEnd;
+                            double fricU = Math.Min(1.0, (u - burstEnd) / fricLen);
                             double fricEnv = Math.Sin(Math.PI * Math.Pow(fricU, 0.85));
                             tgtNoise = spec.NoiseAmp * fricEnv;
-                            tgtVoiced = spec.Voiced ? 0.44 * fricEnv : 0.0;
+                            tgtVoiced = spec.Voiced ? 0.46 * fricEnv : 0.0;
                         }
                     }
                     else if (spec.Manner == PhoneManner.Fricative)
                     {
                         if (seg.Ejective)
                         {
-                            const double fricEnd = 0.78;
+                            const double fricEnd = 0.86;
                             if (u < fricEnd)
                             {
                                 double env = Math.Sin(Math.PI * Math.Pow(u / fricEnd, 0.85));
@@ -718,20 +726,26 @@ public static class IpaAudioPlayer
                             }
                             else
                             {
-                                tgtNoise = 0.0;
+                                tgtNoise = nextSeg is not null ? 0.02 : 0.0;
                             }
                             tgtVoiced = 0.0;
                         }
                         else
                         {
-                            double env = Math.Sin(Math.PI * Math.Pow(u, 0.85));
+                            double edgeFadeIn = prevSeg is not null && prevSeg.Spec.Voiced ? 0.35 + 0.65 * Math.Min(1.0, u / 0.12) : Math.Sin(Math.PI * Math.Min(0.5, u));
+                            double edgeFadeOut = nextSeg is not null && nextSeg.Spec.Voiced ? 0.35 + 0.65 * Math.Min(1.0, (1.0 - u) / 0.12) : Math.Sin(Math.PI * Math.Min(0.5, 1.0 - u));
+                            double env = Math.Min(edgeFadeIn, Math.Min(edgeFadeOut, Math.Max(0.45, Math.Sin(Math.PI * Math.Pow(u, 0.85)))));
                             tgtNoise = spec.NoiseAmp * env;
                             tgtVoiced = spec.Voiced ? 0.48 * env : 0.0;
                         }
                     }
                     else
                     {
-                        double env = u < 0.10 ? u / 0.10 : (u > 0.90 ? (1.0 - u) / 0.10 : 1.0);
+                        bool prevVoicedConnected = prevSeg is not null && prevSeg.Spec.Manner is not (PhoneManner.Stop or PhoneManner.Click) && prevSeg.Spec.Voiced;
+                        bool nextVoicedConnected = nextSeg is not null && nextSeg.Spec.Manner is not (PhoneManner.Stop or PhoneManner.Click) && nextSeg.Spec.Voiced;
+                        double fadeIn = prevVoicedConnected ? 1.0 : (u < 0.08 ? u / 0.08 : 1.0);
+                        double fadeOut = nextVoicedConnected ? 1.0 : (u > 0.92 ? (1.0 - u) / 0.08 : 1.0);
+                        double env = Math.Min(fadeIn, fadeOut);
                         double trillCycle = spec.IsTrill ? Math.Cos(2.0 * Math.PI * 27.0 * (globalIdx / (double)SampleRate)) : 1.0;
                         double trillMod = spec.IsTrill ? 0.54 + 0.46 * Math.Max(0.0, trillCycle) : 1.0;
                         tgtVoiced = (spec.Manner == PhoneManner.Nasal ? 0.78 : 1.0) * env * trillMod;

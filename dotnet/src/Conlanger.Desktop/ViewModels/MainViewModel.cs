@@ -407,7 +407,7 @@ public sealed class MainViewModel : ViewModelBase
         MoveAffixDownCommand = new RelayCommand(p => MoveAffix(p as AffixEntry, 1));
         RefreshMorphPreviewCommand = new RelayCommand(RefreshMorphPreview);
         PronounceMorphPreviewCommand = new RelayCommand(() => IpaAudioPlayer.PlayIpaAsync(MorphPreviewOutput));
-        PronounceLexemeCommand = new RelayCommand(p => { if (p is LexemeEntry le) IpaAudioPlayer.PlayIpaAsync(le.UR); });
+        PronounceLexemeCommand = new RelayCommand(p => { if (p is LexemeEntry le) IpaAudioPlayer.PlayIpaAsync((le.UR ?? "").Replace(" ", "", StringComparison.Ordinal)); });
         SeedNumeralsCommand = new RelayCommand(SeedNumeralRoots);
         PronounceNumeralCommand = new RelayCommand(() => IpaAudioPlayer.PlayIpaAsync(NumeralTestOutput));
         PronounceNumeralRowCommand = new RelayCommand(p => { if (p is NumeralEntryResult n) IpaAudioPlayer.PlayIpaAsync(n.SurfaceForm); });
@@ -2612,7 +2612,7 @@ public sealed class MainViewModel : ViewModelBase
         Task.Run(() => IpaAudioPlayer.SynthesizeIpaWavBytes(MorphPreviewOutput));
 
     public Task<byte[]> SynthesizeLexemeWavAsync(LexemeEntry lex) =>
-        Task.Run(() => IpaAudioPlayer.SynthesizeIpaWavBytes(lex.UR));
+        Task.Run(() => IpaAudioPlayer.SynthesizeIpaWavBytes((lex.UR ?? "").Replace(" ", "", StringComparison.Ordinal)));
 
     public Task<byte[]> SynthesizeNumeralWavAsync() =>
         Task.Run(() => IpaAudioPlayer.SynthesizeIpaWavBytes(NumeralTestOutput));
