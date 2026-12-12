@@ -30,7 +30,10 @@ export type ExpressScriptLook =
   | 'ArabicCalligraphy'
   | 'RunicAngular'
   | 'VerticalBrush'
-  | 'SumerianWedge';
+  | 'SumerianWedge'
+  | 'LatinMonumental'
+  | 'OldEnglishInsular'
+  | 'AncientGreek';
 
 export interface ExpressLanguageRecipe {
   name: string;
@@ -206,6 +209,12 @@ function buildWritingSystemForLook(look: ExpressScriptLook): WritingSystemConfig
       return createLanguageWritingSystem('mandarin');
     case 'SumerianWedge':
       return createLanguageWritingSystem('sumerian');
+    case 'LatinMonumental':
+      return createLanguageWritingSystem('latin');
+    case 'OldEnglishInsular':
+      return createLanguageWritingSystem('old-english');
+    case 'AncientGreek':
+      return createLanguageWritingSystem('ancient-greek');
     default:
       return createLanguageWritingSystem('english');
   }

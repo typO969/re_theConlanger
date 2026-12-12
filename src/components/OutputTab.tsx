@@ -22,6 +22,10 @@ function inferPresetIdFromOutputState(state: LanguageProjectState): string {
   const matched = TOP_10_LANGUAGE_PRESETS.find((p) => p.name === state.Name);
   if (matched) return matched.id;
   const wsName = state.WritingSystem.name.toLowerCase();
+  if (wsName.includes('latin') || wsName.includes('latina') || wsName.includes('roman')) return 'latin';
+  if (wsName.includes('old english') || wsName.includes('englisc') || wsName.includes('insular') || wsName.includes('anglo-saxon')) return 'old-english';
+  if (wsName.includes('ancient greek') || wsName.includes('greek') || wsName.includes('hellenic') || wsName.includes('attic')) return 'ancient-greek';
+  if (wsName.includes('indo-european') || wsName.includes('pie')) return 'proto-indo-european';
   if (wsName.includes('english')) return 'english';
   if (wsName.includes('español') || wsName.includes('spanish')) return 'spanish';
   if (wsName.includes('deutsch') || wsName.includes('german')) return 'german';

@@ -680,6 +680,143 @@ function createSumerianWritingSystem(): WritingSystemConfig {
   };
 }
 
+function createLatinMonumentalWritingSystem(): WritingSystemConfig {
+  const glyphs = createLatinPrintGlyphs();
+  // Classic Roman Inscriptional Capitoline features
+  glyphs.v = g('v', 'V / U', 'M 24 22 L 50 72 L 76 22', { advanceWidth: 74 });
+  glyphs.u = glyphs.v;
+  glyphs.w = g('w', 'VV', 'M 18 22 L 36 72 L 50 36 L 64 72 L 82 22', { advanceWidth: 84 });
+  glyphs.c = g('c', 'C (k)', 'M 72 32 C 30 18, 26 76, 72 64 M 66 22 L 74 32', { advanceWidth: 72 });
+  glyphs.ae = g('ae', 'Æ', 'M 20 72 L 38 22 L 56 72 M 28 52 L 48 52 M 48 22 L 76 22 M 48 44 L 70 44 M 48 72 L 76 72', { advanceWidth: 84 });
+  glyphs.oe = g('oe', 'Œ', 'M 40 22 C 60 22, 60 72, 40 72 C 20 72, 20 22, 40 22 M 52 22 L 78 22 M 52 44 L 72 44 M 52 72 L 78 72', { advanceWidth: 86 });
+
+  return {
+    name: 'Roman Imperial Monumental (Lingua Latina)',
+    flowDirection: 'LTR',
+    cursiveBonding: false,
+    contextualVariants: true,
+    glyphScale: 0.68,
+    letterSpacing: 5,
+    lineSpacing: 86,
+    wrapLimit: 680,
+    glyphs,
+    featuricRules: [
+      {
+        id: 'roman-interpunct-dot',
+        name: 'Word-Boundary Roman Interpunct Dot',
+        targetGlyphId: '*',
+        contextPosition: 'final',
+        appendSvgPath: 'M 82 50 A 2.5 2.5 0 1 0 87 50 A 2.5 2.5 0 1 0 82 50',
+        offsetX: 0,
+        offsetY: 0,
+        enabled: true,
+      },
+    ],
+  };
+}
+
+function createOldEnglishWritingSystem(): WritingSystemConfig {
+  const glyphs = createLatinPrintGlyphs();
+  // Insular & Anglo-Saxon Runes: æ, þ, ð, ƿ, ċ, ġ, sc
+  glyphs.æ = g('æ', 'æ (Ash)', 'M 32 38 C 44 28, 54 32, 54 52 L 54 72 M 54 50 C 26 48, 26 74, 54 70 M 54 52 L 80 52 C 82 32, 54 30, 54 52 C 54 72, 76 72, 80 64', { advanceWidth: 86 });
+  glyphs.þ = g('þ', 'þ (Thorn)', 'M 28 16 L 28 88 M 28 34 C 68 28, 68 64, 28 64', { advanceWidth: 68, advanceHeight: 88 });
+  glyphs.ð = g('ð', 'ð (Eth)', 'M 64 16 L 64 72 M 64 44 C 24 34, 24 74, 64 70 M 52 24 L 76 18', { advanceWidth: 70 });
+  glyphs.ƿ = g('ƿ', 'ƿ (Wynn)', 'M 28 16 L 28 84 M 28 26 C 68 22, 68 56, 28 54', { advanceWidth: 68, advanceHeight: 84 });
+  glyphs.ċ = g('ċ', 'ċ [tʃ]', 'M 68 38 C 30 26, 28 76, 68 64 M 46 18 A 3 3 0 1 0 52 18 A 3 3 0 1 0 46 18');
+  glyphs.ġ = g('ġ', 'ġ [j]', 'M 66 36 C 28 28, 28 70, 66 62 M 66 34 L 66 80 C 66 94, 32 94, 28 80 M 46 18 A 3 3 0 1 0 52 18 A 3 3 0 1 0 46 18', { advanceHeight: 84 });
+  glyphs.sc = g('sc', 'sc [ʃ]', 'M 40 38 C 20 30, 18 48, 34 52 C 50 56, 42 74, 20 66 M 82 38 C 54 28, 52 74, 82 66', { advanceWidth: 86 });
+
+  return {
+    name: 'Insular & Anglo-Saxon Script (Englisc)',
+    flowDirection: 'LTR',
+    cursiveBonding: false,
+    contextualVariants: true,
+    glyphScale: 0.68,
+    letterSpacing: 4,
+    lineSpacing: 86,
+    wrapLimit: 680,
+    glyphs,
+    featuricRules: [
+      {
+        id: 'insular-serif-wedge',
+        name: 'Insular Ascender Triangular Wedge',
+        targetGlyphId: '*',
+        contextPosition: 'initial',
+        appendSvgPath: 'M 24 20 L 32 16 L 32 26 Z',
+        offsetX: 0,
+        offsetY: 0,
+        enabled: false,
+      },
+    ],
+  };
+}
+
+function createAncientGreekWritingSystem(): WritingSystemConfig {
+  const glyphs = createLatinPrintGlyphs();
+  // Classical Greek Alphabet: α, β, γ, δ, ε, ζ, η, θ, ι, κ, λ, μ, ν, ξ, ο, π, ρ, σ, ς, τ, υ, φ, χ, ψ, ω
+  glyphs.a = g('a', 'α (Alpha)', 'M 74 36 C 46 22, 24 50, 48 70 C 64 78, 76 60, 76 72 M 50 50 L 76 72', { advanceWidth: 76 });
+  glyphs.b = g('b', 'β (Beta)', 'M 30 84 L 30 20 C 58 18, 58 46, 30 46 C 64 46, 64 74, 30 74', { advanceWidth: 68, advanceHeight: 86 });
+  glyphs.g = g('g', 'γ (Gamma)', 'M 28 32 L 50 86 M 72 32 L 44 68', { advanceWidth: 72, advanceHeight: 86 });
+  glyphs.d = g('d', 'δ (Delta)', 'M 50 18 C 66 18, 62 36, 46 48 C 24 64, 24 74, 52 74 C 70 74, 76 64, 74 52', { advanceWidth: 74 });
+  glyphs.e = g('e', 'ε (Epsilon)', 'M 66 32 C 30 24, 30 48, 52 48 C 30 48, 30 72, 66 66', { advanceWidth: 68 });
+  glyphs.z = g('z', 'ζ (Zeta)', 'M 34 26 C 64 26, 64 42, 42 50 C 62 54, 58 84, 32 88', { advanceWidth: 68, advanceHeight: 88 });
+  glyphs.h = g('h', 'η (Eta)', 'M 28 34 L 28 72 M 28 46 C 44 28, 68 32, 68 72 L 68 88', { advanceWidth: 72, advanceHeight: 88 });
+  glyphs.th = g('th', 'θ (Theta)', 'M 50 18 C 74 18, 74 74, 50 74 C 26 74, 26 18, 50 18 M 28 46 L 72 46', { advanceWidth: 74 });
+  glyphs.i = g('i', 'ι (Iota)', 'M 48 34 L 48 68 C 48 74, 56 74, 62 70', { advanceWidth: 50 });
+  glyphs.k = g('k', 'κ (Kappa)', 'M 30 32 L 30 72 M 66 34 L 30 54 L 66 72', { advanceWidth: 68 });
+  glyphs.l = g('l', 'λ (Lambda)', 'M 50 18 L 22 72 M 42 36 L 72 72', { advanceWidth: 72 });
+  glyphs.m = g('m', 'μ (Mu)', 'M 24 86 L 24 36 C 24 70, 52 70, 52 36 L 52 72 M 52 46 C 62 32, 74 34, 74 72', { advanceWidth: 78, advanceHeight: 86 });
+  glyphs.n = g('n', 'ν (Nu)', 'M 26 34 L 50 72 L 72 34', { advanceWidth: 72 });
+  glyphs.x = g('x', 'ξ (Xi)', 'M 28 24 L 72 24 M 36 48 L 64 48 M 28 72 L 52 72 C 64 72, 64 88, 38 90', { advanceWidth: 72, advanceHeight: 90 });
+  glyphs.o = g('o', 'ο (Omicron)', 'M 50 32 C 74 32, 74 72, 50 72 C 26 72, 26 32, 50 32', { advanceWidth: 74 });
+  glyphs.p = g('p', 'π (Pi)', 'M 22 32 L 78 32 M 34 32 L 34 72 M 66 32 L 66 72', { advanceWidth: 78 });
+  glyphs.r = g('r', 'ρ (Rho)', 'M 30 34 L 30 88 M 30 34 C 70 28, 70 62, 30 62', { advanceWidth: 70, advanceHeight: 88 });
+  glyphs.s = g('s', 'σ / ς (Sigma)', 'M 72 34 L 38 34 C 20 48, 20 68, 48 72 C 68 72, 72 58, 58 48', { advanceWidth: 74 });
+  glyphs.t = g('t', 'τ (Tau)', 'M 22 32 L 78 32 M 50 32 L 50 72', { advanceWidth: 76 });
+  glyphs.u = g('u', 'υ (Upsilon)', 'M 26 34 C 26 66, 68 66, 68 34 M 48 64 L 48 72', { advanceWidth: 72 });
+  glyphs.ph = g('ph', 'φ (Phi)', 'M 50 16 L 50 88 M 50 30 C 80 30, 80 66, 50 66 C 20 66, 20 30, 50 30', { advanceWidth: 78, advanceHeight: 88 });
+  glyphs.ch = g('ch', 'χ (Chi)', 'M 26 28 L 74 76 M 74 28 L 26 76', { advanceWidth: 74 });
+  glyphs.ps = g('ps', 'ψ (Psi)', 'M 50 16 L 50 86 M 24 34 C 24 66, 76 66, 76 34', { advanceWidth: 78, advanceHeight: 86 });
+  glyphs.w = g('w', 'ω (Omega)', 'M 22 36 C 22 72, 48 72, 50 52 C 52 72, 78 72, 78 36', { advanceWidth: 80 });
+
+  return {
+    name: 'Classical Greek Script (Ἑλληνική)',
+    flowDirection: 'LTR',
+    cursiveBonding: false,
+    contextualVariants: true,
+    glyphScale: 0.68,
+    letterSpacing: 4,
+    lineSpacing: 86,
+    wrapLimit: 680,
+    glyphs,
+    featuricRules: [],
+  };
+}
+
+function createProtoIndoEuropeanWritingSystem(): WritingSystemConfig {
+  const glyphs = createLatinPrintGlyphs();
+  // PIE Comparative Transcription symbols: h₁, h₂, h₃, kʷ, gʷ, bʰ, dʰ, gʰ
+  glyphs.h = g('h', 'h (laryngeal)', 'M 30 18 L 30 72 M 30 48 C 42 32, 68 32, 68 72');
+  glyphs.kw = g('kw', 'kʷ', 'M 28 18 L 28 72 M 54 34 L 28 54 L 54 72 M 62 38 L 70 60 L 78 44 L 86 60 L 92 38', { advanceWidth: 94 });
+  glyphs.gw = g('gw', 'gʷ', 'M 54 36 C 24 28, 24 70, 54 62 M 54 34 L 54 80 M 62 38 L 70 60 L 78 44 L 86 60 L 92 38', { advanceWidth: 94, advanceHeight: 84 });
+  glyphs.bh = g('bh', 'bʰ', 'M 30 16 L 30 72 M 30 44 C 66 34, 66 74, 30 70 M 68 32 L 68 56 M 68 42 C 76 36, 84 36, 84 56', { advanceWidth: 88 });
+  glyphs.dh = g('dh', 'dʰ', 'M 56 16 L 56 72 M 56 44 C 22 34, 22 74, 56 70 M 68 32 L 68 56 M 68 42 C 76 36, 84 36, 84 56', { advanceWidth: 88 });
+  glyphs.gh = g('gh', 'gʰ', 'M 54 36 C 24 28, 24 70, 54 62 M 54 34 L 54 80 M 68 32 L 68 56 M 68 42 C 76 36, 84 36, 84 56', { advanceWidth: 88, advanceHeight: 84 });
+
+  return {
+    name: 'Comparative Indo-European Script (*PIE)',
+    flowDirection: 'LTR',
+    cursiveBonding: false,
+    contextualVariants: true,
+    glyphScale: 0.68,
+    letterSpacing: 4,
+    lineSpacing: 86,
+    wrapLimit: 680,
+    glyphs,
+    featuricRules: [],
+  };
+}
+
 export function createLanguageWritingSystem(langId: string): WritingSystemConfig {
   switch (langId.toLowerCase()) {
     case 'english':
@@ -726,6 +863,14 @@ export function createLanguageWritingSystem(langId: string): WritingSystemConfig
       return createIndonesianWritingSystem();
     case 'sumerian':
       return createSumerianWritingSystem();
+    case 'latin':
+      return createLatinMonumentalWritingSystem();
+    case 'old-english':
+      return createOldEnglishWritingSystem();
+    case 'ancient-greek':
+      return createAncientGreekWritingSystem();
+    case 'proto-indo-european':
+      return createProtoIndoEuropeanWritingSystem();
     default:
       return createDefaultWritingSystem();
   }
@@ -755,6 +900,14 @@ export function getWritingSystemSampleInput(langId: string): string {
       return 'anak kecil melihat rumah besar';
     case 'sumerian':
       return 'lugal gal diĝir dub sar';
+    case 'latin':
+      return 'senatus populusque romanus concordia';
+    case 'old-english':
+      return 'hwæt wē gārdena in geārdagum';
+    case 'ancient-greek':
+      return 'en arkhe en ho logos kai ho logos';
+    case 'proto-indo-european':
+      return 'h₁n̥dʰo wódr̥ ph₂tḗr meh₂tḗr';
     default:
       return 'shika taka person';
   }

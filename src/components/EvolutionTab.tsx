@@ -186,7 +186,14 @@ export const EvolutionTab: React.FC<EvolutionTabProps> = ({
           <div className="flex flex-wrap items-center gap-2">
             <select
               value={selectedPresetId}
-              onChange={(e) => setSelectedPresetId(e.target.value)}
+              onChange={(e) => {
+                const nextId = e.target.value;
+                setSelectedPresetId(nextId);
+                const found = DIACHRONIC_PRESETS.find((p) => p.id === nextId);
+                if (found?.sampleProtoForms[0]) {
+                  setProtoInput(found.sampleProtoForms[0]);
+                }
+              }}
               className="px-2.5 py-1.5 text-sm bg-white border border-slate-300 rounded"
             >
               {DIACHRONIC_PRESETS.map((p) => (

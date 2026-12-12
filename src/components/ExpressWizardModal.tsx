@@ -287,6 +287,9 @@ export const ExpressWizardModal: React.FC<ExpressWizardModalProps> = ({
                     >
                       <option value="RomanceCursive">Flowing Connected Cursive (LTR)</option>
                       <option value="LatinPrint">Clean Geometric Alphabet (LTR)</option>
+                      <option value="LatinMonumental">Roman Imperial Monumental Lapidary (LTR)</option>
+                      <option value="OldEnglishInsular">Insular Anglo-Saxon &amp; Runes (LTR)</option>
+                      <option value="AncientGreek">Classical Greek Script (LTR)</option>
                       <option value="ArabicCalligraphy">Right-to-Left Calligraphic (RTL)</option>
                       <option value="RunicAngular">Angular Carved Script (LTR)</option>
                       <option value="VerticalBrush">Vertical Ink Columns (Top-to-Bottom)</option>
