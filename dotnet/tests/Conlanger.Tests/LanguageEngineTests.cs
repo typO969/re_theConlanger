@@ -662,7 +662,42 @@ public sealed class LanguageEngineTests
 		var n256 = NumeralTools.GenerateNumeral(reloaded, 256);
 		Assert.Equal(256, n256.Value);
 	}
+
+	[Fact]
+	public void HistoricalEvolutionAndLanguagePresets_WorkEndToEnd()
+	{
+		var diachronicPresets = DiachronicEngine.GetPresets();
+		Assert.Equal(9, diachronicPresets.Count);
+		Assert.Contains(diachronicPresets, p => p.Id == "latin-romance-evolution" && p.SampleProtoForms?.Count > 0);
+		Assert.Contains(diachronicPresets, p => p.Id == "proto-germanic-to-old-english" && p.SampleProtoForms?.Count > 0);
+		Assert.Contains(diachronicPresets, p => p.Id == "old-english-to-modern" && p.SampleProtoForms?.Count > 0);
+		Assert.Contains(diachronicPresets, p => p.Id == "high-german-shift" && p.SampleProtoForms?.Count > 0);
+		Assert.Contains(diachronicPresets, p => p.Id == "pie-to-ancient-greek" && p.SampleProtoForms?.Count > 0);
+
+		var topPresets = ProjectFactory.GetTop10Presets();
+		Assert.Equal(15, topPresets.Count);
+
+		foreach (var id in new[] { "latin", "old-english", "ancient-greek", "proto-indo-european" })
+		{
+			var project = ProjectFactory.CreatePresetProject(id);
+			Assert.NotEmpty(project.Lexemes);
+			Assert.NotEmpty(project.DiachronicRules);
+			var diagnostics = ProjectValidator.Validate(project);
+			Assert.DoesNotContain(diagnostics, d => d.Severity == DiagnosticSeverity.Error);
+		}
+
+		// Verify Proto-Germanic -> Old English rule ordering (*z loss before *i loss -> ˈf eː t)
+		var oe = ProjectFactory.CreatePresetProject("old-english");
+		var pgmToOeRules = diachronicPresets.First(p => p.Id == "proto-germanic-to-old-english").Rules;
+		var feetTrace = DiachronicEngine.TraceProtoForm("ˈf oː t i z", pgmToOeRules, oe);
+		Assert.Equal("ˈf eː t", feetTrace.Last().SurfaceForm);
+
+		// Verify Express ScriptLook additions compile and generate projects
+		var expressLatin = ExpressLanguageBuilder.BuildFromRecipe(new ExpressLanguageRecipe
+		{
+			Name = "Novalatina",
+			ScriptLook = ExpressScriptLook.LatinMonumental
+		});
+		Assert.Equal("Roman Imperial Monumental (Lingua Latina)", expressLatin.WritingSystem.Name);
+	}
 }
-
-
-

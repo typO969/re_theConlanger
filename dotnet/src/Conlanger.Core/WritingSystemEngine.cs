@@ -610,6 +610,131 @@ public static class WritingSystemEngine
         };
     }
 
+    private static WritingSystemConfig CreateLatinMonumentalWritingSystem()
+    {
+        var g = CreateLatinPrintGlyphs();
+        g["v"] = MakeGlyph("v", "V / U", "M 24 22 L 50 72 L 76 22", 74);
+        g["u"] = g["v"];
+        g["w"] = MakeGlyph("w", "VV", "M 18 22 L 36 72 L 50 36 L 64 72 L 82 22", 84);
+        g["c"] = MakeGlyph("c", "C (k)", "M 72 32 C 30 18, 26 76, 72 64 M 66 22 L 74 32", 72);
+        g["ae"] = MakeGlyph("ae", "Æ", "M 20 72 L 38 22 L 56 72 M 28 52 L 48 52 M 48 22 L 76 22 M 48 44 L 70 44 M 48 72 L 76 72", 84);
+        g["oe"] = MakeGlyph("oe", "Œ", "M 40 22 C 60 22, 60 72, 40 72 C 20 72, 20 22, 40 22 M 52 22 L 78 22 M 52 44 L 72 44 M 52 72 L 78 72", 86);
+
+        return new WritingSystemConfig
+        {
+            Name = "Roman Imperial Monumental (Lingua Latina)",
+            FlowDirection = FlowDirection.LTR,
+            CursiveBonding = false,
+            ContextualVariants = true,
+            GlyphScale = 0.68,
+            LetterSpacing = 5,
+            LineSpacing = 86,
+            WrapLimit = 680,
+            Glyphs = g,
+            FeaturicRules = new()
+            {
+                new() { Id = "roman-interpunct-dot", Name = "Word-Boundary Roman Interpunct Dot", TargetGlyphId = "*", ContextPosition = "final", AppendSvgPath = "M 82 50 A 2.5 2.5 0 1 0 87 50 A 2.5 2.5 0 1 0 82 50", Enabled = true }
+            }
+        };
+    }
+
+    private static WritingSystemConfig CreateOldEnglishWritingSystem()
+    {
+        var g = CreateLatinPrintGlyphs();
+        g["æ"] = MakeGlyph("æ", "æ (Ash)", "M 32 38 C 44 28, 54 32, 54 52 L 54 72 M 54 50 C 26 48, 26 74, 54 70 M 54 52 L 80 52 C 82 32, 54 30, 54 52 C 54 72, 76 72, 80 64", 86);
+        g["þ"] = MakeGlyph("þ", "þ (Thorn)", "M 28 16 L 28 88 M 28 34 C 68 28, 68 64, 28 64", 68, 88);
+        g["ð"] = MakeGlyph("ð", "ð (Eth)", "M 64 16 L 64 72 M 64 44 C 24 34, 24 74, 64 70 M 52 24 L 76 18", 70);
+        g["ƿ"] = MakeGlyph("ƿ", "ƿ (Wynn)", "M 28 16 L 28 84 M 28 26 C 68 22, 68 56, 28 54", 68, 84);
+        g["ċ"] = MakeGlyph("ċ", "ċ [tʃ]", "M 68 38 C 30 26, 28 76, 68 64 M 46 18 A 3 3 0 1 0 52 18 A 3 3 0 1 0 46 18");
+        g["ġ"] = MakeGlyph("ġ", "ġ [j]", "M 66 36 C 28 28, 28 70, 66 62 M 66 34 L 66 80 C 66 94, 32 94, 28 80 M 46 18 A 3 3 0 1 0 52 18 A 3 3 0 1 0 46 18", 72, 84);
+        g["sc"] = MakeGlyph("sc", "sc [ʃ]", "M 40 38 C 20 30, 18 48, 34 52 C 50 56, 42 74, 20 66 M 82 38 C 54 28, 52 74, 82 66", 86);
+
+        return new WritingSystemConfig
+        {
+            Name = "Insular & Anglo-Saxon Script (Englisc)",
+            FlowDirection = FlowDirection.LTR,
+            CursiveBonding = false,
+            ContextualVariants = true,
+            GlyphScale = 0.68,
+            LetterSpacing = 4,
+            LineSpacing = 86,
+            WrapLimit = 680,
+            Glyphs = g,
+            FeaturicRules = new()
+            {
+                new() { Id = "insular-serif-wedge", Name = "Insular Ascender Triangular Wedge", TargetGlyphId = "*", ContextPosition = "initial", AppendSvgPath = "M 24 20 L 32 16 L 32 26 Z", Enabled = false }
+            }
+        };
+    }
+
+    private static WritingSystemConfig CreateAncientGreekWritingSystem()
+    {
+        var g = CreateLatinPrintGlyphs();
+        g["a"] = MakeGlyph("a", "α (Alpha)", "M 74 36 C 46 22, 24 50, 48 70 C 64 78, 76 60, 76 72 M 50 50 L 76 72", 76);
+        g["b"] = MakeGlyph("b", "β (Beta)", "M 30 84 L 30 20 C 58 18, 58 46, 30 46 C 64 46, 64 74, 30 74", 68, 86);
+        g["g"] = MakeGlyph("g", "γ (Gamma)", "M 28 32 L 50 86 M 72 32 L 44 68", 72, 86);
+        g["d"] = MakeGlyph("d", "δ (Delta)", "M 50 18 C 66 18, 62 36, 46 48 C 24 64, 24 74, 52 74 C 70 74, 76 64, 74 52", 74);
+        g["e"] = MakeGlyph("e", "ε (Epsilon)", "M 66 32 C 30 24, 30 48, 52 48 C 30 48, 30 72, 66 66", 68);
+        g["z"] = MakeGlyph("z", "ζ (Zeta)", "M 34 26 C 64 26, 64 42, 42 50 C 62 54, 58 84, 32 88", 68, 88);
+        g["h"] = MakeGlyph("h", "η (Eta)", "M 28 34 L 28 72 M 28 46 C 44 28, 68 32, 68 72 L 68 88", 72, 88);
+        g["th"] = MakeGlyph("th", "θ (Theta)", "M 50 18 C 74 18, 74 74, 50 74 C 26 74, 26 18, 50 18 M 28 46 L 72 46", 74);
+        g["i"] = MakeGlyph("i", "ι (Iota)", "M 48 34 L 48 68 C 48 74, 56 74, 62 70", 50);
+        g["k"] = MakeGlyph("k", "κ (Kappa)", "M 30 32 L 30 72 M 66 34 L 30 54 L 66 72", 68);
+        g["l"] = MakeGlyph("l", "λ (Lambda)", "M 50 18 L 22 72 M 42 36 L 72 72", 72);
+        g["m"] = MakeGlyph("m", "μ (Mu)", "M 24 86 L 24 36 C 24 70, 52 70, 52 36 L 52 72 M 52 46 C 62 32, 74 34, 74 72", 78, 86);
+        g["n"] = MakeGlyph("n", "ν (Nu)", "M 26 34 L 50 72 L 72 34", 72);
+        g["x"] = MakeGlyph("x", "ξ (Xi)", "M 28 24 L 72 24 M 36 48 L 64 48 M 28 72 L 52 72 C 64 72, 64 88, 38 90", 72, 90);
+        g["o"] = MakeGlyph("o", "ο (Omicron)", "M 50 32 C 74 32, 74 72, 50 72 C 26 72, 26 32, 50 32", 74);
+        g["p"] = MakeGlyph("p", "π (Pi)", "M 22 32 L 78 32 M 34 32 L 34 72 M 66 32 L 66 72", 78);
+        g["r"] = MakeGlyph("r", "ρ (Rho)", "M 30 34 L 30 88 M 30 34 C 70 28, 70 62, 30 62", 70, 88);
+        g["s"] = MakeGlyph("s", "σ / ς (Sigma)", "M 72 34 L 38 34 C 20 48, 20 68, 48 72 C 68 72, 72 58, 58 48", 74);
+        g["t"] = MakeGlyph("t", "τ (Tau)", "M 22 32 L 78 32 M 50 32 L 50 72", 76);
+        g["u"] = MakeGlyph("u", "υ (Upsilon)", "M 26 34 C 26 66, 68 66, 68 34 M 48 64 L 48 72", 72);
+        g["ph"] = MakeGlyph("ph", "φ (Phi)", "M 50 16 L 50 88 M 50 30 C 80 30, 80 66, 50 66 C 20 66, 20 30, 50 30", 78, 88);
+        g["ch"] = MakeGlyph("ch", "χ (Chi)", "M 26 28 L 74 76 M 74 28 L 26 76", 74);
+        g["ps"] = MakeGlyph("ps", "ψ (Psi)", "M 50 16 L 50 86 M 24 34 C 24 66, 76 66, 76 34", 78, 86);
+        g["w"] = MakeGlyph("w", "ω (Omega)", "M 22 36 C 22 72, 48 72, 50 52 C 52 72, 78 72, 78 36", 80);
+
+        return new WritingSystemConfig
+        {
+            Name = "Classical Greek Script (Ἑλληνική)",
+            FlowDirection = FlowDirection.LTR,
+            CursiveBonding = false,
+            ContextualVariants = true,
+            GlyphScale = 0.68,
+            LetterSpacing = 4,
+            LineSpacing = 86,
+            WrapLimit = 680,
+            Glyphs = g,
+            FeaturicRules = new()
+        };
+    }
+
+    private static WritingSystemConfig CreateProtoIndoEuropeanWritingSystem()
+    {
+        var g = CreateLatinPrintGlyphs();
+        g["h"] = MakeGlyph("h", "h (laryngeal)", "M 30 18 L 30 72 M 30 48 C 42 32, 68 32, 68 72");
+        g["kw"] = MakeGlyph("kw", "kʷ", "M 28 18 L 28 72 M 54 34 L 28 54 L 54 72 M 62 38 L 70 60 L 78 44 L 86 60 L 92 38", 94);
+        g["gw"] = MakeGlyph("gw", "gʷ", "M 54 36 C 24 28, 24 70, 54 62 M 54 34 L 54 80 M 62 38 L 70 60 L 78 44 L 86 60 L 92 38", 94, 84);
+        g["bh"] = MakeGlyph("bh", "bʰ", "M 30 16 L 30 72 M 30 44 C 66 34, 66 74, 30 70 M 68 32 L 68 56 M 68 42 C 76 36, 84 36, 84 56", 88);
+        g["dh"] = MakeGlyph("dh", "dʰ", "M 56 16 L 56 72 M 56 44 C 22 34, 22 74, 56 70 M 68 32 L 68 56 M 68 42 C 76 36, 84 36, 84 56", 88);
+        g["gh"] = MakeGlyph("gh", "gʰ", "M 54 36 C 24 28, 24 70, 54 62 M 54 34 L 54 80 M 68 32 L 68 56 M 68 42 C 76 36, 84 36, 84 56", 88, 84);
+
+        return new WritingSystemConfig
+        {
+            Name = "Comparative Indo-European Script (*PIE)",
+            FlowDirection = FlowDirection.LTR,
+            CursiveBonding = false,
+            ContextualVariants = true,
+            GlyphScale = 0.68,
+            LetterSpacing = 4,
+            LineSpacing = 86,
+            WrapLimit = 680,
+            Glyphs = g,
+            FeaturicRules = new()
+        };
+    }
+
     public static WritingSystemConfig CreateForLanguage(string? langId) => (langId?.ToLowerInvariant()) switch
     {
         "english" => new WritingSystemConfig
@@ -638,6 +763,10 @@ public static class WritingSystemEngine
         "russian" => CreateRussianWritingSystem(),
         "indonesian" => CreateIndonesianWritingSystem(),
         "sumerian" => CreateSumerianWritingSystem(),
+        "latin" => CreateLatinMonumentalWritingSystem(),
+        "old-english" => CreateOldEnglishWritingSystem(),
+        "ancient-greek" => CreateAncientGreekWritingSystem(),
+        "proto-indo-european" => CreateProtoIndoEuropeanWritingSystem(),
         _ => CreateDefaultConfig()
     };
 
@@ -654,6 +783,10 @@ public static class WritingSystemEngine
         "russian" => "bolshoy chelovek videt dom",
         "indonesian" => "anak kecil melihat rumah besar",
         "sumerian" => "lugal gal diĝir dub sar",
+        "latin" => "senatus populusque romanus concordia",
+        "old-english" => "hwæt wē gārdena in geārdagum",
+        "ancient-greek" => "en arkhe en ho logos kai ho logos",
+        "proto-indo-european" => "h₁n̥dʰo wódr̥ ph₂tḗr meh₂tḗr",
         _ => "shika taka person"
     };
 

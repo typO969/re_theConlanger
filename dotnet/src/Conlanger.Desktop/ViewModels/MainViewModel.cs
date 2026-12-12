@@ -579,7 +579,22 @@ public sealed class MainViewModel : ViewModelBase
     public ObservableCollection<HomophoneCollisionEntry> AnalyticsCollisions { get; } = new();
 
     public IReadOnlyList<DiachronicPresetSpec> DiachronicPresets => _diachronicPresets;
-    public string SelectedDiachronicPresetId { get => _selectedDiachronicPresetId; set => SetField(ref _selectedDiachronicPresetId, value); }
+    public string SelectedDiachronicPresetId
+    {
+        get => _selectedDiachronicPresetId;
+        set
+        {
+            if (SetField(ref _selectedDiachronicPresetId, value))
+            {
+                var preset = _diachronicPresets.FirstOrDefault(p => p.Id == value);
+                if (preset?.SampleProtoForms is { Count: > 0 } samples)
+                {
+                    ProtoTestUr = samples[0];
+                    TraceProtoForm();
+                }
+            }
+        }
+    }
     public string NewDiachronicName { get => _newDiachronicName; set => SetField(ref _newDiachronicName, value); }
     public string NewDiachronicEra { get => _newDiachronicEra; set => SetField(ref _newDiachronicEra, value); }
     public string NewDiachronicTarget { get => _newDiachronicTarget; set => SetField(ref _newDiachronicTarget, value); }
@@ -2881,6 +2896,10 @@ public sealed class MainViewModel : ViewModelBase
                 Enabled = r.Enabled
             });
         }
+        if (preset.SampleProtoForms is { Count: > 0 } samples)
+            ProtoTestUr = samples[0];
+        if (preset.SampleProtoForms is { Count: > 0 } samples)
+            ProtoTestUr = samples[0];
         PushEvolutionRulesBack();
         SimulateEvolution();
     }

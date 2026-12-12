@@ -35,6 +35,9 @@ public enum ExpressScriptLook
 {
 	LatinPrint,
 	RomanceCursive,
+	LatinMonumental,
+	OldEnglishInsular,
+	AncientGreek,
 	ArabicCalligraphy,
 	RunicAngular,
 	VerticalBrush,
@@ -169,6 +172,9 @@ public static class ExpressLanguageBuilder
 		return look switch
 		{
 			ExpressScriptLook.RomanceCursive => WritingSystemEngine.CreateForLanguage("spanish"),
+			ExpressScriptLook.LatinMonumental => WritingSystemEngine.CreateForLanguage("latin"),
+			ExpressScriptLook.OldEnglishInsular => WritingSystemEngine.CreateForLanguage("old-english"),
+			ExpressScriptLook.AncientGreek => WritingSystemEngine.CreateForLanguage("ancient-greek"),
 			ExpressScriptLook.ArabicCalligraphy => WritingSystemEngine.CreateForLanguage("arabic"),
 			ExpressScriptLook.RunicAngular => WritingSystemEngine.CreateForLanguage("german"),
 			ExpressScriptLook.VerticalBrush => WritingSystemEngine.CreateForLanguage("mandarin"),

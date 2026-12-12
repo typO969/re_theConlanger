@@ -136,6 +136,9 @@
                                     <ComboBox x:Name="ScriptLookCombo" SelectionChanged="OnWizardInputChanged" ToolTip="Selects glyph geometry, reading direction (LTR/RTL/Vertical), and ligature rules.">
                                         <ComboBoxItem Content="Romance Calligraphic Cursive (LTR)" Tag="RomanceCursive" IsSelected="True" />
                                         <ComboBoxItem Content="Clean Modern Latin Print (LTR)" Tag="LatinPrint" />
+                                        <ComboBoxItem Content="Roman Imperial Monumental Lapidary (LTR)" Tag="LatinMonumental" />
+                                        <ComboBoxItem Content="Insular Anglo-Saxon &amp; Runes (LTR)" Tag="OldEnglishInsular" />
+                                        <ComboBoxItem Content="Classical Greek Script (LTR)" Tag="AncientGreek" />
                                         <ComboBoxItem Content="Arabic Flowing Ligatures (RTL)" Tag="ArabicCalligraphy" />
                                         <ComboBoxItem Content="Angular Blackletter / Runic Crest (LTR)" Tag="RunicAngular" />
                                         <ComboBoxItem Content="Vertical Top-to-Bottom Brush Script" Tag="VerticalBrush" />

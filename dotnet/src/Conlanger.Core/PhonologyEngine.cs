@@ -892,7 +892,12 @@ public static class PhonologyEngine
     }
 }
 
-public sealed record DiachronicPresetSpec(string Id, string Name, string Description, IReadOnlyList<DiachronicRuleSpec> Rules);
+public sealed record DiachronicPresetSpec(
+    string Id,
+    string Name,
+    string Description,
+    IReadOnlyList<DiachronicRuleSpec> Rules,
+    IReadOnlyList<string>? SampleProtoForms = null);
 
 public sealed record DiachronicStepTrace(string Era, string RuleName, string SurfaceForm);
 
@@ -921,47 +926,178 @@ public static class DiachronicEngine
     {
         new DiachronicPresetSpec(
             "great-vowel-shift",
-            "Great Vowel Shift (English)",
-            "Historic raising and diphthongization of long middle English vowels (e.g., iː -> aɪ, uː -> aʊ, eː -> iː).",
+            "Great Vowel Shift & Silent Clusters (Middle -> Modern English)",
+            "High vowel diphthongization (iː->aɪ, uː->aʊ), long vowel raising (eː->iː, oː->uː), and initial kn-/gh simplification.",
             new[]
             {
-                new DiachronicRuleSpec { Name = "Long i raising/diphthongization", Era = "EMnE", Target = "iː", Replacement = "aɪ", Enabled = true },
-                new DiachronicRuleSpec { Name = "Long u raising/diphthongization", Era = "EMnE", Target = "uː", Replacement = "aʊ", Enabled = true },
-                new DiachronicRuleSpec { Name = "Long e raising", Era = "EMnE", Target = "eː", Replacement = "iː", Enabled = true },
-                new DiachronicRuleSpec { Name = "Long o raising", Era = "EMnE", Target = "oː", Replacement = "uː", Enabled = true }
-            }
+                new DiachronicRuleSpec { Name = "High Front Diphthongization (*iː -> aɪ)", Era = "GVS Stage 1", Target = "iː", Replacement = "aɪ", Enabled = true },
+                new DiachronicRuleSpec { Name = "High Back Diphthongization (*uː -> aʊ)", Era = "GVS Stage 1", Target = "uː", Replacement = "aʊ", Enabled = true },
+                new DiachronicRuleSpec { Name = "Mid Front Raising (*eː -> iː)", Era = "GVS Stage 2", Target = "eː", Replacement = "iː", Enabled = true },
+                new DiachronicRuleSpec { Name = "Mid Back Raising (*oː -> uː)", Era = "GVS Stage 2", Target = "oː", Replacement = "uː", Enabled = true },
+                new DiachronicRuleSpec { Name = "Low Front Raising (*aː -> eɪ)", Era = "GVS Stage 2", Target = "aː", Replacement = "eɪ", Enabled = true },
+                new DiachronicRuleSpec { Name = "Pre-Nasal /k/ Cluster Reduction (*kn -> n)", Era = "Early ModE", Target = "k", Replacement = "∅", PrevPhone = "#", NextPhone = "n", Enabled = true },
+                new DiachronicRuleSpec { Name = "Post-Vowel Velar Fricative Loss (*x -> ∅)", Era = "Early ModE", Target = "x", Replacement = "∅", NextPhone = "t", Enabled = true }
+            },
+            new[] { "ˈk n iː x t", "ˈm uː s", "ˈg oː s", "ˈn aː m ə", "ˈs eː" }
         ),
         new DiachronicPresetSpec(
             "grimms-law",
-            "Grimm's Law (Proto-Indo-European to Germanic)",
-            "Consonant shift affecting PIE stops (e.g., voiceless stops to fricatives, voiced stops to voiceless stops).",
+            "Grimm's Law (PIE -> Proto-Germanic Chain Shift)",
+            "Classic chain shift: voiceless stops spirantize, voiced stops devoice, voiced aspirates deaspirate.",
             new[]
             {
-                new DiachronicRuleSpec { Name = "PIE voiceless stops to fricatives", Era = "Proto-Germanic", Target = "p", Replacement = "f", Enabled = true },
-                new DiachronicRuleSpec { Name = "PIE voiceless t to θ", Era = "Proto-Germanic", Target = "t", Replacement = "θ", Enabled = true },
-                new DiachronicRuleSpec { Name = "PIE voiced aspirated to voiced", Era = "Proto-Germanic", Target = "bʰ", Replacement = "b", Enabled = true }
-            }
+                new DiachronicRuleSpec { Name = "Bilabial Spirantization (*p -> f)", Era = "Grimm's I", Target = "p", Replacement = "f", Enabled = true },
+                new DiachronicRuleSpec { Name = "Alveolar Spirantization (*t -> θ)", Era = "Grimm's I", Target = "t", Replacement = "θ", Enabled = true },
+                new DiachronicRuleSpec { Name = "Velar Spirantization (*k -> x)", Era = "Grimm's I", Target = "k", Replacement = "x", Enabled = true },
+                new DiachronicRuleSpec { Name = "Bilabial Devoicing (*b -> p)", Era = "Grimm's II", Target = "b", Replacement = "p", Enabled = true },
+                new DiachronicRuleSpec { Name = "Alveolar Devoicing (*d -> t)", Era = "Grimm's II", Target = "d", Replacement = "t", Enabled = true },
+                new DiachronicRuleSpec { Name = "Velar Devoicing (*g -> k)", Era = "Grimm's II", Target = "g", Replacement = "k", Enabled = true },
+                new DiachronicRuleSpec { Name = "Aspirate Deaspiration (*bʰ -> b)", Era = "Grimm's III", Target = "bʰ", Replacement = "b", Enabled = true },
+                new DiachronicRuleSpec { Name = "Aspirate Deaspiration (*dʰ -> d)", Era = "Grimm's III", Target = "dʰ", Replacement = "d", Enabled = true },
+                new DiachronicRuleSpec { Name = "Aspirate Deaspiration (*gʰ -> g)", Era = "Grimm's III", Target = "gʰ", Replacement = "g", Enabled = true }
+            },
+            new[] { "p a t e r", "k o r d", "bʰ r aː t e r", "dʰ u gʰ a t e r" }
+        ),
+        new DiachronicPresetSpec(
+            "latin-romance-evolution",
+            "Classical Latin -> Romance Evolution (Vulgar Latin & Western Romance)",
+            "Final nasal apocope, intervocalic lenition (p,t,k -> b,d,g; d,b -> ∅,v), velar palatalization (k,g -> tʃ,dʒ), cluster reduction (*kt -> jt), and prosthetic vowels.",
+            new[]
+            {
+                new DiachronicRuleSpec { Name = "Final Nasal Loss (*m -> ∅ / __#)", Era = "Vulgar Latin", Target = "m", Replacement = "∅", NextPhone = "#", Enabled = true },
+                new DiachronicRuleSpec { Name = "Diphthong Monophthongization (*ae̯ -> ɛ)", Era = "Vulgar Latin", Target = "ae̯", Replacement = "ɛ", Enabled = true },
+                new DiachronicRuleSpec { Name = "Diphthong Monophthongization (*oe̯ -> e)", Era = "Vulgar Latin", Target = "oe̯", Replacement = "e", Enabled = true },
+                new DiachronicRuleSpec { Name = "Intervocalic *b Spirantization (V_V)", Era = "Vulgar Latin", Target = "b", Replacement = "v", PrevPhone = "V", NextPhone = "V", Enabled = true },
+                new DiachronicRuleSpec { Name = "Intervocalic *d Loss (V_V)", Era = "Vulgar Latin", Target = "d", Replacement = "∅", PrevPhone = "V", NextPhone = "V", Enabled = true },
+                new DiachronicRuleSpec { Name = "Initial *w Fortition (*w -> v / #__)", Era = "Vulgar Latin", Target = "w", Replacement = "v", PrevPhone = "#", NextPhone = "V", Enabled = true },
+                new DiachronicRuleSpec { Name = "Intervocalic *p Voicing (V_V)", Era = "Western Romance", Target = "p", Replacement = "b", PrevPhone = "V", NextPhone = "V", Enabled = true },
+                new DiachronicRuleSpec { Name = "Intervocalic *t Voicing (V_V)", Era = "Western Romance", Target = "t", Replacement = "d", PrevPhone = "V", NextPhone = "V", Enabled = true },
+                new DiachronicRuleSpec { Name = "Intervocalic *k Voicing (V_V)", Era = "Western Romance", Target = "k", Replacement = "g", PrevPhone = "V", NextPhone = "V", Enabled = true },
+                new DiachronicRuleSpec { Name = "Velar Palatalization before /i/ (*k -> tʃ)", Era = "Romance Palatalization", Target = "k", Replacement = "tʃ", NextPhone = "i", Enabled = true },
+                new DiachronicRuleSpec { Name = "Velar Palatalization before /e/ (*k -> tʃ)", Era = "Romance Palatalization", Target = "k", Replacement = "tʃ", NextPhone = "e", Enabled = true },
+                new DiachronicRuleSpec { Name = "Voiced Velar Palatalization before /i/ (*g -> dʒ)", Era = "Romance Palatalization", Target = "g", Replacement = "dʒ", NextPhone = "i", Enabled = true },
+                new DiachronicRuleSpec { Name = "Voiced Velar Palatalization before /e/ (*g -> dʒ)", Era = "Romance Palatalization", Target = "g", Replacement = "dʒ", NextPhone = "e", Enabled = true },
+                new DiachronicRuleSpec { Name = "Cluster Lenition (*kt -> jt)", Era = "Gallo/Ibero-Romance", Target = "k", Replacement = "j", NextPhone = "t", Enabled = true },
+                new DiachronicRuleSpec { Name = "Initial Prosthesis (*s -> ɪ s / #__C)", Era = "Western Romance", Target = "s", Replacement = "ɪ s", PrevPhone = "#", NextPhone = "C", Enabled = true },
+                new DiachronicRuleSpec { Name = "Stressed Low-Mid Diphthongization (*ɛ -> j ɛ)", Era = "Early Romance", Target = "ɛ", Replacement = "j ɛ", Enabled = true }
+            },
+            new[] { "ˈk a p u t", "ˈw iː t a", "ˈo k u l u m", "ˈk e n t u m", "ˈn o k t e m", "ˈf o k u s", "ˈk a n t aː r e", "ˈp e d e m" }
+        ),
+        new DiachronicPresetSpec(
+            "proto-germanic-to-old-english",
+            "Proto-Germanic -> Old English (Anglo-Frisian Brightening, Breaking & i-Umlaut)",
+            "First fronting/brightening (*a -> æ), breaking before r/l/h (*æ->æɑ, *e->eo), velar palatalization (*k->tʃ, *g->j, *sk->ʃ), i-mutation (*u->y, *oː->eː), and unstressed loss.",
+            new[]
+            {
+                new DiachronicRuleSpec { Name = "Anglo-Frisian Brightening (*a -> æ)", Era = "Anglo-Frisian", Target = "a", Replacement = "æ", Enabled = true },
+                new DiachronicRuleSpec { Name = "Nasal Spirant Law (*an -> oː / __θ)", Era = "Ingvaeonic", Target = "a", Replacement = "oː", NextPhone = "θ", Enabled = true },
+                new DiachronicRuleSpec { Name = "Breaking of /æ/ before /r/ (*æ -> æɑ)", Era = "Anglo-Saxon Breaking", Target = "æ", Replacement = "æɑ", NextPhone = "r", Enabled = true },
+                new DiachronicRuleSpec { Name = "Breaking of /æ/ before /l/ (*æ -> æɑ)", Era = "Anglo-Saxon Breaking", Target = "æ", Replacement = "æɑ", NextPhone = "l", Enabled = true },
+                new DiachronicRuleSpec { Name = "Breaking of /e/ before /x/ (*e -> eo)", Era = "Anglo-Saxon Breaking", Target = "e", Replacement = "eo", NextPhone = "x", Enabled = true },
+                new DiachronicRuleSpec { Name = "Breaking of /e/ before /r/ (*e -> eo)", Era = "Anglo-Saxon Breaking", Target = "e", Replacement = "eo", NextPhone = "r", Enabled = true },
+                new DiachronicRuleSpec { Name = "Velar Palatalization before /i/ (*k -> tʃ)", Era = "Old English Palatalization", Target = "k", Replacement = "tʃ", NextPhone = "i", Enabled = true },
+                new DiachronicRuleSpec { Name = "Velar Palatalization before /e/ (*k -> tʃ)", Era = "Old English Palatalization", Target = "k", Replacement = "tʃ", NextPhone = "e", Enabled = true },
+                new DiachronicRuleSpec { Name = "Glide Palatalization before /i/ (*g -> j)", Era = "Old English Palatalization", Target = "g", Replacement = "j", NextPhone = "i", Enabled = true },
+                new DiachronicRuleSpec { Name = "Glide Palatalization before /e/ (*g -> j)", Era = "Old English Palatalization", Target = "g", Replacement = "j", NextPhone = "e", Enabled = true },
+                new DiachronicRuleSpec { Name = "Sibilant Cluster Palatalization (*k -> ʃ / s__)", Era = "Old English Palatalization", Target = "k", Replacement = "ʃ", PrevPhone = "s", Enabled = true },
+                new DiachronicRuleSpec { Name = "High Back Vowel i-Mutation (*u -> y)", Era = "i-Mutation (i-Umlaut)", Target = "u", Replacement = "y", Enabled = true },
+                new DiachronicRuleSpec { Name = "Long High Back i-Mutation (*uː -> yː)", Era = "i-Mutation (i-Umlaut)", Target = "uː", Replacement = "yː", Enabled = true },
+                new DiachronicRuleSpec { Name = "Long Mid Back i-Mutation (*oː -> eː)", Era = "i-Mutation (i-Umlaut)", Target = "oː", Replacement = "eː", Enabled = true },
+                new DiachronicRuleSpec { Name = "Loss of Final Sibilant *z (*z -> ∅ / __#)", Era = "Late Old English", Target = "z", Replacement = "∅", NextPhone = "#", Enabled = true },
+                new DiachronicRuleSpec { Name = "Loss of Final Unstressed *i (*i -> ∅ / __#)", Era = "Late Old English", Target = "i", Replacement = "∅", NextPhone = "#", Enabled = true },
+                new DiachronicRuleSpec { Name = "Final Spirant Devoicing (*b -> f / __#)", Era = "Late Old English", Target = "b", Replacement = "f", NextPhone = "#", Enabled = true }
+            },
+            new[] { "ˈm uː s i", "ˈf oː t i z", "ˈk i n d", "ˈs k i p", "ˈb e r g", "ˈh l a i b a z", "ˈw a t a r" }
+        ),
+        new DiachronicPresetSpec(
+            "old-english-to-modern",
+            "Old English -> Middle & Modern English (Smoothing, Cluster Loss & GVS)",
+            "Front rounded unrounding (y->i), diphthong smoothing (æɑ->a, eo->e), initial cluster loss (hl/hr/hn->l/r/n), velar fricative vocalization (ɣ->w), and Great Vowel Shift.",
+            new[]
+            {
+                new DiachronicRuleSpec { Name = "Front Rounded Unrounding (*y -> i)", Era = "Early Middle English", Target = "y", Replacement = "i", Enabled = true },
+                new DiachronicRuleSpec { Name = "Long Front Rounded Unrounding (*yː -> iː)", Era = "Early Middle English", Target = "yː", Replacement = "iː", Enabled = true },
+                new DiachronicRuleSpec { Name = "Diphthong Smoothing (*æɑ -> a)", Era = "Early Middle English", Target = "æɑ", Replacement = "a", Enabled = true },
+                new DiachronicRuleSpec { Name = "Diphthong Smoothing (*eo -> e)", Era = "Early Middle English", Target = "eo", Replacement = "e", Enabled = true },
+                new DiachronicRuleSpec { Name = "Initial H-Cluster Loss (*h -> ∅ / #__l)", Era = "Early Middle English", Target = "h", Replacement = "∅", PrevPhone = "#", NextPhone = "l", Enabled = true },
+                new DiachronicRuleSpec { Name = "Initial H-Cluster Loss (*x -> ∅ / #__l)", Era = "Early Middle English", Target = "x", Replacement = "∅", PrevPhone = "#", NextPhone = "l", Enabled = true },
+                new DiachronicRuleSpec { Name = "Velar Spirant Vocalization (*ɣ -> w)", Era = "Middle English", Target = "ɣ", Replacement = "w", Enabled = true },
+                new DiachronicRuleSpec { Name = "Homorganic Lengthening (*i -> iː / __l)", Era = "Middle English", Target = "i", Replacement = "iː", NextPhone = "l", Enabled = true },
+                new DiachronicRuleSpec { Name = "High Front Diphthongization (*iː -> aɪ)", Era = "Great Vowel Shift", Target = "iː", Replacement = "aɪ", Enabled = true },
+                new DiachronicRuleSpec { Name = "High Back Diphthongization (*uː -> aʊ)", Era = "Great Vowel Shift", Target = "uː", Replacement = "aʊ", Enabled = true },
+                new DiachronicRuleSpec { Name = "Mid Front Raising (*eː -> iː)", Era = "Great Vowel Shift", Target = "eː", Replacement = "iː", Enabled = true },
+                new DiachronicRuleSpec { Name = "Mid Back Raising (*oː -> uː)", Era = "Great Vowel Shift", Target = "oː", Replacement = "uː", Enabled = true }
+            },
+            new[] { "ˈh l aː f", "ˈtʃ i l d", "ˈm yː s", "ˈb e o r ɣ", "ˈs k i p", "ˈj eː a r" }
+        ),
+        new DiachronicPresetSpec(
+            "high-german-shift",
+            "High German Consonant Shift (Old Saxon -> High German)",
+            "The Second Germanic Sound Shift: post-vocalic spirantization (p->f, t->s, k->x), initial/geminate affrication (p->pf, t->ts), and stop devoicing (d->t, θ->d).",
+            new[]
+            {
+                new DiachronicRuleSpec { Name = "Post-Vocalic Alveolar Spirantization (*t -> s / V__)", Era = "Phase 1: Spirantization", Target = "t", Replacement = "s", PrevPhone = "V", Enabled = true },
+                new DiachronicRuleSpec { Name = "Post-Vocalic Bilabial Spirantization (*p -> f / V__)", Era = "Phase 1: Spirantization", Target = "p", Replacement = "f", PrevPhone = "V", Enabled = true },
+                new DiachronicRuleSpec { Name = "Post-Vocalic Velar Spirantization (*k -> x / V__)", Era = "Phase 1: Spirantization", Target = "k", Replacement = "x", PrevPhone = "V", Enabled = true },
+                new DiachronicRuleSpec { Name = "Initial Alveolar Affrication (*t -> ts / #__)", Era = "Phase 2: Affrication", Target = "t", Replacement = "ts", PrevPhone = "#", Enabled = true },
+                new DiachronicRuleSpec { Name = "Initial Bilabial Affrication (*p -> pf / #__)", Era = "Phase 2: Affrication", Target = "p", Replacement = "pf", PrevPhone = "#", Enabled = true },
+                new DiachronicRuleSpec { Name = "Post-Consonantal Alveolar Affrication (*t -> ts / C__)", Era = "Phase 2: Affrication", Target = "t", Replacement = "ts", PrevPhone = "C", Enabled = true },
+                new DiachronicRuleSpec { Name = "Alveolar Stop Devoicing (*d -> t)", Era = "Phase 3: Devoicing & Hardening", Target = "d", Replacement = "t", Enabled = true },
+                new DiachronicRuleSpec { Name = "Dental Fricative Hardening (*θ -> d)", Era = "Phase 3: Devoicing & Hardening", Target = "θ", Replacement = "d", Enabled = true },
+                new DiachronicRuleSpec { Name = "Word-Final Stop Devoicing (*b -> p / __#)", Era = "Phase 3: Devoicing & Hardening", Target = "b", Replacement = "p", NextPhone = "#", Enabled = true }
+            },
+            new[] { "ˈw a t a r", "ˈp e p e r", "ˈt iː d", "ˈe t a n", "ˈh a r t", "ˈθ u r n", "ˈb e d" }
+        ),
+        new DiachronicPresetSpec(
+            "pie-to-ancient-greek",
+            "Proto-Indo-European -> Classical Greek (Grassmann’s Law & Debuccalization)",
+            "Debuccalization of initial and intervocalic *s (s->h->∅), Grassmann’s Law of aspirate dissimilation, delabialization of labiovelars (kʷ->p/t, gʷ->b), and vocalic resonants.",
+            new[]
+            {
+                new DiachronicRuleSpec { Name = "Initial S-Debuccalization (*s -> h / #__V)", Era = "Proto-Greek Debuccalization", Target = "s", Replacement = "h", PrevPhone = "#", NextPhone = "V", Enabled = true },
+                new DiachronicRuleSpec { Name = "Intervocalic S-Loss (*s -> ∅ / V__V)", Era = "Proto-Greek Debuccalization", Target = "s", Replacement = "∅", PrevPhone = "V", NextPhone = "V", Enabled = true },
+                new DiachronicRuleSpec { Name = "Dental Aspirate Dissimilation (*dʰ -> t / __i)", Era = "Grassmann's Law", Target = "dʰ", Replacement = "t", NextPhone = "i", Enabled = true },
+                new DiachronicRuleSpec { Name = "Bilabial Aspirate Dissimilation (*bʰ -> p / __e)", Era = "Grassmann's Law", Target = "bʰ", Replacement = "p", NextPhone = "e", Enabled = true },
+                new DiachronicRuleSpec { Name = "Aspirate Voicing Neutralization (*bʰ -> pʰ)", Era = "Attic Aspirates", Target = "bʰ", Replacement = "pʰ", Enabled = true },
+                new DiachronicRuleSpec { Name = "Aspirate Voicing Neutralization (*dʰ -> tʰ)", Era = "Attic Aspirates", Target = "dʰ", Replacement = "tʰ", Enabled = true },
+                new DiachronicRuleSpec { Name = "Aspirate Voicing Neutralization (*gʰ -> kʰ)", Era = "Attic Aspirates", Target = "gʰ", Replacement = "kʰ", Enabled = true },
+                new DiachronicRuleSpec { Name = "Voiced Labiovelar to Bilabial (*gʷ -> b)", Era = "Labiovelar Delabialization", Target = "gʷ", Replacement = "b", Enabled = true },
+                new DiachronicRuleSpec { Name = "Voiceless Labiovelar to Bilabial (*kʷ -> p / __o)", Era = "Labiovelar Delabialization", Target = "kʷ", Replacement = "p", NextPhone = "o", Enabled = true },
+                new DiachronicRuleSpec { Name = "Voiceless Labiovelar to Dental (*kʷ -> t / __e)", Era = "Labiovelar Delabialization", Target = "kʷ", Replacement = "t", NextPhone = "e", Enabled = true },
+                new DiachronicRuleSpec { Name = "Vocalic Bilabial Nasal (*m̥ -> a)", Era = "Resonant Vocalization", Target = "m̥", Replacement = "a", Enabled = true },
+                new DiachronicRuleSpec { Name = "Vocalic Alveolar Nasal (*n̥ -> a)", Era = "Resonant Vocalization", Target = "n̥", Replacement = "a", Enabled = true },
+                new DiachronicRuleSpec { Name = "Final Laryngeal Vocalization (*h₂ -> a / __#)", Era = "Laryngeal Outcome", Target = "h₂", Replacement = "a", NextPhone = "#", Enabled = true }
+            },
+            new[] { "ˈs e p t m̥", "ˈs uː s", "ˈdʰ i dʰ eː m i", "ˈbʰ e w gʰ eː", "ˈgʷ o w s", "ˈgʷ e n e h₂" }
         ),
         new DiachronicPresetSpec(
             "romance-lenition",
-            "Western Romance Lenition",
-            "Intervocalic voicing and spirantization of stops (e.g., t -> d between vowels).",
+            "Western Romance Lenition & Palatalization (Latin -> Romance)",
+            "Intervocalic voiced stop loss/spirantization followed by intervocalic voiceless stop voicing + palatalization before front vowels.",
             new[]
             {
-                new DiachronicRuleSpec { Name = "Intervocalic t voicing", Era = "Western Romance", Target = "t", Replacement = "d", PrevPhone = "V", NextPhone = "V", Enabled = true },
-                new DiachronicRuleSpec { Name = "Intervocalic p voicing", Era = "Western Romance", Target = "p", Replacement = "b", PrevPhone = "V", NextPhone = "V", Enabled = true },
-                new DiachronicRuleSpec { Name = "Intervocalic k voicing", Era = "Western Romance", Target = "k", Replacement = "g", PrevPhone = "V", NextPhone = "V", Enabled = true }
-            }
+                new DiachronicRuleSpec { Name = "Intervocalic *d Loss (V_V)", Era = "Vulgar Latin", Target = "d", Replacement = "∅", PrevPhone = "V", NextPhone = "V", Enabled = true },
+                new DiachronicRuleSpec { Name = "Intervocalic *b Spirantization (V_V)", Era = "Vulgar Latin", Target = "b", Replacement = "v", PrevPhone = "V", NextPhone = "V", Enabled = true },
+                new DiachronicRuleSpec { Name = "Intervocalic *p Voicing (V_V)", Era = "Western Romance", Target = "p", Replacement = "b", PrevPhone = "V", NextPhone = "V", Enabled = true },
+                new DiachronicRuleSpec { Name = "Intervocalic *t Voicing (V_V)", Era = "Western Romance", Target = "t", Replacement = "d", PrevPhone = "V", NextPhone = "V", Enabled = true },
+                new DiachronicRuleSpec { Name = "Intervocalic *k Voicing (V_V)", Era = "Western Romance", Target = "k", Replacement = "g", PrevPhone = "V", NextPhone = "V", Enabled = true },
+                new DiachronicRuleSpec { Name = "Velar Palatalization before /i/ (*k -> tʃ)", Era = "Romance Palatalization", Target = "k", Replacement = "tʃ", NextPhone = "i", Enabled = true },
+                new DiachronicRuleSpec { Name = "Velar Palatalization before /e/ (*k -> tʃ)", Era = "Romance Palatalization", Target = "k", Replacement = "tʃ", NextPhone = "e", Enabled = true }
+            },
+            new[] { "w i t a", "k e n t u m", "k a p u t", "f i d e m" }
         ),
         new DiachronicPresetSpec(
             "japanese-h-lenition",
-            "Japanese Consonant Shift (*p -> ɸ -> h)",
-            "Bilabial stop lenition into glottal fricative before non-high vowels.",
+            "Old -> Modern Japanese Consonantal Shift (/p/ -> /ɸ/ -> /h/)",
+            "Labial stop lenition across eras plus alveolar palatalization/affrication before high vowels.",
             new[]
             {
-                new DiachronicRuleSpec { Name = "p to bilabial fricative", Era = "Early Middle Japanese", Target = "p", Replacement = "ɸ", Enabled = true },
-                new DiachronicRuleSpec { Name = "ɸ to h", Era = "Early Modern Japanese", Target = "ɸ", Replacement = "h", Enabled = true }
-            }
+                new DiachronicRuleSpec { Name = "Labial Spirantization (*p -> ɸ)", Era = "Nara -> Heian", Target = "p", Replacement = "ɸ", NextPhone = "V", Enabled = true },
+                new DiachronicRuleSpec { Name = "Pre-High-Front Palatalization (*t -> tʃ / __i)", Era = "Late Middle Japanese", Target = "t", Replacement = "tʃ", NextPhone = "i", Enabled = true },
+                new DiachronicRuleSpec { Name = "Pre-High-Back Affrication (*t -> ts / __u)", Era = "Late Middle Japanese", Target = "t", Replacement = "ts", NextPhone = "u", Enabled = true },
+                new DiachronicRuleSpec { Name = "Delabialization (*ɸ -> h)", Era = "Early Modern Japanese", Target = "ɸ", Replacement = "h", Enabled = true }
+            },
+            new[] { "p a n a", "p i t o", "p u t a", "t u k i" }
         )
     };
 

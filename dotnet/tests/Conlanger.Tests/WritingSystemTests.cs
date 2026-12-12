@@ -96,5 +96,24 @@ public sealed class WritingSystemTests
 		Assert.StartsWith("<svg", svg);
 		Assert.Contains("</svg>", svg);
 	}
+
+	[Fact]
+	public void HistoricalWritingSystems_LoadDistinctScriptsAndRenderSvg()
+	{
+		foreach (var id in new[] { "latin", "old-english", "ancient-greek", "proto-indo-european" })
+		{
+			var prj = ProjectFactory.CreatePresetProject(id);
+			var sample = WritingSystemEngine.GetSampleInput(id);
+			Assert.False(string.IsNullOrWhiteSpace(sample));
+			Assert.NotEmpty(prj.WritingSystem.Glyphs);
+
+			var tokens = WritingSystemEngine.TokenizeRawInput(sample, prj.WritingSystem.Glyphs.Keys);
+			Assert.NotEmpty(tokens);
+			var shaped = WritingSystemEngine.RunShapingGraph(tokens, prj.WritingSystem);
+			var svg = WritingSystemEngine.ExportShapedSvg(shaped, prj.WritingSystem);
+			Assert.StartsWith("<svg", svg);
+			Assert.Contains("</svg>", svg);
+		}
+	}
 }
 
