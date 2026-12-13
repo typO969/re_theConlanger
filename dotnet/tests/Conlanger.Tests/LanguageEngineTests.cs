@@ -675,9 +675,13 @@ public sealed class LanguageEngineTests
 		Assert.Contains(diachronicPresets, p => p.Id == "pie-to-ancient-greek" && p.SampleProtoForms?.Count > 0);
 
 		var topPresets = ProjectFactory.GetTop10Presets();
-		Assert.Equal(15, topPresets.Count);
+		Assert.Equal(19, topPresets.Count);
 
-		foreach (var id in new[] { "latin", "old-english", "ancient-greek", "proto-indo-european" })
+		foreach (var id in new[]
+		{
+			"latin", "old-english", "ancient-greek", "proto-indo-european",
+			"korean", "welsh", "aramaic", "cherokee"
+		})
 		{
 			var project = ProjectFactory.CreatePresetProject(id);
 			Assert.NotEmpty(project.Lexemes);
@@ -699,5 +703,21 @@ public sealed class LanguageEngineTests
 			ScriptLook = ExpressScriptLook.LatinMonumental
 		});
 		Assert.Equal("Roman Imperial Monumental (Lingua Latina)", expressLatin.WritingSystem.Name);
+
+		foreach (var look in new[]
+		{
+			ExpressScriptLook.KoreanHangul,
+			ExpressScriptLook.WelshInsular,
+			ExpressScriptLook.AramaicAbjad,
+			ExpressScriptLook.CherokeeSyllabary
+		})
+		{
+			var built = ExpressLanguageBuilder.BuildFromRecipe(new ExpressLanguageRecipe
+			{
+				Name = $"Test-{look}",
+				ScriptLook = look
+			});
+			Assert.NotEmpty(built.WritingSystem.Glyphs);
+		}
 	}
 }

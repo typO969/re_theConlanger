@@ -54,6 +54,10 @@ function inferPresetIdFromState(state: LanguageProjectState): string {
   if (wsName.includes('русский') || wsName.includes('cyrillic') || wsName.includes('russian')) return 'russian';
   if (wsName.includes('indonesia') || wsName.includes('nusantara')) return 'indonesian';
   if (wsName.includes('cuneiform') || wsName.includes('sumerian') || wsName.includes('eme-ĝir')) return 'sumerian';
+  if (wsName.includes('hangul') || wsName.includes('korean') || wsName.includes('한글')) return 'korean';
+  if (wsName.includes('coelbren') || wsName.includes('welsh') || wsName.includes('cymraeg')) return 'welsh';
+  if (wsName.includes('estrangelo') || wsName.includes('aramaic') || wsName.includes('ܐܪܡܝܐ')) return 'aramaic';
+  if (wsName.includes('cherokee') || wsName.includes('ᏣᎳᎩ')) return 'cherokee';
   return 'default';
 }
 

@@ -139,6 +139,10 @@
                                         <ComboBoxItem Content="Roman Imperial Monumental Lapidary (LTR)" Tag="LatinMonumental" />
                                         <ComboBoxItem Content="Insular Anglo-Saxon &amp; Runes (LTR)" Tag="OldEnglishInsular" />
                                         <ComboBoxItem Content="Classical Greek Script (LTR)" Tag="AncientGreek" />
+                                        <ComboBoxItem Content="Hangul Featural Syllable Blocks (LTR)" Tag="KoreanHangul" />
+                                        <ComboBoxItem Content="Coelbren &amp; Insular Celtic (LTR)" Tag="WelshInsular" />
+                                        <ComboBoxItem Content="Estrangelo Aramaic Abjad (RTL)" Tag="AramaicAbjad" />
+                                        <ComboBoxItem Content="Cherokee Sequoyah Syllabary (LTR)" Tag="CherokeeSyllabary" />
                                         <ComboBoxItem Content="Arabic Flowing Ligatures (RTL)" Tag="ArabicCalligraphy" />
                                         <ComboBoxItem Content="Angular Blackletter / Runic Crest (LTR)" Tag="RunicAngular" />
                                         <ComboBoxItem Content="Vertical Top-to-Bottom Brush Script" Tag="VerticalBrush" />

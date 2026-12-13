@@ -41,7 +41,11 @@ public enum ExpressScriptLook
 	ArabicCalligraphy,
 	RunicAngular,
 	VerticalBrush,
-	SumerianWedge
+	SumerianWedge,
+	KoreanHangul,
+	WelshInsular,
+	AramaicAbjad,
+	CherokeeSyllabary
 }
 
 public sealed class ExpressLanguageRecipe
@@ -179,6 +183,10 @@ public static class ExpressLanguageBuilder
 			ExpressScriptLook.RunicAngular => WritingSystemEngine.CreateForLanguage("german"),
 			ExpressScriptLook.VerticalBrush => WritingSystemEngine.CreateForLanguage("mandarin"),
 			ExpressScriptLook.SumerianWedge => WritingSystemEngine.CreateForLanguage("sumerian"),
+			ExpressScriptLook.KoreanHangul => WritingSystemEngine.CreateForLanguage("korean"),
+			ExpressScriptLook.WelshInsular => WritingSystemEngine.CreateForLanguage("welsh"),
+			ExpressScriptLook.AramaicAbjad => WritingSystemEngine.CreateForLanguage("aramaic"),
+			ExpressScriptLook.CherokeeSyllabary => WritingSystemEngine.CreateForLanguage("cherokee"),
 			_ => WritingSystemEngine.CreateForLanguage("english")
 		};
 	}

@@ -33,7 +33,11 @@ export type ExpressScriptLook =
   | 'SumerianWedge'
   | 'LatinMonumental'
   | 'OldEnglishInsular'
-  | 'AncientGreek';
+  | 'AncientGreek'
+  | 'KoreanHangul'
+  | 'WelshInsular'
+  | 'AramaicAbjad'
+  | 'CherokeeSyllabary';
 
 export interface ExpressLanguageRecipe {
   name: string;
@@ -215,6 +219,14 @@ function buildWritingSystemForLook(look: ExpressScriptLook): WritingSystemConfig
       return createLanguageWritingSystem('old-english');
     case 'AncientGreek':
       return createLanguageWritingSystem('ancient-greek');
+    case 'KoreanHangul':
+      return createLanguageWritingSystem('korean');
+    case 'WelshInsular':
+      return createLanguageWritingSystem('welsh');
+    case 'AramaicAbjad':
+      return createLanguageWritingSystem('aramaic');
+    case 'CherokeeSyllabary':
+      return createLanguageWritingSystem('cherokee');
     default:
       return createLanguageWritingSystem('english');
   }

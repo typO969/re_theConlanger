@@ -98,9 +98,19 @@ public sealed class WritingSystemTests
 	}
 
 	[Fact]
-	public void HistoricalWritingSystems_LoadDistinctScriptsAndRenderSvg()
+	public void HistoricalAndShowcaseWritingSystems_LoadDistinctScriptsAndRenderZeroFallbackSvg()
 	{
-		foreach (var id in new[] { "latin", "old-english", "ancient-greek", "proto-indo-european" })
+		var zeroFallbackIds = new HashSet<string>(StringComparer.Ordinal)
+		{
+			"latin", "old-english", "ancient-greek",
+			"korean", "welsh", "aramaic", "cherokee"
+		};
+
+		foreach (var id in new[]
+		{
+			"latin", "old-english", "ancient-greek", "proto-indo-european",
+			"korean", "welsh", "aramaic", "cherokee"
+		})
 		{
 			var prj = ProjectFactory.CreatePresetProject(id);
 			var sample = WritingSystemEngine.GetSampleInput(id);
@@ -110,10 +120,21 @@ public sealed class WritingSystemTests
 			var tokens = WritingSystemEngine.TokenizeRawInput(sample, prj.WritingSystem.Glyphs.Keys);
 			Assert.NotEmpty(tokens);
 			var shaped = WritingSystemEngine.RunShapingGraph(tokens, prj.WritingSystem);
+			if (zeroFallbackIds.Contains(id))
+				Assert.DoesNotContain(shaped.Trace, t => t.AnchorMode == "Fallback");
+
 			var svg = WritingSystemEngine.ExportShapedSvg(shaped, prj.WritingSystem);
 			Assert.StartsWith("<svg", svg);
 			Assert.Contains("</svg>", svg);
 		}
+
+		var aramaic = ProjectFactory.CreatePresetProject("aramaic");
+		Assert.Equal(FlowDirection.RTL, aramaic.WritingSystem.FlowDirection);
+		Assert.True(aramaic.WritingSystem.CursiveBonding);
+
+		Assert.Equal(FlowDirection.LTR, ProjectFactory.CreatePresetProject("korean").WritingSystem.FlowDirection);
+		Assert.Equal(FlowDirection.LTR, ProjectFactory.CreatePresetProject("welsh").WritingSystem.FlowDirection);
+		Assert.Equal(FlowDirection.LTR, ProjectFactory.CreatePresetProject("cherokee").WritingSystem.FlowDirection);
 	}
 }
 
