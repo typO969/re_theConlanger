@@ -319,7 +319,7 @@ public partial class MainWindow : Window
     {
         MessageBox.Show(
             this,
-            "Conlanger (.NET 10 LTS Desktop Studio)\n" +
+            "Conlanger Studio v2.0.0 (.NET 10 LTS Desktop Studio)\n" +
             "Schema v2 Constructed Language Workbench featuring offline IPA synthesis, vector glyph shaping, TrueType font compilation, and historical sound-change simulation.",
             "About Conlanger",
             MessageBoxButton.OK,
