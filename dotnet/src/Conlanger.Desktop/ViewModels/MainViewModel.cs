@@ -2898,8 +2898,7 @@ public sealed class MainViewModel : ViewModelBase
         }
         if (preset.SampleProtoForms is { Count: > 0 } samples)
             ProtoTestUr = samples[0];
-        if (preset.SampleProtoForms is { Count: > 0 } samples)
-            ProtoTestUr = samples[0];
+        
         PushEvolutionRulesBack();
         SimulateEvolution();
     }
