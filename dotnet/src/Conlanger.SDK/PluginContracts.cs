@@ -12,7 +12,12 @@ public sealed record PluginArgSpec(
     string Description = ""
 );
 
-public sealed record PluginResult(bool Success, string Message);
+public sealed record PluginResult(
+    bool Success,
+    string Message,
+    string? ModifiedProjectJson = null,
+    string? ChangeSummary = null
+);
 
 public sealed class PluginManifest
 {
@@ -26,6 +31,102 @@ public sealed class PluginManifest
     public List<string> Capabilities { get; set; } = new();
     public string EntryAssembly { get; set; } = "";
     public string PluginTypeName { get; set; } = "";
+}
+
+public sealed class ClPluginPhonoRuleSpec
+{
+    [System.Text.Json.Serialization.JsonPropertyName("id")]
+    public string Id { get; set; } = "";
+
+    [System.Text.Json.Serialization.JsonPropertyName("name")]
+    public string Name { get; set; } = "";
+
+    [System.Text.Json.Serialization.JsonPropertyName("description")]
+    public string Description { get; set; } = "";
+
+    [System.Text.Json.Serialization.JsonPropertyName("enabled")]
+    public bool Enabled { get; set; } = true;
+
+    [System.Text.Json.Serialization.JsonPropertyName("steps")]
+    public List<PhonologyRuleSpec> Steps { get; set; } = new();
+}
+
+public sealed class ClPluginActionSpec
+{
+    [System.Text.Json.Serialization.JsonPropertyName("actionId")]
+    public string ActionId { get; set; } = "";
+
+    [System.Text.Json.Serialization.JsonPropertyName("title")]
+    public string Title { get; set; } = "";
+
+    [System.Text.Json.Serialization.JsonPropertyName("category")]
+    public string Category { get; set; } = "Mutate";
+
+    [System.Text.Json.Serialization.JsonPropertyName("description")]
+    public string Description { get; set; } = "";
+
+    [System.Text.Json.Serialization.JsonPropertyName("phonemes")]
+    public List<Phoneme> Phonemes { get; set; } = new();
+
+    [System.Text.Json.Serialization.JsonPropertyName("phonologyRules")]
+    public List<PhonologyRuleSpec> PhonologyRules { get; set; } = new();
+
+    [System.Text.Json.Serialization.JsonPropertyName("diachronicRules")]
+    public List<DiachronicRuleSpec> DiachronicRules { get; set; } = new();
+
+    [System.Text.Json.Serialization.JsonPropertyName("orthographyRules")]
+    public List<OrthRuleEntry> OrthographyRules { get; set; } = new();
+
+    [System.Text.Json.Serialization.JsonPropertyName("affixes")]
+    public List<AffixEntry> Affixes { get; set; } = new();
+
+    [System.Text.Json.Serialization.JsonPropertyName("lexemes")]
+    public List<LexemeEntry> Lexemes { get; set; } = new();
+
+    [System.Text.Json.Serialization.JsonPropertyName("writingSystemGlyphs")]
+    public Dictionary<string, GlyphDefinition> WritingSystemGlyphs { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    [System.Text.Json.Serialization.JsonPropertyName("enablePackPhonoRules")]
+    public bool EnablePackPhonoRules { get; set; }
+
+    [System.Text.Json.Serialization.JsonPropertyName("outputFileName")]
+    public string? OutputFileName { get; set; }
+
+    [System.Text.Json.Serialization.JsonPropertyName("outputContent")]
+    public string? OutputContent { get; set; }
+}
+
+public sealed class ClPluginPack
+{
+    [System.Text.Json.Serialization.JsonPropertyName("schemaVersion")]
+    public int SchemaVersion { get; set; } = 1;
+
+    [System.Text.Json.Serialization.JsonPropertyName("id")]
+    public string Id { get; set; } = "";
+
+    [System.Text.Json.Serialization.JsonPropertyName("name")]
+    public string Name { get; set; } = "";
+
+    [System.Text.Json.Serialization.JsonPropertyName("version")]
+    public string Version { get; set; } = "1.0.0";
+
+    [System.Text.Json.Serialization.JsonPropertyName("author")]
+    public string Author { get; set; } = "";
+
+    [System.Text.Json.Serialization.JsonPropertyName("description")]
+    public string Description { get; set; } = "";
+
+    [System.Text.Json.Serialization.JsonPropertyName("website")]
+    public string Website { get; set; } = "";
+
+    [System.Text.Json.Serialization.JsonPropertyName("capabilities")]
+    public List<string> Capabilities { get; set; } = new();
+
+    [System.Text.Json.Serialization.JsonPropertyName("phonoRules")]
+    public List<ClPluginPhonoRuleSpec> PhonoRules { get; set; } = new();
+
+    [System.Text.Json.Serialization.JsonPropertyName("actions")]
+    public List<ClPluginActionSpec> Actions { get; set; } = new();
 }
 
 public interface ILabContext

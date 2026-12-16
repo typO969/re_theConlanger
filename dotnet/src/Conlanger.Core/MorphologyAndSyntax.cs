@@ -1702,6 +1702,40 @@ public sealed class PipelineRegistry
             if (IsIgnoredBuildPath(dll)) continue;
             LoadExtensionAssembly(dll);
         }
+
+        LoadDeclarativePacksFromDirectory(pluginsDirectory);
+    }
+
+    public void LoadDeclarativePacksFromDirectory(string pluginsDirectory)
+    {
+        if (string.IsNullOrWhiteSpace(pluginsDirectory) || !Directory.Exists(pluginsDirectory))
+            return;
+
+        foreach (var packFile in Directory.EnumerateFiles(pluginsDirectory, "*.clplugin.json", SearchOption.AllDirectories))
+        {
+            if (IsIgnoredBuildPath(packFile)) continue;
+            try
+            {
+                var pack = ClPluginPackEngine.ParsePack(File.ReadAllText(packFile));
+                LoadDeclarativePack(pack);
+            }
+            catch
+            {
+                // Keep pipeline resilient on malformed pack files
+            }
+        }
+    }
+
+    public void LoadDeclarativePack(ClPluginPack pack)
+    {
+        foreach (var pr in ClPluginPackEngine.CreatePhonoRules(pack))
+        {
+            int existingIdx = _phonoRules.FindIndex(x => string.Equals(x.Id, pr.Id, StringComparison.OrdinalIgnoreCase));
+            if (existingIdx >= 0)
+                _phonoRules[existingIdx] = pr;
+            else
+                _phonoRules.Add(pr);
+        }
     }
 
     public void LoadExtensionAssembly(string dllPath)

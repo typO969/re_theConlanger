@@ -27,6 +27,15 @@ public sealed class RenderedGlyphItem
 
 public sealed record ParadigmMatrixRow(string FeatureCombo, string UnderlyingForm, string SurfaceForm, string Orthography, string Origin);
 
+public sealed record PendingPluginChangeSet(
+    string PluginName,
+    string ActionTitle,
+    string SummaryLine,
+    string ValidationSummary,
+    string CapabilityWarning,
+    ProjectDiffResult Diff
+);
+
 public sealed class HistoricalBranchConfigRow : ViewModelBase
 {
     private string _name;
@@ -350,6 +359,7 @@ public sealed class MainViewModel : ViewModelBase
     private string _pluginLogsText = "";
     private string _newPluginFolderPath = "";
     private string? _selectedCustomPluginFolder;
+    private PendingPluginChangeSet? _pendingPluginChanges;
 
     public MainViewModel()
     {
@@ -462,6 +472,9 @@ public sealed class MainViewModel : ViewModelBase
         AddPluginFolderCommand = new AsyncRelayCommand(() => AddCustomPluginFolderAsync(NewPluginFolderPath), () => !string.IsNullOrWhiteSpace(NewPluginFolderPath));
         RemovePluginFolderCommand = new AsyncRelayCommand(() => RemoveCustomPluginFolderAsync(SelectedCustomPluginFolder), () => !string.IsNullOrWhiteSpace(SelectedCustomPluginFolder));
         RunActionCommand = new AsyncRelayCommand(p => RunPluginActionAsync(p as DiscoveredAction));
+        ApplyPendingPluginChangesCommand = new RelayCommand(ApplyPendingPluginChanges, () => _pendingPluginChanges is not null);
+        DiscardPendingPluginChangesCommand = new RelayCommand(DiscardPendingPluginChanges, () => _pendingPluginChanges is not null);
+        CreateStarterPackCommand = new AsyncRelayCommand(CreateStarterDeclarativePackAsync);
 
         ComparativeBranches.Add(new HistoricalBranchConfigRow("b1", "Northern Branch", "grimms-law", false, SimulateComparativeTree));
         ComparativeBranches.Add(new HistoricalBranchConfigRow("b2", "Southern Branch", "romance-lenition", false, SimulateComparativeTree));
@@ -553,6 +566,7 @@ public sealed class MainViewModel : ViewModelBase
     public ObservableCollection<DiscoveredAction> Actions { get; } = new();
     public ObservableCollection<PluginActionArgRow> ActionArgs { get; } = new();
     public ObservableCollection<ExecutedPluginOutput> PluginOutputs { get; } = new();
+    public ObservableCollection<ProjectDiffEntry> PendingPluginDiffEntries { get; } = new();
     public ObservableCollection<string> CustomPluginFolders { get; } = new();
     public ObservableCollection<string> ActivePluginSearchPaths { get; } = new();
     public ObservableCollection<DiachronicRuleSpec> DiachronicRulesCollection { get; } = new();
@@ -1543,6 +1557,20 @@ public sealed class MainViewModel : ViewModelBase
         get => _selectedCustomPluginFolder;
         set { if (SetField(ref _selectedCustomPluginFolder, value)) RemovePluginFolderCommand.RaiseCanExecuteChanged(); }
     }
+    public PendingPluginChangeSet? PendingPluginChanges
+    {
+        get => _pendingPluginChanges;
+        private set
+        {
+            if (SetField(ref _pendingPluginChanges, value))
+            {
+                OnPropertyChanged(nameof(HasPendingPluginChanges));
+                ApplyPendingPluginChangesCommand.RaiseCanExecuteChanged();
+                DiscardPendingPluginChangesCommand.RaiseCanExecuteChanged();
+            }
+        }
+    }
+    public bool HasPendingPluginChanges => _pendingPluginChanges is not null;
 
     // Commands
     public AsyncRelayCommand NewProjectCommand { get; }
@@ -1618,6 +1646,9 @@ public sealed class MainViewModel : ViewModelBase
     public AsyncRelayCommand AddPluginFolderCommand { get; }
     public AsyncRelayCommand RemovePluginFolderCommand { get; }
     public AsyncRelayCommand RunActionCommand { get; }
+    public RelayCommand ApplyPendingPluginChangesCommand { get; }
+    public RelayCommand DiscardPendingPluginChangesCommand { get; }
+    public AsyncRelayCommand CreateStarterPackCommand { get; }
 
     private void PopulatePipelineOptions()
     {
@@ -2711,7 +2742,12 @@ public sealed class MainViewModel : ViewModelBase
         if (!_isDesignMode)
         {
             foreach (var p in discovered)
-                _pipelineRegistry.LoadExtensionAssembly(p.DllPath);
+            {
+                if (p.IsDeclarativePack && p.DeclarativePack is not null)
+                    _pipelineRegistry.LoadDeclarativePack(p.DeclarativePack);
+                else
+                    _pipelineRegistry.LoadExtensionAssembly(p.DllPath);
+            }
             foreach (var dir in CustomPluginFolders)
                 _pipelineRegistry.LoadExtensionsFromDirectory(dir);
 
@@ -2719,6 +2755,38 @@ public sealed class MainViewModel : ViewModelBase
             RebuildPipelinePhonoItems();
         }
         AppendPluginLog($"Discovered {Plugins.Count} plugin(s), {Actions.Count} action(s) across {ActivePluginSearchPaths.Count} search folder(s); {_pipelineRegistry.PhonoRules.Count} pipeline phonology rule(s).");
+    }
+
+    public async Task ImportDeclarativePackFromFileAsync(string filePath)
+    {
+        try
+        {
+            var dest = await PluginService.ImportDeclarativePackAsync(filePath);
+            LoadPluginsCatalog();
+            AppendPluginLog($"[Pack Imported] Installed {Path.GetFileName(dest)} to {ProjectPersistence.UserPluginsDir}");
+            StatusMessage = $"Imported plugin pack {Path.GetFileName(dest)}";
+        }
+        catch (Exception ex)
+        {
+            AppendPluginLog($"[Pack Import Error] {ex.Message}");
+            StatusMessage = $"Failed to import plugin pack: {ex.Message}";
+        }
+    }
+
+    public async Task CreateStarterDeclarativePackAsync()
+    {
+        try
+        {
+            var dest = await PluginService.CreateStarterDeclarativePackAsync();
+            LoadPluginsCatalog();
+            AppendPluginLog($"[Pack Created] Starter .clplugin.json written to {dest}");
+            StatusMessage = $"Created starter pack: {Path.GetFileName(dest)}";
+        }
+        catch (Exception ex)
+        {
+            AppendPluginLog($"[Pack Error] {ex.Message}");
+            StatusMessage = $"Failed to create starter pack: {ex.Message}";
+        }
     }
 
     private async Task RunPluginActionAsync(DiscoveredAction? action)
@@ -2730,7 +2798,7 @@ public sealed class MainViewModel : ViewModelBase
 
         PushCollectionsBackToProject();
         var argDict = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
-        foreach (var row in ActionArgs) argDict[row.Key] = row.Value;
+        foreach (var row in ActionArgs) argDict[row.Key] = ParsePluginArgValue(row);
 
         StatusMessage = $"Running {act.Title}...";
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(12));
@@ -2739,7 +2807,75 @@ public sealed class MainViewModel : ViewModelBase
         AppendPluginLog(logLine);
         foreach (var f in files) PluginOutputs.Insert(0, f);
         if (files.Count > 0) SelectedPluginOutput = files[0];
+
+        if (res.Success && !string.IsNullOrWhiteSpace(res.ModifiedProjectJson))
+        {
+            try
+            {
+                var candidate = ProjectFactory.FromJson(res.ModifiedProjectJson);
+                var diff = ProjectDiffEngine.ComputeDiff(_project, candidate);
+                if (diff.HasChanges)
+                {
+                    int errs = diff.ValidationIssues.Count(i => i.Severity == DiagnosticSeverity.Error);
+                    int warns = diff.ValidationIssues.Count(i => i.Severity == DiagnosticSeverity.Warning);
+                    bool lacksCap = !plugin.Manifest.Capabilities.Any(c =>
+                        string.Equals(c, "UnifiedProjectWrite", StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(c, "ProjectWrite", StringComparison.OrdinalIgnoreCase));
+
+                    ReplaceCollection(PendingPluginDiffEntries, diff.Entries);
+                    PendingPluginChanges = new PendingPluginChangeSet(
+                        plugin.Manifest.Name,
+                        act.Title,
+                        string.IsNullOrWhiteSpace(res.ChangeSummary) ? diff.SummaryLine : $"{res.ChangeSummary} ({diff.SummaryLine})",
+                        $"Post-apply diagnostics: {errs} error(s), {warns} warning(s)",
+                        lacksCap ? "Notice: plugin manifest does not declare UnifiedProjectWrite capability — inspect diff carefully before applying." : "",
+                        diff);
+
+                    AppendPluginLog($"[Diff Preview Staged] {plugin.Manifest.Name} → {act.Title}: {diff.SummaryLine}");
+                    StatusMessage = $"Staged {diff.SummaryLine} — review Diff Preview to Apply or Discard.";
+                    return;
+                }
+            }
+            catch (Exception ex)
+            {
+                AppendPluginLog($"[Diff Error] Failed to parse modified project JSON: {ex.Message}");
+            }
+        }
+
         StatusMessage = res.Message;
+    }
+
+    private static object? ParsePluginArgValue(PluginActionArgRow row) =>
+        row.ArgType switch
+        {
+            PluginArgType.Bool => bool.TryParse(row.Value, out var b) ? b : false,
+            PluginArgType.Number => int.TryParse(row.Value, out var i) ? i : (double.TryParse(row.Value, out var d) ? d : row.Value),
+            _ => row.Value
+        };
+
+    private void ApplyPendingPluginChanges()
+    {
+        var pending = PendingPluginChanges;
+        if (pending is null) return;
+
+        LoadProject(pending.Diff.NormalizedProject, CurrentFileName, CurrentFilePath, recordHistory: true);
+        UndoCommand.RaiseCanExecuteChanged();
+        RedoCommand.RaiseCanExecuteChanged();
+        AppendPluginLog($"[Applied] {pending.PluginName} ({pending.ActionTitle}): {pending.Diff.SummaryLine} (Undo available).");
+        PendingPluginDiffEntries.Clear();
+        PendingPluginChanges = null;
+        StatusMessage = $"Applied plugin changes ({pending.Diff.SummaryLine}). Press Ctrl+Z to Undo.";
+    }
+
+    private void DiscardPendingPluginChanges()
+    {
+        var pending = PendingPluginChanges;
+        if (pending is null) return;
+
+        AppendPluginLog($"[Discarded] {pending.PluginName} ({pending.ActionTitle}): {pending.Diff.SummaryLine}");
+        PendingPluginDiffEntries.Clear();
+        PendingPluginChanges = null;
+        StatusMessage = "Discarded pending plugin changes.";
     }
 
     private void AppendPluginLog(string line)

@@ -6,7 +6,7 @@
   "Description": "Generates sample lexicon candidates and simulates diachronic sound change directly from LanguageProject.",
   "Website": "https://github.com/typO969/theConlanger",
   "IsolationMode": "OutOfProcess",
-  "Capabilities": [ "OutputFiles", "UnifiedProjectRead", "PipelinePhonoRule" ],
+  "Capabilities": [ "OutputFiles", "UnifiedProjectRead", "UnifiedProjectWrite", "PipelinePhonoRule" ],
   "EntryAssembly": "EvolutionSimPlugin.dll",
   "PluginTypeName": "EvolutionSimPlugin.Plugin"
 }

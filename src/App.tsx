@@ -21,6 +21,7 @@ import {
   saveRecentProject,
 } from './core/projectHistory';
 import { downloadTextFile } from './core/download';
+import { syncSavedPluginPacksToEngine } from './core/plugins';
 import { exportGrammarSketchHtml, exportGrammarSketchMarkdown } from './core/sketchExporter';
 import {
   AppPreferences,
@@ -106,7 +107,10 @@ function mapPreferenceIntonation(style: AppPreferences['defaultIntonationStyle']
 }
 
 export const App: React.FC = () => {
-  const [initialLoaded] = useState(() => loadAutosavedProject());
+  const [initialLoaded] = useState(() => {
+    syncSavedPluginPacksToEngine();
+    return loadAutosavedProject();
+  });
   const [projectState, setProjectState] = useState<LanguageProjectState>(() =>
     initialLoaded ? initialLoaded.state : createDefaultProjectState()
   );

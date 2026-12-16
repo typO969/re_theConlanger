@@ -1,4 +1,6 @@
 using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Conlanger.SDK;
 
 namespace EvolutionSimPlugin;
@@ -6,6 +8,14 @@ namespace EvolutionSimPlugin;
 public sealed class Plugin : IPlugin, IPipelineExtensionProvider
 {
     private ILabContext? _ctx;
+
+    private static readonly JsonSerializerOptions JsonOpts = new()
+    {
+        WriteIndented = true,
+        PropertyNamingPolicy = null,
+        PropertyNameCaseInsensitive = true,
+        Converters = { new JsonStringEnumConverter() }
+    };
 
     public string Id => "conlanger.evolution-sim";
     public string Name => "Evolution Simulator";
@@ -17,7 +27,8 @@ public sealed class Plugin : IPlugin, IPipelineExtensionProvider
         Actions =
         [
             new GenerateSamplesAction(() => _ctx!),
-            new SimulateDriftAction(() => _ctx!)
+            new SimulateDriftAction(() => _ctx!),
+            new SeedGeneratedRootsAction(() => _ctx!)
         ];
     }
 
@@ -95,27 +106,32 @@ public sealed class Plugin : IPlugin, IPipelineExtensionProvider
         public string ActionId => "simulate-drift";
         public string Title => "Simulate diachronic drift";
         public string Category => "Simulate";
-        public string Description => "Evolves lexicon URs through N generations of enabled phonology rules.";
+        public string Description => "Evolves lexicon URs through N generations of enabled phonology rules (optionally staging updated URs for Diff Preview).";
         public IReadOnlyList<PluginArgSpec> Args =>
         [
             new("generations", "Generations", PluginArgType.Number, 2, null, true, "Number of sound-change passes."),
-            new("sampleCount", "Sample Stems", PluginArgType.Number, 15, null, false, "Sample generated roots to include.")
+            new("sampleCount", "Sample Stems", PluginArgType.Number, 15, null, false, "Sample generated roots to include."),
+            new("applyToProject", "Apply evolved URs to Lexicon", PluginArgType.Bool, false, null, false, "Stage updated URs for Diff Preview & Undo.")
         ];
 
         public Task<PluginResult> RunAsync(LanguageProject project, IReadOnlyDictionary<string, object?> args, CancellationToken ct)
         {
             int generations = args.TryGetValue("generations", out var gObj) && int.TryParse(gObj?.ToString(), out var g) ? Math.Clamp(g, 1, 20) : 2;
             int samples = args.TryGetValue("sampleCount", out var sObj) && int.TryParse(sObj?.ToString(), out var s) ? Math.Clamp(s, 1, 100) : 15;
+            bool applyToProject = args.TryGetValue("applyToProject", out var aObj) && bool.TryParse(aObj?.ToString(), out var ap) && ap;
 
+            var clone = JsonSerializer.Deserialize<LanguageProject>(JsonSerializer.Serialize(project, JsonOpts), JsonOpts) ?? project;
             var ctx = ctxAccessor();
             var sb = new StringBuilder();
             sb.AppendLine($"Diachronic Evolution Report for {project.Name} ({generations} generations)");
             sb.AppendLine(new string('=', 60));
 
-            foreach (var lex in project.Lexemes)
+            int changedCount = 0;
+            foreach (var lex in clone.Lexemes)
             {
                 ct.ThrowIfCancellationRequested();
                 var phones = lex.UR.Split(' ', StringSplitOptions.RemoveEmptyEntries).ToList();
+                var initialJoined = string.Join(" ", phones);
                 var stages = new List<string> { string.Join("", phones) };
                 for (int gen = 0; gen < generations; gen++)
                 {
@@ -130,6 +146,17 @@ public sealed class Plugin : IPlugin, IPipelineExtensionProvider
                     }
                     stages.Add(string.Join("", phones));
                 }
+                var evolvedJoined = string.Join(" ", phones);
+                if (!string.Equals(initialJoined, evolvedJoined, StringComparison.Ordinal))
+                {
+                    changedCount++;
+                    if (applyToProject)
+                    {
+                        if (string.IsNullOrWhiteSpace(lex.ProtoUR))
+                            lex.ProtoUR = initialJoined;
+                        lex.UR = evolvedJoined;
+                    }
+                }
                 sb.AppendLine($"{lex.Lemma} ({lex.Pos}): {string.Join(" -> ", stages)}");
             }
 
@@ -143,7 +170,112 @@ public sealed class Plugin : IPlugin, IPipelineExtensionProvider
             writer.Write(sb.ToString());
 
             ctx.Log($"Evolution simulation wrote {generations} generations.");
-            return Task.FromResult(new PluginResult(true, $"Simulated {generations} generations for {project.Lexemes.Count} lexemes and {generated.Count} roots."));
+            string? modJson = applyToProject && changedCount > 0 ? JsonSerializer.Serialize(clone, JsonOpts) : null;
+            string? summary = applyToProject && changedCount > 0 ? $"Evolved {changedCount} lexeme UR(s) across {generations} generation(s)" : null;
+            string msg = applyToProject
+                ? $"Simulated {generations} generations ({changedCount} lexeme URs staged for review)."
+                : $"Simulated {generations} generations for {project.Lexemes.Count} lexemes and {generated.Count} roots.";
+            return Task.FromResult(new PluginResult(true, msg, modJson, summary));
+        }
+    }
+
+    private sealed class SeedGeneratedRootsAction(Func<ILabContext> ctxAccessor) : IPluginAction
+    {
+        public string ActionId => "seed-generated-roots";
+        public string Title => "Seed generated roots into lexicon";
+        public string Category => "Mutate";
+        public string Description => "Generates phonotactically legal words and stages them as new lexicon entries for Diff Preview & Undo.";
+        public IReadOnlyList<PluginArgSpec> Args =>
+        [
+            new("count", "Count", PluginArgType.Number, 6, null, true, "Number of candidate stems to add."),
+            new("syllables", "Syllables", PluginArgType.Number, 2, null, true, "Syllables per generated root."),
+            new("pos", "Part of Speech", PluginArgType.Select, "N", ["N", "V", "ADJ", "ADV"], true, "POS assigned to seeded roots.")
+        ];
+
+        public Task<PluginResult> RunAsync(LanguageProject project, IReadOnlyDictionary<string, object?> args, CancellationToken ct)
+        {
+            int count = args.TryGetValue("count", out var cObj) && int.TryParse(cObj?.ToString(), out var c) ? Math.Clamp(c, 1, 50) : 6;
+            int syllables = args.TryGetValue("syllables", out var sObj) && int.TryParse(sObj?.ToString(), out var s) ? Math.Clamp(s, 1, 5) : 2;
+            string pos = args.TryGetValue("pos", out var pObj) && !string.IsNullOrWhiteSpace(pObj?.ToString()) ? pObj.ToString()! : "N";
+
+            var ctx = ctxAccessor();
+            var words = ctx.GenerateSampleWords(project, count, syllables, seed: project.Lexemes.Count * 31 + 42);
+            if (words.Count == 0)
+                return Task.FromResult(new PluginResult(false, "Inventory has no phonemes to generate candidate stems."));
+
+            var clone = JsonSerializer.Deserialize<LanguageProject>(JsonSerializer.Serialize(project, JsonOpts), JsonOpts) ?? project;
+            var inventorySymbols = clone.Phonemes.Select(p => p.Symbol).Where(s => !string.IsNullOrEmpty(s)).OrderByDescending(s => s.Length).ToList();
+            var existingLemmas = clone.Lexemes.Select(l => l.Lemma).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            var added = new List<LexemeEntry>();
+            int idx = 1;
+            foreach (var word in words)
+            {
+                ct.ThrowIfCancellationRequested();
+                string lemma = $"coin_{pos.ToLowerInvariant()}_{idx}";
+                while (existingLemmas.Contains(lemma))
+                {
+                    idx++;
+                    lemma = $"coin_{pos.ToLowerInvariant()}_{idx}";
+                }
+                existingLemmas.Add(lemma);
+                idx++;
+
+                string ur = SegmentToPhones(word, inventorySymbols);
+                var entry = new LexemeEntry
+                {
+                    Lemma = lemma,
+                    Pos = pos,
+                    UR = ur,
+                    Gloss = $"{word} (coined)",
+                    Etymology = "Plugin: Evolution Simulator"
+                };
+                clone.Lexemes.Add(entry);
+                added.Add(entry);
+            }
+
+            using var stream = ctx.CreateOutput("seeded-roots.txt");
+            using var writer = new StreamWriter(stream, Encoding.UTF8);
+            foreach (var e in added)
+                writer.WriteLine($"{e.Lemma}\t{e.Pos}\t/{e.UR}/");
+
+            string summary = $"+{added.Count} generated {pos} lexeme(s)";
+            return Task.FromResult(new PluginResult(
+                true,
+                $"Prepared {added.Count} generated {pos} root(s) for review.",
+                JsonSerializer.Serialize(clone, JsonOpts),
+                summary));
+        }
+
+        private static string SegmentToPhones(string word, List<string> inventorySymbols)
+        {
+            var outPhones = new List<string>();
+            int i = 0;
+            while (i < word.Length)
+            {
+                string? matched = null;
+                foreach (var sym in inventorySymbols)
+                {
+                    if (i + sym.Length <= word.Length &&
+                        string.CompareOrdinal(word, i, sym, 0, sym.Length) == 0)
+                    {
+                        matched = sym;
+                        break;
+                    }
+                }
+                if (matched is not null)
+                {
+                    outPhones.Add(matched);
+                    i += matched.Length;
+                }
+                else
+                {
+                    if (!char.IsWhiteSpace(word[i]))
+                        outPhones.Add(word[i].ToString());
+                    i++;
+                }
+            }
+            return string.Join(" ", outPhones);
         }
     }
 }

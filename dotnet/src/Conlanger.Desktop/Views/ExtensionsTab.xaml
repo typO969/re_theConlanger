@@ -13,6 +13,7 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" MinHeight="200" />
         </Grid.RowDefinitions>
 
@@ -35,7 +36,7 @@
         </Border>
 
         <!-- Row 1: Custom Plugin Folders & Automatic Search Paths -->
-        <GroupBox Grid.Row="1" Visibility="{Binding IsAdvancedMode, Converter={StaticResource BoolToVis}}" Header="Plugin Discovery Folders (Auto-scans solution /plugins + bin\x64\Debug builds + Custom Folders)">
+        <GroupBox Grid.Row="1" Visibility="{Binding IsAdvancedMode, Converter={StaticResource BoolToVis}}" Header="Plugin Discovery Folders (.NET DLLs + Cross-Platform .clplugin.json Packs)">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="1.2*" MinWidth="240" />
@@ -45,10 +46,12 @@
 
                 <DockPanel Grid.Column="0" Margin="0,0,4,0">
                     <WrapPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,6">
-                        <TextBox Text="{Binding NewPluginFolderPath, UpdateSourceTrigger=PropertyChanged}" Width="260" ToolTip="Custom folder containing compiled Conlanger .dll plugins" Margin="0,0,6,0" />
+                        <TextBox Text="{Binding NewPluginFolderPath, UpdateSourceTrigger=PropertyChanged}" Width="240" ToolTip="Custom folder containing compiled Conlanger .dll plugins or .clplugin.json packs" Margin="0,0,6,0" />
                         <Button Content="Browse..." Click="OnBrowsePluginFolderClick" ToolTip="Browse disk for a plugin directory" />
                         <Button Content="+ Add Folder" Command="{Binding AddPluginFolderCommand}" ToolTip="Add folder to active plugin search list" />
                         <Button Content="Remove Selected" Command="{Binding RemovePluginFolderCommand}" ToolTip="Stop scanning selected folder" />
+                        <Button Content="Import .clplugin.json..." Click="OnImportDeclarativePackClick" ToolTip="Install a cross-platform .clplugin.json pack into your user plugins folder" />
+                        <Button Content="Create Starter Pack" Command="{Binding CreateStarterPackCommand}" ToolTip="Create a working starter .clplugin.json pack in your user plugins folder" />
                         <Button Content="Open User Plugins Dir" Click="OnOpenUserPluginsDirClick" ToolTip="Open user plugins folder in File Explorer" />
                     </WrapPanel>
                     <ListBox ItemsSource="{Binding CustomPluginFolders}"
@@ -72,7 +75,7 @@
         </GroupBox>
 
         <!-- Row 2: Phase 4 Runtime Pipeline Stage Swapper -->
-        <GroupBox Grid.Row="2" Header="Runtime Pipeline Stage Swapper (Built-In + Loaded Plugin Modules)">
+        <GroupBox Grid.Row="2" Header="Runtime Pipeline Stage Swapper (Built-In + Loaded Plugin &amp; Pack Modules)">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -128,8 +131,58 @@
             </WrapPanel>
         </Border>
 
-        <!-- Row 4: Interactive Plugin Runner & Output Viewer -->
-        <Grid Grid.Row="4">
+        <!-- Row 4: Mutating Plugin Diff Preview & Undo Approval Bar -->
+        <GroupBox Grid.Row="4"
+                  Visibility="{Binding HasPendingPluginChanges, Converter={StaticResource BoolToVis}}"
+                  Header="Pending Project Changes (Review Diff Before Applying)"
+                  Margin="0,0,0,8">
+            <DockPanel>
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Content="Apply Changes (with Undo)"
+                                Command="{Binding ApplyPendingPluginChangesCommand}"
+                                Background="{DynamicResource PrimaryButtonBackgroundBrush}"
+                                Foreground="{DynamicResource PrimaryButtonForegroundBrush}"
+                                Padding="12,4"
+                                Margin="0,0,8,0"
+                                ToolTip="Commit these plugin changes to your project history (Ctrl+Z undoes cleanly)." />
+                        <Button Content="Discard"
+                                Command="{Binding DiscardPendingPluginChangesCommand}"
+                                Padding="10,4"
+                                ToolTip="Discard staged plugin edits without changing your project." />
+                    </StackPanel>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock FontWeight="SemiBold">
+                            <Run Text="{Binding PendingPluginChanges.PluginName, Mode=OneWay}" />
+                            <Run Text=" — " />
+                            <Run Text="{Binding PendingPluginChanges.ActionTitle, Mode=OneWay}" />
+                        </TextBlock>
+                        <TextBlock FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}">
+                            <Run Text="{Binding PendingPluginChanges.SummaryLine, Mode=OneWay}" />
+                            <Run Text="  ·  " />
+                            <Run Text="{Binding PendingPluginChanges.ValidationSummary, Mode=OneWay}" />
+                        </TextBlock>
+                        <TextBlock FontSize="11.5"
+                                   Foreground="{DynamicResource InfoSoftForegroundBrush}"
+                                   Text="{Binding PendingPluginChanges.CapabilityWarning, Mode=OneWay}" />
+                    </StackPanel>
+                </DockPanel>
+                <DataGrid ItemsSource="{Binding PendingPluginDiffEntries}"
+                          AutoGenerateColumns="False"
+                          IsReadOnly="True"
+                          MaxHeight="155">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Change" Binding="{Binding ChangeType}" Width="80" />
+                        <DataGridTextColumn Header="Subsystem" Binding="{Binding Category}" Width="125" />
+                        <DataGridTextColumn Header="Item" Binding="{Binding Target}" Width="210" />
+                        <DataGridTextColumn Header="Detail" Binding="{Binding Detail}" Width="*" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </DockPanel>
+        </GroupBox>
+
+        <!-- Row 5: Interactive Plugin Runner & Output Viewer -->
+        <Grid Grid.Row="5">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="1.15*" MinWidth="220" />
                 <ColumnDefinition Width="6" />

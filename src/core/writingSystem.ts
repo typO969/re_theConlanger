@@ -808,6 +808,10 @@ function createOldEnglishWritingSystem(): WritingSystemConfig {
   glyphs['ēa'] = ins('ēa', 'ēa', `${glyphs.ea.svgPath} M 18 20 L 46 20`, { advanceWidth: 84 });
   glyphs.eo = ins('eo', 'eo', 'M 18 50 L 46 48 C 48 30, 18 30, 18 50 C 18 72, 42 72, 46 62 M 68 34 C 88 34, 88 72, 68 72 C 48 72, 48 34, 68 34', { advanceWidth: 84 });
   glyphs['ēo'] = ins('ēo', 'ēo', `${glyphs.eo.svgPath} M 18 20 L 46 20`, { advanceWidth: 84 });
+  glyphs.ea = ins('ea', 'ea', 'M 18 50 L 46 48 C 48 30, 18 30, 18 50 C 18 72, 42 72, 46 62 M 54 38 C 68 30, 84 34, 84 52 L 84 72 M 84 50 C 52 48, 52 74, 84 68', { advanceWidth: 84 });
+  glyphs['ēa'] = ins('ēa', 'ēa', `${glyphs.ea.svgPath} M 18 20 L 46 20`, { advanceWidth: 84 });
+  glyphs.eo = ins('eo', 'eo', 'M 18 50 L 46 48 C 48 30, 18 30, 18 50 C 18 72, 42 72, 46 62 M 68 34 C 88 34, 88 72, 68 72 C 48 72, 48 34, 68 34', { advanceWidth: 84 });
+  glyphs['ēo'] = ins('ēo', 'ēo', `${glyphs.eo.svgPath} M 18 20 L 46 20`, { advanceWidth: 84 });
 
   return {
     name: 'Insular & Anglo-Saxon Script (Englisc)',

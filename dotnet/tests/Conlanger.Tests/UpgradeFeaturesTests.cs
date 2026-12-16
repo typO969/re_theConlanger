@@ -331,6 +331,65 @@ public sealed class UpgradeFeaturesTests
 		Assert.Equal(new[] { "pʼ", "a" }, MorphologyEngine.SplitPhones("pʼa"));
 		Assert.Equal(new[] { "tʃʼ", "a" }, MorphologyEngine.SplitPhones("tʃʼa"));
 	}
+
+	[Fact]
+	public void PluginSystem_ComputesStructuredProjectDiffAndSupportsBackwardCompatiblePluginResult()
+	{
+		var legacyResult = new PluginResult(true, "OK");
+		Assert.Null(legacyResult.ModifiedProjectJson);
+		Assert.Null(legacyResult.ChangeSummary);
+
+		var before = ProjectFactory.CreateStarterProject();
+		var after = ProjectFactory.FromJson(ProjectFactory.ToJson(before));
+		after.Lexemes.Add(new LexemeEntry { Lemma = "starlight", Pos = "N", UR = "s t a r", Gloss = "starlight" });
+		after.PhonologyRules.Add(new PhonologyRuleSpec { Name = "Test Rule", Target = "p", Replacement = "b", PrevPhone = "V", NextPhone = "V", Enabled = true });
+		after.Phonemes.RemoveAt(0);
+
+		var diff = ProjectDiffEngine.ComputeDiff(before, after);
+		Assert.True(diff.HasChanges);
+		Assert.Equal(2, diff.AddedCount);
+		Assert.Equal(1, diff.RemovedCount);
+		Assert.Contains(diff.Entries, e => e.Category == "Lexeme" && e.ChangeType == ProjectDiffChangeType.Added && e.Target.Contains("starlight"));
+		Assert.Contains(diff.Entries, e => e.Category == "Phonology Rule" && e.ChangeType == ProjectDiffChangeType.Added && e.Target.Contains("Test Rule"));
+		Assert.Contains(diff.Entries, e => e.Category == "Phoneme" && e.ChangeType == ProjectDiffChangeType.Removed);
+	}
+
+	[Fact]
+	public void ClPluginPackEngine_RoundTripsPackExecutesMutatingActionAndRegistersPipelinePhonoRule()
+	{
+		var starterPack = ClPluginPackEngine.CreateStarterPack();
+		string json = ClPluginPackEngine.SerializePack(starterPack);
+		var parsed = ClPluginPackEngine.ParsePack(json);
+
+		Assert.Equal(starterPack.Id, parsed.Id);
+		Assert.Single(parsed.PhonoRules);
+		Assert.Single(parsed.Actions);
+
+		var project = ProjectFactory.CreateStarterProject();
+		var (res, outFile, outContent) = ClPluginPackEngine.ExecutePackAction(parsed, parsed.Actions[0], project);
+		Assert.True(res.Success);
+		Assert.False(string.IsNullOrWhiteSpace(res.ModifiedProjectJson));
+		Assert.Equal("pack-install-notes.md", outFile);
+		Assert.Contains("Community Nasal Pack", outContent);
+
+		var modified = ProjectFactory.FromJson(res.ModifiedProjectJson!);
+		var diff = ProjectDiffEngine.ComputeDiff(project, modified);
+		Assert.True(diff.HasChanges);
+		Assert.Contains(diff.Entries, e => e.Category == "Lexeme" && e.Target.Contains("sunfire"));
+		Assert.Contains(diff.Entries, e => e.Category == "Pipeline Phono Rule" && e.Target == "pack-nasal-place-assimilation");
+
+		var registry = PipelineRegistry.CreateDefaultWithPlugins();
+		registry.LoadDeclarativePack(parsed);
+		var engine = new LangEngine(registry);
+		var pluginRules = engine.ResolvePluginRules(modified);
+		Assert.Contains(pluginRules, r => r.Id == "pack-nasal-place-assimilation");
+
+		var derivedBilabial = PhonologyEngine.Derive(["s", "a", "n", "p", "a"], modified, pluginRules);
+		Assert.Equal(new[] { "s", "a", "m", "p", "a" }, derivedBilabial.SurfacePhones);
+
+		var derivedVelar = PhonologyEngine.Derive(["s", "a", "n", "k", "a"], modified, pluginRules);
+		Assert.Equal(new[] { "s", "a", "ŋ", "k", "a" }, derivedVelar.SurfacePhones);
+	}
 }
 
 

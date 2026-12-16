@@ -3596,6 +3596,22 @@ export const DEFAULT_PIPELINE_SELECTION: PipelineSelection = {
   enabledPhonoPluginRules: [],
 };
 
+let customPluginPhonoRules: PluginPhonoRule[] = [];
+
+export function setCustomPluginPhonoRules(rules: readonly PluginPhonoRule[]): void {
+  customPluginPhonoRules = [...rules];
+}
+
+export function getAllPluginPhonoRules(): readonly PluginPhonoRule[] {
+  const merged: PluginPhonoRule[] = [...BUILTIN_PLUGIN_PHONO_RULES];
+  for (const r of customPluginPhonoRules) {
+    const idx = merged.findIndex((x) => x.id.toLowerCase() === r.id.toLowerCase());
+    if (idx >= 0) merged[idx] = r;
+    else merged.push(r);
+  }
+  return merged;
+}
+
 export class LangEngine {
   public readonly phonology: Phonology;
   public readonly morphology: Morphology;
@@ -7254,7 +7270,7 @@ export function buildEngineFromState(state: LanguageProjectState): LangEngine {
   const tactics = new Phonotactics(state.Phonotactics);
   const pipeline = state.Pipeline ?? DEFAULT_PIPELINE_SELECTION;
   const syntaxConfig = normalizeSyntaxConfig(state.SyntaxConfig);
-  const activePluginRules = BUILTIN_PLUGIN_PHONO_RULES.filter((r) =>
+  const activePluginRules = getAllPluginPhonoRules().filter((r) =>
     pipeline.enabledPhonoPluginRules.includes(r.id)
   );
 

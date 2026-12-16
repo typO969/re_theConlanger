@@ -375,7 +375,9 @@ public sealed record DiscoveredAction(
 public sealed record DiscoveredPlugin(
     PluginManifest Manifest,
     string DllPath,
-    IReadOnlyList<DiscoveredAction> Actions
+    IReadOnlyList<DiscoveredAction> Actions,
+    bool IsDeclarativePack = false,
+    ClPluginPack? DeclarativePack = null
 );
 
 public sealed record ExecutedPluginOutput(
@@ -466,6 +468,46 @@ public sealed class PluginService
                     // Ignore malformed or unloaded plugin assemblies silently
                 }
             }
+
+            foreach (var packFile in Directory.EnumerateFiles(root, "*.clplugin.json", SearchOption.AllDirectories))
+            {
+                if (IsIgnoredBuildPath(packFile)) continue;
+                try
+                {
+                    var pack = ClPluginPackEngine.ParsePack(File.ReadAllText(packFile));
+                    DateTime modifiedUtc = File.GetLastWriteTimeUtc(packFile);
+                    if (candidates.TryGetValue(pack.Id, out var existing) && existing.BuiltUtc >= modifiedUtc)
+                        continue;
+
+                    var manifest = new PluginManifest
+                    {
+                        Id = pack.Id,
+                        Name = pack.Name,
+                        Version = pack.Version,
+                        Author = pack.Author,
+                        Description = pack.Description,
+                        Website = pack.Website,
+                        IsolationMode = "DeclarativePack",
+                        Capabilities = pack.Capabilities.ToList(),
+                        EntryAssembly = Path.GetFileName(packFile)
+                    };
+                    var actions = pack.Actions.Select(a => new DiscoveredAction(
+                        pack.Id,
+                        pack.Name,
+                        a.ActionId,
+                        a.Title,
+                        string.IsNullOrWhiteSpace(a.Category) ? "Mutate" : a.Category,
+                        a.Description,
+                        Array.Empty<PluginArgSpec>()
+                    )).ToList();
+
+                    candidates[pack.Id] = (new DiscoveredPlugin(manifest, packFile, actions, true, pack), modifiedUtc);
+                }
+                catch
+                {
+                    // Ignore malformed .clplugin.json packs
+                }
+            }
         }
         return candidates.Values.Select(c => c.Plugin).OrderBy(p => p.Manifest.Name, StringComparer.OrdinalIgnoreCase).ToList();
     }
@@ -553,6 +595,23 @@ public sealed class PluginService
         IReadOnlyDictionary<string, object?> args,
         CancellationToken ct = default)
     {
+        if (plugin.IsDeclarativePack && plugin.DeclarativePack is not null)
+        {
+            var packAction = plugin.DeclarativePack.Actions.FirstOrDefault(a =>
+                string.Equals(a.ActionId, action.ActionId, StringComparison.OrdinalIgnoreCase));
+            if (packAction is null)
+            {
+                var err = new PluginResult(false, $"Pack action '{action.ActionId}' not found.");
+                return (err, Array.Empty<ExecutedPluginOutput>(), $"[Pack Error] {plugin.Manifest.Name}: {err.Message}");
+            }
+
+            var (res, outName, outContent) = ClPluginPackEngine.ExecutePackAction(plugin.DeclarativePack, packAction, project);
+            var outputs = !string.IsNullOrWhiteSpace(outName) && outContent is not null
+                ? new[] { new ExecutedPluginOutput(outName, outContent, DateTime.Now.ToLongTimeString(), plugin.Manifest.Name) }
+                : Array.Empty<ExecutedPluginOutput>();
+            return (res, outputs, $"[Pack] {plugin.Manifest.Name}: {res.Message}");
+        }
+
         string tempRoot = Path.Combine(Path.GetTempPath(), "Conlanger", "plugin-runs", Guid.NewGuid().ToString("N"));
         string outDir = Path.Combine(tempRoot, "out");
         Directory.CreateDirectory(outDir);
@@ -687,6 +746,30 @@ public sealed class PluginService
             list.Add(new ExecutedPluginOutput(Path.GetFileName(file), text, DateTime.Now.ToLongTimeString(), pluginName));
         }
         return list;
+    }
+
+    public static async Task<string> ImportDeclarativePackAsync(string sourcePath, CancellationToken ct = default)
+    {
+        var json = await File.ReadAllTextAsync(sourcePath, ct).ConfigureAwait(false);
+        var pack = ClPluginPackEngine.ParsePack(json);
+        Directory.CreateDirectory(ProjectPersistence.UserPluginsDir);
+
+        string baseName = Path.GetFileName(sourcePath);
+        if (!baseName.EndsWith(".clplugin.json", StringComparison.OrdinalIgnoreCase))
+            baseName = $"{Path.GetFileNameWithoutExtension(baseName)}.clplugin.json";
+
+        string destPath = Path.Combine(ProjectPersistence.UserPluginsDir, baseName);
+        await File.WriteAllTextAsync(destPath, ClPluginPackEngine.SerializePack(pack), ct).ConfigureAwait(false);
+        return destPath;
+    }
+
+    public static async Task<string> CreateStarterDeclarativePackAsync(CancellationToken ct = default)
+    {
+        Directory.CreateDirectory(ProjectPersistence.UserPluginsDir);
+        var pack = ClPluginPackEngine.CreateStarterPack();
+        string destPath = Path.Combine(ProjectPersistence.UserPluginsDir, "nasal-lenition-pack.clplugin.json");
+        await File.WriteAllTextAsync(destPath, ClPluginPackEngine.SerializePack(pack), ct).ConfigureAwait(false);
+        return destPath;
     }
 
     private sealed class DesktopLabContext(string outputDir) : ILabContext

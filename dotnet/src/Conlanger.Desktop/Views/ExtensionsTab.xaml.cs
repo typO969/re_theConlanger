@@ -24,6 +24,18 @@ public partial class ExtensionsTab : UserControl
             await vm.AddCustomPluginFolderAsync(dlg.FolderName);
     }
 
+    private async void OnImportDeclarativePackClick(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainViewModel vm) return;
+        var dlg = new OpenFileDialog
+        {
+            Title = "Import Cross-Platform Plugin Pack (.clplugin.json)",
+            Filter = "Conlanger Plugin Pack (*.clplugin.json;*.json)|*.clplugin.json;*.json|All Files (*.*)|*.*"
+        };
+        if (dlg.ShowDialog() == true && !string.IsNullOrWhiteSpace(dlg.FileName))
+            await vm.ImportDeclarativePackFromFileAsync(dlg.FileName);
+    }
+
     private void OnOpenUserPluginsDirClick(object sender, RoutedEventArgs e)
     {
         try
