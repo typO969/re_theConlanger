@@ -2,9 +2,12 @@ import {
   AffixState,
   DiachronicRule,
   DiagnosticIssue,
+  FeaturicAssemblyRule,
+  FlowDirection,
   GlyphDefinition,
   LanguageProjectState,
   LexemeState,
+  OrthExceptionState,
   OrthRuleState,
   Phoneme,
   PhonologyRuleState,
@@ -12,9 +15,14 @@ import {
 import {
   applyRuleSpec,
   createPhoneme,
+  IOrthographyRendererModule,
   normalizeLoadedProjectState,
+  PluginOverlayOrthography,
   PluginPhonoRule,
+  PluginValidationRuleSpec,
+  setCustomPluginOrthographyModules,
   setCustomPluginPhonoRules,
+  setCustomPluginValidationRules,
   validateProject,
   WordGenerator,
 } from './languageEngine';
@@ -100,6 +108,29 @@ export interface ClPluginPhonoRuleSpec {
   steps: PhonologyRuleState[];
 }
 
+export interface ClPluginOrthographyRendererSpec {
+  id: string;
+  name: string;
+  description: string;
+  enabled: boolean;
+  fallbackToProjectRules: boolean;
+  prefix?: string;
+  suffix?: string;
+  mappings: OrthRuleState[];
+  exceptions?: OrthExceptionState[];
+}
+
+export type ClPluginValidationRuleSpec = PluginValidationRuleSpec;
+
+export interface ClPluginWritingSystemOverlaySpec {
+  name?: string;
+  flowDirection?: FlowDirection;
+  cursiveBonding?: boolean;
+  contextualVariants?: boolean;
+  glyphScale?: number;
+  featuricRules?: FeaturicAssemblyRule[];
+}
+
 export interface ClPluginActionSpec {
   actionId: string;
   title: string;
@@ -112,7 +143,9 @@ export interface ClPluginActionSpec {
   affixes?: AffixState[];
   lexemes?: LexemeState[];
   writingSystemGlyphs?: Record<string, GlyphDefinition>;
+  writingSystemSettings?: ClPluginWritingSystemOverlaySpec;
   enablePackPhonoRules?: boolean;
+  activateOrthographyRendererId?: string;
   outputFileName?: string;
   outputContent?: string;
 }
@@ -127,7 +160,33 @@ export interface ClPluginPack {
   website?: string;
   capabilities: string[];
   phonoRules: ClPluginPhonoRuleSpec[];
+  orthographyRenderers: ClPluginOrthographyRendererSpec[];
+  validationRules: ClPluginValidationRuleSpec[];
   actions: ClPluginActionSpec[];
+}
+
+export interface PackBuilderSelection {
+  packId: string;
+  packName: string;
+  version: string;
+  author: string;
+  description: string;
+  actionTitle: string;
+  phonemeKeys: string[]; // `${type}:${symbol}`
+  phonologyRuleIndices: number[];
+  diachronicRuleIndices: number[];
+  orthographyRuleIndices: number[];
+  affixIndices: number[];
+  lexemeKeys: string[]; // `${Pos}:${Lemma}`
+  glyphIds: string[];
+  includeWritingSystemSettings: boolean;
+  includeFeaturicRules: boolean;
+  forbiddenPatternIndices: number[];
+  exportPhonoRulesAsPipelineHook: boolean;
+  exportOrthographyAsRenderer: boolean;
+  orthographyFallbackToProjectRules: boolean;
+  enablePackPhonoRulesOnInstall: boolean;
+  activateOrthographyOnInstall: boolean;
 }
 
 const PACKS_STORAGE_KEY = 'conlanger.plugins.packs.v1';
@@ -184,6 +243,17 @@ function normalizeDiachronicSpec(raw: unknown): DiachronicRule {
   };
 }
 
+function normalizeOrthRuleSpec(raw: unknown): OrthRuleState {
+  const ro = (raw ?? {}) as Record<string, unknown>;
+  return {
+    Phone: strField(ro, 'Phone', 'phone'),
+    Grapheme: strField(ro, 'Grapheme', 'grapheme'),
+    PrevContext: typeof ro.PrevContext === 'string' ? ro.PrevContext : typeof ro.prevContext === 'string' ? ro.prevContext : null,
+    NextContext: typeof ro.NextContext === 'string' ? ro.NextContext : typeof ro.nextContext === 'string' ? ro.nextContext : null,
+    Enabled: boolField(ro, true, 'Enabled', 'enabled'),
+  };
+}
+
 export function normalizeClPluginPack(raw: unknown): ClPluginPack {
   const o = (raw ?? {}) as Record<string, unknown>;
   const id = strField(o, 'id', 'Id') || `pack.${Date.now()}`;
@@ -206,9 +276,91 @@ export function normalizeClPluginPack(raw: unknown): ClPluginPack {
     };
   });
 
+  const orthographyRenderers: ClPluginOrthographyRendererSpec[] = arrField(
+    o,
+    'orthographyRenderers',
+    'OrthographyRenderers'
+  ).map((r, idx) => {
+    const ro = (r ?? {}) as Record<string, unknown>;
+    const rid = strField(ro, 'id', 'Id') || `pack-orth-${idx + 1}`;
+    return {
+      id: rid,
+      name: strField(ro, 'name', 'Name') || rid,
+      description: strField(ro, 'description', 'Description'),
+      enabled: boolField(ro, true, 'enabled', 'Enabled'),
+      fallbackToProjectRules: boolField(ro, true, 'fallbackToProjectRules', 'FallbackToProjectRules'),
+      prefix: strField(ro, 'prefix', 'Prefix') || undefined,
+      suffix: strField(ro, 'suffix', 'Suffix') || undefined,
+      mappings: arrField(ro, 'mappings', 'Mappings').map(normalizeOrthRuleSpec),
+      exceptions: arrField(ro, 'exceptions', 'Exceptions').map((ex) => {
+        const eo = (ex ?? {}) as Record<string, unknown>;
+        return {
+          Input: strField(eo, 'Input', 'input'),
+          Output: strField(eo, 'Output', 'output'),
+        };
+      }),
+    };
+  });
+
+  const validationRules: ClPluginValidationRuleSpec[] = arrField(
+    o,
+    'validationRules',
+    'ValidationRules'
+  ).map((v, idx) => {
+    const vo = (v ?? {}) as Record<string, unknown>;
+    const vid = strField(vo, 'id', 'Id') || `pack-val-${idx + 1}`;
+    const sevRaw = strField(vo, 'severity', 'Severity').toLowerCase();
+    const subRaw = strField(vo, 'subsystem', 'Subsystem') || 'Plugin';
+    const scopeRaw = strField(vo, 'scope', 'Scope').toLowerCase();
+    const validScopes = new Set(['lexemes', 'phonemes', 'orthography', 'writingSystem', 'writingsystem', 'project']);
+    const normalizedScope =
+      scopeRaw === 'writingsystem'
+        ? 'writingSystem'
+        : validScopes.has(scopeRaw)
+        ? (scopeRaw as ClPluginValidationRuleSpec['scope'])
+        : 'lexemes';
+    return {
+      id: vid,
+      name: strField(vo, 'name', 'Name') || vid,
+      description: strField(vo, 'description', 'Description'),
+      severity: sevRaw === 'error' ? 'error' : 'warning',
+      subsystem: (subRaw as DiagnosticIssue['subsystem']) || 'Plugin',
+      enabled: boolField(vo, true, 'enabled', 'Enabled'),
+      scope: normalizedScope,
+      targetField: strField(vo, 'targetField', 'TargetField') || 'ur',
+      matchRegex: strField(vo, 'matchRegex', 'MatchRegex') || undefined,
+      mustMatch: boolField(vo, false, 'mustMatch', 'MustMatch'),
+      minCount: typeof (vo.minCount ?? vo.MinCount) === 'number' ? Number(vo.minCount ?? vo.MinCount) : null,
+      maxCount: typeof (vo.maxCount ?? vo.MaxCount) === 'number' ? Number(vo.maxCount ?? vo.MaxCount) : null,
+      messageTemplate: strField(vo, 'messageTemplate', 'MessageTemplate'),
+    };
+  });
+
   const actions: ClPluginActionSpec[] = arrField(o, 'actions', 'Actions').map((a, idx) => {
     const ao = (a ?? {}) as Record<string, unknown>;
     const rawGlyphs = (ao.writingSystemGlyphs ?? ao.WritingSystemGlyphs) as Record<string, GlyphDefinition> | undefined;
+    const rawWsSettings = (ao.writingSystemSettings ?? ao.WritingSystemSettings) as Record<string, unknown> | undefined;
+    const wsSettings: ClPluginWritingSystemOverlaySpec | undefined =
+      rawWsSettings && typeof rawWsSettings === 'object'
+        ? {
+            name: strField(rawWsSettings, 'name', 'Name') || undefined,
+            flowDirection: (strField(rawWsSettings, 'flowDirection', 'FlowDirection') as FlowDirection) || undefined,
+            cursiveBonding:
+              typeof (rawWsSettings.cursiveBonding ?? rawWsSettings.CursiveBonding) === 'boolean'
+                ? Boolean(rawWsSettings.cursiveBonding ?? rawWsSettings.CursiveBonding)
+                : undefined,
+            contextualVariants:
+              typeof (rawWsSettings.contextualVariants ?? rawWsSettings.ContextualVariants) === 'boolean'
+                ? Boolean(rawWsSettings.contextualVariants ?? rawWsSettings.ContextualVariants)
+                : undefined,
+            glyphScale:
+              typeof (rawWsSettings.glyphScale ?? rawWsSettings.GlyphScale) === 'number'
+                ? Number(rawWsSettings.glyphScale ?? rawWsSettings.GlyphScale)
+                : undefined,
+            featuricRules: arrField(rawWsSettings, 'featuricRules', 'FeaturicRules') as FeaturicAssemblyRule[],
+          }
+        : undefined;
+
     return {
       actionId: strField(ao, 'actionId', 'ActionId') || `pack-action-${idx + 1}`,
       title: strField(ao, 'title', 'Title') || `Run Pack Action ${idx + 1}`,
@@ -223,16 +375,7 @@ export function normalizeClPluginPack(raw: unknown): ClPluginPack {
       }),
       phonologyRules: arrField(ao, 'phonologyRules', 'PhonologyRules').map(normalizePhonoRuleSpec),
       diachronicRules: arrField(ao, 'diachronicRules', 'DiachronicRules').map(normalizeDiachronicSpec),
-      orthographyRules: arrField(ao, 'orthographyRules', 'OrthographyRules').map((r) => {
-        const ro = (r ?? {}) as Record<string, unknown>;
-        return {
-          Phone: strField(ro, 'Phone', 'phone'),
-          Grapheme: strField(ro, 'Grapheme', 'grapheme'),
-          PrevContext: typeof ro.PrevContext === 'string' ? ro.PrevContext : typeof ro.prevContext === 'string' ? ro.prevContext : null,
-          NextContext: typeof ro.NextContext === 'string' ? ro.NextContext : typeof ro.nextContext === 'string' ? ro.nextContext : null,
-          Enabled: boolField(ro, true, 'Enabled', 'enabled'),
-        };
-      }),
+      orthographyRules: arrField(ao, 'orthographyRules', 'OrthographyRules').map(normalizeOrthRuleSpec),
       affixes: arrField(ao, 'affixes', 'Affixes').map((x) => {
         const xo = (x ?? {}) as Record<string, unknown>;
         return {
@@ -260,14 +403,17 @@ export function normalizeClPluginPack(raw: unknown): ClPluginPack {
         };
       }),
       writingSystemGlyphs: rawGlyphs && typeof rawGlyphs === 'object' ? rawGlyphs : undefined,
+      writingSystemSettings: wsSettings,
       enablePackPhonoRules: boolField(ao, false, 'enablePackPhonoRules', 'EnablePackPhonoRules'),
+      activateOrthographyRendererId:
+        strField(ao, 'activateOrthographyRendererId', 'ActivateOrthographyRendererId') || undefined,
       outputFileName: strField(ao, 'outputFileName', 'OutputFileName') || undefined,
       outputContent: strField(ao, 'outputContent', 'OutputContent') || undefined,
     };
   });
 
   return {
-    schemaVersion: Number(o.schemaVersion ?? o.SchemaVersion ?? 1),
+    schemaVersion: Number(o.schemaVersion ?? o.SchemaVersion ?? 2),
     id,
     name,
     version,
@@ -276,6 +422,8 @@ export function normalizeClPluginPack(raw: unknown): ClPluginPack {
     website: website || undefined,
     capabilities,
     phonoRules,
+    orthographyRenderers,
+    validationRules,
     actions,
   };
 }
@@ -294,14 +442,14 @@ export function serializeClPluginPack(pack: ClPluginPack): string {
 
 export function createStarterClPluginPack(): ClPluginPack {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     id: 'community.nasal-lenition-pack',
     name: 'Community Sound & Lexicon Pack',
-    version: '1.0.0',
+    version: '1.1.0',
     author: 'Conlang Builder Studio',
     description:
-      'Cross-platform .clplugin.json pack adding nasal place assimilation to the pipeline plus a one-click phonology & cognate injector.',
-    capabilities: ['PipelinePhonoRule', 'UnifiedProjectWrite', 'OutputFiles'],
+      'Cross-platform .clplugin.json pack adding a pipeline phonology rule, scientific romanization renderer, custom Diagnostics Bar validator, and one-click cognate injector.',
+    capabilities: ['PipelinePhonoRule', 'PipelineOrthography', 'ProjectValidator', 'UnifiedProjectWrite', 'OutputFiles'],
     phonoRules: [
       {
         id: 'pack-nasal-place-assimilation',
@@ -324,6 +472,37 @@ export function createStarterClPluginPack(): ClPluginPack {
             Enabled: true,
           },
         ],
+      },
+    ],
+    orthographyRenderers: [
+      {
+        id: 'pack-americanist-orth',
+        name: 'Americanist / Academic Romanization (Pack)',
+        description: 'Renders postalveolars and velar nasals as š, ž, č, ñ/ŋ̃ with project rule fallback.',
+        enabled: true,
+        fallbackToProjectRules: true,
+        mappings: [
+          { Phone: 'ʃ', Grapheme: 'š', Enabled: true },
+          { Phone: 'ʒ', Grapheme: 'ž', Enabled: true },
+          { Phone: 'tʃ', Grapheme: 'č', Enabled: true },
+          { Phone: 'ŋ', Grapheme: 'ñ', Enabled: true },
+          { Phone: 'ɲ', Grapheme: 'ñ', Enabled: true },
+        ],
+      },
+    ],
+    validationRules: [
+      {
+        id: 'pack-no-double-spaces-ur',
+        name: 'Disallow Double Spaces / Empty Tokens in UR',
+        description: 'Flags lexemes whose UR contains accidental multi-space gaps.',
+        severity: 'warning',
+        subsystem: 'Phonology',
+        enabled: true,
+        scope: 'lexemes',
+        targetField: 'ur',
+        matchRegex: '  +',
+        mustMatch: false,
+        messageTemplate: 'Lexeme "{lemma}" UR contains extra consecutive whitespace.',
       },
     ],
     actions: [
@@ -451,6 +630,42 @@ export function executeClPluginPackAction(
   }
   if (glyphAdded > 0) addedParts.push(`+${glyphAdded} glyph(s)`);
 
+  let wsUpdated = 0;
+  if (action.writingSystemSettings) {
+    const ws = action.writingSystemSettings;
+    if (ws.name && ws.name.trim() && ws.name !== next.WritingSystem.name) {
+      next.WritingSystem.name = ws.name.trim();
+      wsUpdated++;
+    }
+    if (ws.flowDirection && ws.flowDirection !== next.WritingSystem.flowDirection) {
+      next.WritingSystem.flowDirection = ws.flowDirection;
+      wsUpdated++;
+    }
+    if (typeof ws.cursiveBonding === 'boolean' && ws.cursiveBonding !== next.WritingSystem.cursiveBonding) {
+      next.WritingSystem.cursiveBonding = ws.cursiveBonding;
+      wsUpdated++;
+    }
+    if (typeof ws.contextualVariants === 'boolean' && ws.contextualVariants !== next.WritingSystem.contextualVariants) {
+      next.WritingSystem.contextualVariants = ws.contextualVariants;
+      wsUpdated++;
+    }
+    if (typeof ws.glyphScale === 'number' && ws.glyphScale > 0 && ws.glyphScale !== next.WritingSystem.glyphScale) {
+      next.WritingSystem.glyphScale = ws.glyphScale;
+      wsUpdated++;
+    }
+    for (const fr of ws.featuricRules ?? []) {
+      if (!fr.name && !fr.id) continue;
+      const exists = next.WritingSystem.featuricRules.some(
+        (x) => x.id.toLowerCase() === fr.id.toLowerCase()
+      );
+      if (!exists) {
+        next.WritingSystem.featuricRules.push({ ...fr });
+        wsUpdated++;
+      }
+    }
+  }
+  if (wsUpdated > 0) addedParts.push(`updated ${wsUpdated} writing system setting(s)`);
+
   if (action.enablePackPhonoRules) {
     let enabledCount = 0;
     for (const r of pack.phonoRules) {
@@ -460,6 +675,14 @@ export function executeClPluginPackAction(
       }
     }
     if (enabledCount > 0) addedParts.push(`enabled ${enabledCount} pipeline rule(s)`);
+  }
+
+  if (
+    action.activateOrthographyRendererId &&
+    action.activateOrthographyRendererId.toLowerCase() !== next.Pipeline.orthographyRendererId.toLowerCase()
+  ) {
+    next.Pipeline.orthographyRendererId = action.activateOrthographyRendererId;
+    addedParts.push(`selected orthography "${action.activateOrthographyRendererId}"`);
   }
 
   const normalizedNext = normalizeLoadedProjectState(next);
@@ -520,6 +743,236 @@ export function createPackPhonoRules(packs: readonly ClPluginPack[]): PluginPhon
   return rules;
 }
 
+export function createPackOrthographyModules(
+  packs: readonly ClPluginPack[],
+  jsPlugins: readonly WebJsPluginSpec[] = []
+): IOrthographyRendererModule[] {
+  const modules: IOrthographyRendererModule[] = [];
+  const specs: ClPluginOrthographyRendererSpec[] = [];
+  for (const pack of packs) {
+    for (const spec of pack.orthographyRenderers ?? []) {
+      specs.push(spec);
+    }
+  }
+  for (const js of jsPlugins) {
+    for (const spec of js.orthographyRenderers ?? []) {
+      specs.push(spec);
+    }
+  }
+
+  for (const spec of specs) {
+    if (!spec.id || !spec.enabled) continue;
+    const packRules = spec.mappings.map((r) => ({
+      phone: r.Phone,
+      grapheme: r.Grapheme,
+      prevContext: r.PrevContext ?? null,
+      nextContext: r.NextContext ?? null,
+      enabled: r.Enabled,
+    }));
+    const packExceptions = (spec.exceptions ?? []).map((e) => ({
+      input: e.Input,
+      output: e.Output,
+    }));
+    modules.push({
+      id: spec.id,
+      name: spec.name || spec.id,
+      description: spec.description || 'Custom orthography renderer supplied by plugin pack.',
+      create: (projectRules, projectExceptions, capitalization) =>
+        new PluginOverlayOrthography(
+          spec.fallbackToProjectRules ? [...packRules, ...projectRules] : packRules,
+          spec.fallbackToProjectRules ? [...packExceptions, ...projectExceptions] : packExceptions,
+          capitalization,
+          spec.prefix ?? '',
+          spec.suffix ?? ''
+        ),
+    });
+  }
+  return modules;
+}
+
+export function createPackValidationRules(
+  packs: readonly ClPluginPack[],
+  jsPlugins: readonly WebJsPluginSpec[] = []
+): PluginValidationRuleSpec[] {
+  const rules: PluginValidationRuleSpec[] = [];
+  for (const pack of packs) {
+    for (const vr of pack.validationRules ?? []) {
+      rules.push(vr);
+    }
+  }
+  for (const js of jsPlugins) {
+    for (const vr of js.validationRules ?? []) {
+      rules.push(vr);
+    }
+  }
+  return rules;
+}
+
+export function buildClPluginPackFromProject(
+  project: LanguageProjectState,
+  selection: PackBuilderSelection
+): ClPluginPack {
+  const cleanId =
+    selection.packId.trim() ||
+    `pack.${(project.Name || 'custom').toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+  const cleanName = selection.packName.trim() || `${project.Name} Sound & Script Pack`;
+  const slug = cleanId.replace(/[^a-z0-9-]+/gi, '-').toLowerCase();
+
+  const phonemeSet = new Set(selection.phonemeKeys);
+  const phonemes = project.Phonemes.filter((p) => phonemeSet.has(`${p.type}:${p.symbol}`)).map((p) => ({
+    ...p,
+    features: { ...p.features },
+  }));
+
+  const phonologyRules = selection.phonologyRuleIndices
+    .map((idx) => project.PhonologyRules[idx])
+    .filter((r): r is PhonologyRuleState => Boolean(r))
+    .map((r) => ({ ...r }));
+
+  const diachronicList = project.DiachronicRules ?? [];
+  const diachronicRules = selection.diachronicRuleIndices
+    .map((idx) => diachronicList[idx])
+    .filter((r): r is DiachronicRule => Boolean(r))
+    .map((r) => ({ ...r }));
+
+  const orthographyRules = selection.orthographyRuleIndices
+    .map((idx) => project.OrthographyRules[idx])
+    .filter((r): r is OrthRuleState => Boolean(r))
+    .map((r) => ({ ...r }));
+
+  const affixes = selection.affixIndices
+    .map((idx) => project.Affixes[idx])
+    .filter((a): a is AffixState => Boolean(a))
+    .map((a) => ({ ...a }));
+
+  const lexemeSet = new Set(selection.lexemeKeys);
+  const lexemes = project.Lexemes.filter((l) => lexemeSet.has(`${l.Pos}:${l.Lemma}`)).map((l) => ({ ...l }));
+
+  const writingSystemGlyphs: Record<string, GlyphDefinition> = {};
+  for (const gid of selection.glyphIds) {
+    const g = project.WritingSystem.glyphs[gid];
+    if (g) writingSystemGlyphs[gid] = JSON.parse(JSON.stringify(g)) as GlyphDefinition;
+  }
+
+  const writingSystemSettings: ClPluginWritingSystemOverlaySpec | undefined =
+    selection.includeWritingSystemSettings || selection.includeFeaturicRules
+      ? {
+          ...(selection.includeWritingSystemSettings
+            ? {
+                name: project.WritingSystem.name,
+                flowDirection: project.WritingSystem.flowDirection,
+                cursiveBonding: project.WritingSystem.cursiveBonding,
+                contextualVariants: project.WritingSystem.contextualVariants,
+                glyphScale: project.WritingSystem.glyphScale,
+              }
+            : {}),
+          ...(selection.includeFeaturicRules && project.WritingSystem.featuricRules.length > 0
+            ? {
+                featuricRules: project.WritingSystem.featuricRules.map((fr) => ({ ...fr })),
+              }
+            : {}),
+        }
+      : undefined;
+
+  const phonoRules: ClPluginPhonoRuleSpec[] =
+    selection.exportPhonoRulesAsPipelineHook && phonologyRules.length > 0
+      ? [
+          {
+            id: `${slug}-phono-pipeline`,
+            name: `${cleanName} Phonology`,
+            description: `${phonologyRules.length} rule(s) packaged from ${project.Name}.`,
+            enabled: true,
+            steps: phonologyRules.map((r) => ({ ...r, Enabled: true })),
+          },
+        ]
+      : [];
+
+  const orthographyRenderers: ClPluginOrthographyRendererSpec[] =
+    selection.exportOrthographyAsRenderer && orthographyRules.length > 0
+      ? [
+          {
+            id: `${slug}-orth-renderer`,
+            name: `${cleanName} Romanization`,
+            description: `${orthographyRules.length} grapheme mapping(s) packaged from ${project.Name}.`,
+            enabled: true,
+            fallbackToProjectRules: selection.orthographyFallbackToProjectRules,
+            mappings: orthographyRules.map((r) => ({ ...r, Enabled: true })),
+          },
+        ]
+      : [];
+
+  const validationRules: ClPluginValidationRuleSpec[] = selection.forbiddenPatternIndices
+    .map((idx) => project.Phonotactics.forbiddenPatterns[idx])
+    .filter((pat): pat is string => Boolean(pat && pat.trim()))
+    .map((pat, i) => ({
+      id: `${slug}-forbid-${i + 1}`,
+      name: `Forbid "${pat}" (${project.Name})`,
+      description: `Exported forbidden phonotactic pattern /${pat}/ from ${project.Name}.`,
+      severity: 'warning',
+      subsystem: 'Phonotactics',
+      enabled: true,
+      scope: 'lexemes',
+      targetField: 'ur',
+      matchRegex: pat,
+      mustMatch: false,
+      messageTemplate: `Lexeme "{lemma}" (/{ur}/) matches forbidden pattern "${pat}".`,
+    }));
+
+  const capabilities = ['UnifiedProjectWrite', 'OutputFiles'];
+  if (phonoRules.length > 0) capabilities.push('PipelinePhonoRule');
+  if (orthographyRenderers.length > 0) capabilities.push('PipelineOrthography');
+  if (validationRules.length > 0) capabilities.push('ProjectValidator');
+
+  const summaryParts = [
+    phonemes.length ? `${phonemes.length} phoneme(s)` : '',
+    phonologyRules.length ? `${phonologyRules.length} phonology rule(s)` : '',
+    diachronicRules.length ? `${diachronicRules.length} diachronic rule(s)` : '',
+    orthographyRules.length ? `${orthographyRules.length} orthography rule(s)` : '',
+    affixes.length ? `${affixes.length} affix(es)` : '',
+    lexemes.length ? `${lexemes.length} lexeme(s)` : '',
+    Object.keys(writingSystemGlyphs).length ? `${Object.keys(writingSystemGlyphs).length} glyph(s)` : '',
+    validationRules.length ? `${validationRules.length} validation rule(s)` : '',
+  ].filter(Boolean);
+
+  return {
+    schemaVersion: 2,
+    id: cleanId,
+    name: cleanName,
+    version: selection.version.trim() || '1.0.0',
+    author: selection.author.trim() || 'Conlang Builder User',
+    description:
+      selection.description.trim() ||
+      `Packaged from ${project.Name}${summaryParts.length ? ` (${summaryParts.join(', ')})` : ''}.`,
+    capabilities,
+    phonoRules,
+    orthographyRenderers,
+    validationRules,
+    actions: [
+      {
+        actionId: `install-${slug}`,
+        title: selection.actionTitle.trim() || `Install ${cleanName}`,
+        category: 'Mutate',
+        description: `Applies packaged components from ${project.Name} via Diff Preview & Undo.`,
+        phonemes,
+        phonologyRules,
+        diachronicRules,
+        orthographyRules,
+        affixes,
+        lexemes,
+        writingSystemGlyphs: Object.keys(writingSystemGlyphs).length > 0 ? writingSystemGlyphs : undefined,
+        writingSystemSettings,
+        enablePackPhonoRules: selection.enablePackPhonoRulesOnInstall && phonoRules.length > 0,
+        activateOrthographyRendererId:
+          selection.activateOrthographyOnInstall && orthographyRenderers[0]
+            ? orthographyRenderers[0].id
+            : undefined,
+        outputFileName: `${slug}-manifest.md`,
+        outputContent: `# ${cleanName}\n\nSource Language: **${project.Name}**\n\nContents: ${summaryParts.join(', ') || 'Pipeline hooks only'}`,
+      },
+    ],
+  };
+}
+
 export function loadSavedPluginPacks(): ClPluginPack[] {
   try {
     if (typeof window === 'undefined' || !window.localStorage) return [];
@@ -562,9 +1015,18 @@ export function saveJsPlugins(plugins: readonly WebJsPluginSpec[]): void {
   }
 }
 
-export function syncSavedPluginPacksToEngine(packs?: readonly ClPluginPack[]): ClPluginPack[] {
+export function syncSavedPluginPacksToEngine(
+  packs?: readonly ClPluginPack[],
+  jsPlugins?: readonly WebJsPluginSpec[]
+): ClPluginPack[] {
   const activePacks = packs ? [...packs] : loadSavedPluginPacks();
+  const activeJs = jsPlugins ? [...jsPlugins] : loadSavedJsPlugins();
   setCustomPluginPhonoRules(createPackPhonoRules(activePacks));
+  setCustomPluginOrthographyModules(createPackOrthographyModules(activePacks, activeJs));
+  setCustomPluginValidationRules(createPackValidationRules(activePacks, activeJs));
+  if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+    window.dispatchEvent(new CustomEvent('conlanger:plugins-changed'));
+  }
   return activePacks;
 }
 
@@ -706,6 +1168,22 @@ export function computeProjectDiff(
       detail: `${before.WritingSystem.flowDirection} -> ${normalizedAfter.WritingSystem.flowDirection}`,
     });
   }
+  if (before.WritingSystem.cursiveBonding !== normalizedAfter.WritingSystem.cursiveBonding) {
+    entries.push({
+      category: 'Writing System',
+      changeType: 'Modified',
+      target: 'CursiveBonding',
+      detail: `${before.WritingSystem.cursiveBonding} -> ${normalizedAfter.WritingSystem.cursiveBonding}`,
+    });
+  }
+  if (before.WritingSystem.contextualVariants !== normalizedAfter.WritingSystem.contextualVariants) {
+    entries.push({
+      category: 'Writing System',
+      changeType: 'Modified',
+      target: 'ContextualVariants',
+      detail: `${before.WritingSystem.contextualVariants} -> ${normalizedAfter.WritingSystem.contextualVariants}`,
+    });
+  }
 
   diffKeyed(
     'Glyph',
@@ -714,6 +1192,15 @@ export function computeProjectDiff(
     (g) => g.id,
     (g) => g.id,
     (g) => `${g.label}|${g.svgPath}|${g.initialPath ?? ''}|${g.medialPath ?? ''}|${g.finalPath ?? ''}|${g.advanceWidth}`
+  );
+
+  diffKeyed(
+    'Featuric Rule',
+    before.WritingSystem.featuricRules ?? [],
+    normalizedAfter.WritingSystem.featuricRules ?? [],
+    (fr) => fr.id,
+    (fr) => fr.name || fr.id,
+    (fr) => `${fr.targetGlyphId}|${fr.contextPosition}|${fr.appendSvgPath}|${fr.enabled}`
   );
 
   compareScalar('Pipeline Syntax', before.Pipeline.syntaxGeneratorId, normalizedAfter.Pipeline.syntaxGeneratorId);

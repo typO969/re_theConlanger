@@ -106,10 +106,19 @@ public interface IOrthographyRenderer
         Render(words.Select(w => w.SurfacePhones).ToList(), project);
 }
 
+public interface IProjectValidator
+{
+    string Id { get; }
+    string Name { get; }
+    string Description { get; }
+    IReadOnlyList<DiagnosticIssue> Validate(LanguageProject project);
+}
+
 public interface IPipelineExtensionProvider
 {
     IReadOnlyList<ISyntaxGenerator> GetSyntaxGenerators();
     IReadOnlyList<IMorphologyRealizer> GetMorphologyRealizers();
     IReadOnlyList<IOrthographyRenderer> GetOrthographyRenderers();
     IReadOnlyList<IPhonoRule> GetPhonoRules();
+    IReadOnlyList<IProjectValidator> GetValidators() => Array.Empty<IProjectValidator>();
 }

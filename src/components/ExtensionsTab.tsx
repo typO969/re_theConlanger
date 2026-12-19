@@ -2,10 +2,11 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { LanguageProjectState } from '../core/types';
 import {
   BUILTIN_MORPHOLOGY_MODULES,
-  BUILTIN_ORTHOGRAPHY_MODULES,
   BUILTIN_SYNTAX_MODULES,
   DEFAULT_PIPELINE_SELECTION,
+  getAllOrthographyModules,
   getAllPluginPhonoRules,
+  getCustomPluginValidationRules,
 } from '../core/languageEngine';
 import {
   buildPluginCatalog,
@@ -24,6 +25,7 @@ import {
 } from '../core/plugins';
 import { createStarterWebJsPlugin, WebJsPluginSpec } from '../core/pluginSandbox';
 import { downloadTextFile } from '../core/download';
+import { PackBuilderModal } from './PackBuilderModal';
 
 interface ExtensionsTabProps {
   state: LanguageProjectState;
@@ -56,14 +58,16 @@ export const ExtensionsTab: React.FC<ExtensionsTabProps> = ({
   const [jsPlugins, setJsPlugins] = useState<WebJsPluginSpec[]>(() => loadSavedJsPlugins());
 
   useEffect(() => {
-    syncSavedPluginPacksToEngine(packs);
-  }, [packs]);
+    syncSavedPluginPacksToEngine(packs, jsPlugins);
+  }, [packs, jsPlugins]);
 
   const { plugins, actions } = useMemo(
     () => buildPluginCatalog(packs, jsPlugins),
     [packs, jsPlugins]
   );
   const phonoRulesList = getAllPluginPhonoRules();
+  const orthModulesList = getAllOrthographyModules();
+  const validationRulesList = getCustomPluginValidationRules();
   const pipeline = state.Pipeline ?? DEFAULT_PIPELINE_SELECTION;
 
   const [selectedPluginId, setSelectedPluginId] = useState<string>(plugins[0]?.id ?? '');
@@ -76,7 +80,8 @@ export const ExtensionsTab: React.FC<ExtensionsTabProps> = ({
   ]);
   const [outputFiles, setOutputFiles] = useState<PluginOutputFile[]>([]);
 
-  // Studio Drawer State for authoring .clplugin.json packs or Browser JS Plugins
+  // Studio Drawer & Pack Builder Wizard State
+  const [isPackBuilderOpen, setIsPackBuilderOpen] = useState(false);
   const [studioMode, setStudioMode] = useState<'closed' | 'pack' | 'js'>('closed');
   const [editingPackId, setEditingPackId] = useState<string | null>(null);
   const [packEditorText, setPackEditorText] = useState<string>(() =>
@@ -135,9 +140,9 @@ export const ExtensionsTab: React.FC<ExtensionsTabProps> = ({
     const reloadedJs = loadSavedJsPlugins();
     setPacks(reloadedPacks);
     setJsPlugins(reloadedJs);
-    syncSavedPluginPacksToEngine(reloadedPacks);
+    syncSavedPluginPacksToEngine(reloadedPacks, reloadedJs);
     appendLog(
-      `Refreshed catalog (${plugins.length} plugin(s), ${actions.length} action(s), ${getAllPluginPhonoRules().length} pipeline phonology rule(s)).`
+      `Refreshed catalog (${reloadedPacks.length} pack(s), ${reloadedJs.length} JS plugin(s), ${getAllPluginPhonoRules().length} phonology rule(s), ${getAllOrthographyModules().length} orthography renderer(s), ${getCustomPluginValidationRules().length} validator rule(s)).`
     );
   };
 
@@ -236,7 +241,7 @@ export const ExtensionsTab: React.FC<ExtensionsTabProps> = ({
       const idx = prev.findIndex((p) => p.id.toLowerCase() === pack.id.toLowerCase());
       const next = idx >= 0 ? prev.map((p, i) => (i === idx ? pack : p)) : [...prev, pack];
       savePluginPacks(next);
-      syncSavedPluginPacksToEngine(next);
+      syncSavedPluginPacksToEngine(next, jsPlugins);
       return next;
     });
     setSelectedPluginId(pack.id);
@@ -293,7 +298,7 @@ export const ExtensionsTab: React.FC<ExtensionsTabProps> = ({
     setPacks((prev) => {
       const next = prev.filter((p) => p.id !== packId);
       savePluginPacks(next);
-      syncSavedPluginPacksToEngine(next);
+      syncSavedPluginPacksToEngine(next, jsPlugins);
       return next;
     });
     appendLog(`[Pack Removed] Removed ${packId}.`);
@@ -466,8 +471,8 @@ export const ExtensionsTab: React.FC<ExtensionsTabProps> = ({
                 }
                 className="w-full px-2 py-1.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded"
               >
-                {BUILTIN_ORTHOGRAPHY_MODULES.map((m) => (
-                  <option key={m.id} value={m.id}>
+                {orthModulesList.map((m) => (
+                  <option key={m.id} value={m.id} title={m.description}>
                     {m.name}
                   </option>
                 ))}
@@ -601,6 +606,14 @@ export const ExtensionsTab: React.FC<ExtensionsTabProps> = ({
             className="px-3 py-1.5 text-xs font-medium bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded whitespace-nowrap shrink-0"
           >
             Install Starter Pack
+          </button>
+          <button
+            type="button"
+            onClick={() => setIsPackBuilderOpen(true)}
+            title={tip('Package selected phonemes, rules, affixes, lexemes, script glyphs, and validators into a portable .clplugin.json pack')}
+            className="px-3 py-1.5 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded whitespace-nowrap shrink-0"
+          >
+            Pack Builder Wizard...
           </button>
           {isAdvancedMode && (
             <>
@@ -1036,7 +1049,7 @@ export const ExtensionsTab: React.FC<ExtensionsTabProps> = ({
       )}
 
       <div className="text-xs text-slate-600 dark:text-slate-400 tabular-nums">
-        {plugins.length} plugin(s) loaded · {actions.length} action(s) available · {phonoRulesList.length} pipeline phonology rule(s)
+        {plugins.length} plugin(s) loaded · {actions.length} action(s) available · {phonoRulesList.length} phonology hook(s) · {orthModulesList.length} orthography renderer(s) · {validationRulesList.length} validation rule(s)
       </div>
 
       <textarea
@@ -1054,7 +1067,7 @@ export const ExtensionsTab: React.FC<ExtensionsTabProps> = ({
                 Third-Party .NET Plugin SDK Starter (dotnet new conlanger-plugin)
               </h4>
               <p className="text-xs text-slate-600 dark:text-slate-400">
-                Scaffold an external .NET 10 Conlanger.SDK plugin with IPlugin, mutating PluginResult(ModifiedProjectJson), and IPipelineExtensionProvider stages.
+                Scaffold an external .NET 10 Conlanger.SDK plugin with IPlugin, mutating PluginResult(ModifiedProjectJson), and IPipelineExtensionProvider stages (including GetValidators).
               </p>
             </div>
             <button
@@ -1077,6 +1090,7 @@ export const ExtensionsTab: React.FC<ExtensionsTabProps> = ({
                   '    public IReadOnlyList<IMorphologyRealizer> GetMorphologyRealizers() => Array.Empty<IMorphologyRealizer>();',
                   '    public IReadOnlyList<IOrthographyRenderer> GetOrthographyRenderers() => Array.Empty<IOrthographyRenderer>();',
                   '    public IReadOnlyList<IPhonoRule> GetPhonoRules() => Array.Empty<IPhonoRule>();',
+                  '    public IReadOnlyList<IProjectValidator> GetValidators() => Array.Empty<IProjectValidator>();',
                   '}',
                 ].join('\n');
                 downloadTextFile('Plugin.cs', snippet, 'text/plain;charset=utf-8');
@@ -1091,6 +1105,26 @@ export const ExtensionsTab: React.FC<ExtensionsTabProps> = ({
 dotnet new conlanger-plugin -n MyLinguisticsPlugin --Author "Your Name" -o ./dotnet/plugins/MyLinguisticsPlugin`}
           </pre>
         </div>
+      )}
+
+      {isPackBuilderOpen && (
+        <PackBuilderModal
+          project={state}
+          onClose={() => setIsPackBuilderOpen(false)}
+          onInstallPack={(pack) => {
+            upsertPack(pack);
+            appendLog(
+              `[Pack Built & Installed] ${pack.name} (${pack.phonoRules.length} phonology hook(s), ${pack.orthographyRenderers.length} orthography renderer(s), ${pack.validationRules.length} validator(s)).`
+            );
+          }}
+          onOpenInStudio={(pack) => {
+            if (onSwitchToAdvanced && !isAdvancedMode) onSwitchToAdvanced();
+            setStudioError('');
+            setEditingPackId(pack.id);
+            setPackEditorText(serializeClPluginPack(pack));
+            setStudioMode('pack');
+          }}
+        />
       )}
     </div>
   );

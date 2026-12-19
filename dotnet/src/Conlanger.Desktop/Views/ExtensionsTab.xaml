@@ -127,7 +127,7 @@
         <Border Grid.Row="3" Visibility="{Binding IsAdvancedMode, Converter={StaticResource BoolToVis}}" Background="{DynamicResource AccentSoftBackgroundBrush}" BorderBrush="{DynamicResource AccentSoftBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="8,5" Margin="0,0,0,8">
             <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <TextBlock Text="Plugin SDK Template (.NET 10):" FontWeight="SemiBold" Foreground="{DynamicResource AccentSoftForegroundBrush}" Margin="0,0,10,0" VerticalAlignment="Center" />
-                <TextBox Text="dotnet new install ./dotnet/templates  &amp;&amp;  dotnet new conlanger-plugin -n MyConlangPlugin" IsReadOnly="True" FontFamily="Consolas" FontSize="11.5" BorderThickness="0" Background="Transparent" Padding="2" VerticalAlignment="Center" ToolTip="Command to scaffold a custom Conlanger .NET extension plugin" />
+                <TextBox Text="dotnet new install ./dotnet/templates  &amp;&amp;  dotnet new conlanger-plugin -n MyConlangPlugin" IsReadOnly="True" FontFamily="Consolas" FontSize="11.5" BorderThickness="0" Background="Transparent" Padding="2" VerticalAlignment="Center" ToolTip="Command to scaffold a custom Conlanger .NET extension plugin (IPlugin, IOrthographyRenderer, IPhonoRule, IProjectValidator)" />
             </WrapPanel>
         </Border>
 
@@ -194,7 +194,10 @@
             <!-- Col 1: Plugins & Actions -->
             <GroupBox Grid.Column="0" Header="Installed SDK Plugins &amp; Actions" Margin="0,0,4,0">
                 <DockPanel>
-                    <Button DockPanel.Dock="Top" Content="Rescan Plugins &amp; Local Builds" Command="{Binding RefreshPluginsCommand}" Margin="0,0,0,8" HorizontalAlignment="Left" ToolTip="Reload plugins from configured search paths." />
+                    <WrapPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                        <Button Content="Rescan Plugins &amp; Local Builds" Command="{Binding RefreshPluginsCommand}" Margin="0,0,8,0" ToolTip="Reload plugins from configured search paths." />
+                        <Button Content="Pack Builder Wizard..." Click="OnOpenPackBuilderClick" Padding="10,4" ToolTip="Package selected phonemes, rules, affixes, lexemes, script glyphs, and validators into a portable .clplugin.json pack." />
+                    </WrapPanel>
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="1*" MinHeight="80" />

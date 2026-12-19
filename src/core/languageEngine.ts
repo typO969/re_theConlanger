@@ -3612,6 +3612,326 @@ export function getAllPluginPhonoRules(): readonly PluginPhonoRule[] {
   return merged;
 }
 
+export class PluginOverlayOrthography extends Orthography {
+  private readonly prefix: string;
+  private readonly suffix: string;
+
+  constructor(
+    rules: OrthographyRule[],
+    exceptions: OrthographyException[],
+    capitalization: CapitalizationMode,
+    prefix = '',
+    suffix = ''
+  ) {
+    super(rules, exceptions, capitalization);
+    this.prefix = prefix;
+    this.suffix = suffix;
+  }
+
+  public override renderWithTokens(surfacePhones: string): OrthographyResult {
+    const base = super.renderWithTokens(surfacePhones);
+    if (!base.text || (!this.prefix && !this.suffix)) return base;
+    return {
+      text: `${this.prefix}${base.text}${this.suffix}`,
+      tokens: base.tokens,
+    };
+  }
+}
+
+let customPluginOrthographyModules: IOrthographyRendererModule[] = [];
+
+export function setCustomPluginOrthographyModules(modules: readonly IOrthographyRendererModule[]): void {
+  customPluginOrthographyModules = [...modules];
+}
+
+export function getAllOrthographyModules(): readonly IOrthographyRendererModule[] {
+  const merged: IOrthographyRendererModule[] = [...BUILTIN_ORTHOGRAPHY_MODULES];
+  for (const m of customPluginOrthographyModules) {
+    const idx = merged.findIndex((x) => x.id.toLowerCase() === m.id.toLowerCase());
+    if (idx >= 0) merged[idx] = m;
+    else merged.push(m);
+  }
+  return merged;
+}
+
+export interface PluginValidationRuleSpec {
+  id: string;
+  name: string;
+  description: string;
+  severity: 'error' | 'warning';
+  subsystem: DiagnosticIssue['subsystem'];
+  enabled: boolean;
+  scope: 'lexemes' | 'phonemes' | 'orthography' | 'writingSystem' | 'project';
+  targetField: string;
+  matchRegex?: string;
+  mustMatch?: boolean;
+  minCount?: number | null;
+  maxCount?: number | null;
+  messageTemplate: string;
+}
+
+let customPluginValidationRules: PluginValidationRuleSpec[] = [];
+
+export function setCustomPluginValidationRules(rules: readonly PluginValidationRuleSpec[]): void {
+  customPluginValidationRules = [...rules];
+}
+
+export function getCustomPluginValidationRules(): readonly PluginValidationRuleSpec[] {
+  return customPluginValidationRules;
+}
+
+function formatValidationTemplate(
+  template: string,
+  vars: Record<string, string | number>
+): string {
+  let out = template;
+  for (const [k, v] of Object.entries(vars)) {
+    out = out.replace(new RegExp(`\\{${k}\\}`, 'gi'), String(v ?? ''));
+  }
+  return out;
+}
+
+export function evaluatePluginValidationRules(
+  state: LanguageProjectState,
+  rules: readonly PluginValidationRuleSpec[]
+): DiagnosticIssue[] {
+  const issues: DiagnosticIssue[] = [];
+  for (const rule of rules) {
+    if (!rule.enabled) continue;
+    const severity: 'error' | 'warning' = rule.severity === 'error' ? 'error' : 'warning';
+    const subsystem = rule.subsystem || 'Plugin';
+
+    let regex: RegExp | null = null;
+    if (rule.matchRegex && rule.matchRegex.trim()) {
+      try {
+        regex = new RegExp(rule.matchRegex);
+      } catch {
+        issues.push({
+          severity: 'warning',
+          subsystem: 'Plugin',
+          message: `Plugin validation rule "${rule.name || rule.id}" has invalid regex "${rule.matchRegex}".`,
+        });
+        continue;
+      }
+    }
+
+    const mustMatch = Boolean(rule.mustMatch);
+    const scope = (rule.scope || 'lexemes').toLowerCase();
+    const field = (rule.targetField || 'ur').toLowerCase();
+
+    if (scope === 'lexemes') {
+      let matchCount = 0;
+      for (const lex of state.Lexemes) {
+        const val =
+          field === 'lemma'
+            ? lex.Lemma
+            : field === 'spelling'
+            ? lex.Spelling ?? ''
+            : field === 'gloss'
+            ? lex.Gloss ?? ''
+            : field === 'pos'
+            ? lex.Pos
+            : lex.UR;
+        if (regex) {
+          const hit = regex.test(val);
+          if (hit) matchCount++;
+          const failed = mustMatch ? !hit : hit;
+          if (failed && rule.minCount == null && rule.maxCount == null) {
+            const tpl =
+              rule.messageTemplate.trim() ||
+              `${rule.name || rule.id}: Lexeme "{lemma}" (/{ur}/) failed check on ${field}.`;
+            issues.push({
+              severity,
+              subsystem,
+              message: formatValidationTemplate(tpl, {
+                ruleName: rule.name || rule.id,
+                lemma: lex.Lemma,
+                ur: lex.UR,
+                pos: lex.Pos,
+                gloss: lex.Gloss ?? '',
+                spelling: lex.Spelling ?? '',
+                value: val,
+              }),
+            });
+          }
+        } else {
+          matchCount++;
+        }
+      }
+      if (rule.minCount != null && matchCount < rule.minCount) {
+        issues.push({
+          severity,
+          subsystem,
+          message: formatValidationTemplate(
+            rule.messageTemplate.trim() || `${rule.name || rule.id}: Expected at least ${rule.minCount} matching lexeme(s), found ${matchCount}.`,
+            { ruleName: rule.name || rule.id, value: matchCount }
+          ),
+        });
+      }
+      if (rule.maxCount != null && matchCount > rule.maxCount) {
+        issues.push({
+          severity,
+          subsystem,
+          message: formatValidationTemplate(
+            rule.messageTemplate.trim() || `${rule.name || rule.id}: Expected at most ${rule.maxCount} matching lexeme(s), found ${matchCount}.`,
+            { ruleName: rule.name || rule.id, value: matchCount }
+          ),
+        });
+      }
+    } else if (scope === 'phonemes') {
+      let matchCount = 0;
+      for (const p of state.Phonemes) {
+        const val = field === 'type' ? p.type : p.symbol;
+        if (regex) {
+          const hit = regex.test(val);
+          if (hit) matchCount++;
+          const failed = mustMatch ? !hit : hit;
+          if (failed && rule.minCount == null && rule.maxCount == null) {
+            const tpl =
+              rule.messageTemplate.trim() ||
+              `${rule.name || rule.id}: Phoneme "${p.symbol}" (${p.type}) triggered rule.`;
+            issues.push({
+              severity,
+              subsystem,
+              message: formatValidationTemplate(tpl, {
+                ruleName: rule.name || rule.id,
+                symbol: p.symbol,
+                type: p.type,
+                value: val,
+              }),
+            });
+          }
+        } else {
+          matchCount++;
+        }
+      }
+      if (rule.minCount != null && matchCount < rule.minCount) {
+        issues.push({
+          severity,
+          subsystem,
+          message: formatValidationTemplate(
+            rule.messageTemplate.trim() || `${rule.name || rule.id}: Expected at least ${rule.minCount} phoneme(s), found ${matchCount}.`,
+            { ruleName: rule.name || rule.id, value: matchCount }
+          ),
+        });
+      }
+      if (rule.maxCount != null && matchCount > rule.maxCount) {
+        issues.push({
+          severity,
+          subsystem,
+          message: formatValidationTemplate(
+            rule.messageTemplate.trim() || `${rule.name || rule.id}: Expected at most ${rule.maxCount} phoneme(s), found ${matchCount}.`,
+            { ruleName: rule.name || rule.id, value: matchCount }
+          ),
+        });
+      }
+    } else if (scope === 'orthography') {
+      for (const r of state.OrthographyRules.filter((x) => x.Enabled)) {
+        const val = field === 'phone' ? r.Phone : r.Grapheme;
+        if (regex) {
+          const hit = regex.test(val);
+          const failed = mustMatch ? !hit : hit;
+          if (failed) {
+            const tpl =
+              rule.messageTemplate.trim() ||
+              `${rule.name || rule.id}: Orthography mapping "${r.Phone} → ${r.Grapheme}" failed check.`;
+            issues.push({
+              severity,
+              subsystem,
+              message: formatValidationTemplate(tpl, {
+                ruleName: rule.name || rule.id,
+                phone: r.Phone,
+                grapheme: r.Grapheme,
+                value: val,
+              }),
+            });
+          }
+        }
+      }
+    } else if (scope === 'writingsystem') {
+      const glyphCount = Object.keys(state.WritingSystem.glyphs).length;
+      if (rule.minCount != null && glyphCount < rule.minCount) {
+        issues.push({
+          severity,
+          subsystem,
+          message: formatValidationTemplate(
+            rule.messageTemplate.trim() || `${rule.name || rule.id}: Expected at least ${rule.minCount} glyph(s), found ${glyphCount}.`,
+            { ruleName: rule.name || rule.id, value: glyphCount }
+          ),
+        });
+      }
+      if (regex) {
+        const val = field === 'flowdirection' ? state.WritingSystem.flowDirection : state.WritingSystem.name;
+        const hit = regex.test(val);
+        if (mustMatch ? !hit : hit) {
+          issues.push({
+            severity,
+            subsystem,
+            message: formatValidationTemplate(
+              rule.messageTemplate.trim() || `${rule.name || rule.id}: WritingSystem "${val}" failed check.`,
+              { ruleName: rule.name || rule.id, value: val }
+            ),
+          });
+        }
+      }
+    } else {
+      const countVal =
+        field === 'lexemecount'
+          ? state.Lexemes.length
+          : field === 'phonemecount'
+          ? state.Phonemes.length
+          : field === 'rulecount'
+          ? state.PhonologyRules.length
+          : field === 'glyphcount'
+          ? Object.keys(state.WritingSystem.glyphs).length
+          : state.Lexemes.length;
+      if (rule.minCount != null && countVal < rule.minCount) {
+        issues.push({
+          severity,
+          subsystem,
+          message: formatValidationTemplate(
+            rule.messageTemplate.trim() || `${rule.name || rule.id}: ${field} (${countVal}) is below ${rule.minCount}.`,
+            { ruleName: rule.name || rule.id, value: countVal }
+          ),
+        });
+      }
+      if (rule.maxCount != null && countVal > rule.maxCount) {
+        issues.push({
+          severity,
+          subsystem,
+          message: formatValidationTemplate(
+            rule.messageTemplate.trim() || `${rule.name || rule.id}: ${field} (${countVal}) exceeds ${rule.maxCount}.`,
+            { ruleName: rule.name || rule.id, value: countVal }
+          ),
+        });
+      }
+      if (regex) {
+        const val =
+          field === 'wordorder'
+            ? state.WordOrder
+            : field === 'stresspattern'
+            ? state.StressPattern
+            : field === 'clausetemplate'
+            ? state.ClauseTemplate
+            : state.Name;
+        const hit = regex.test(val);
+        if (mustMatch ? !hit : hit) {
+          issues.push({
+            severity,
+            subsystem,
+            message: formatValidationTemplate(
+              rule.messageTemplate.trim() || `${rule.name || rule.id}: Project ${field} ("${val}") failed check.`,
+              { ruleName: rule.name || rule.id, value: val }
+            ),
+          });
+        }
+      }
+    }
+  }
+  return issues;
+}
+
+
 export class LangEngine {
   public readonly phonology: Phonology;
   public readonly morphology: Morphology;
@@ -4334,6 +4654,10 @@ export function validateProject(state: LanguageProjectState): DiagnosticIssue[] 
         message: `Writing system lacks custom glyph(s) for grapheme(s): ${missingGraphemes.join(', ')} (fallback strokes used).`,
       });
     }
+  }
+
+  for (const pi of evaluatePluginValidationRules(state, customPluginValidationRules)) {
+    issues.push(pi);
   }
 
   return issues;
@@ -7329,9 +7653,10 @@ export function buildEngineFromState(state: LanguageProjectState): LangEngine {
     BUILTIN_SYNTAX_MODULES[0];
   const syntax = syntaxMod.create(lexicon, state.WordOrder, state.ClauseTemplate, syntaxConfig);
 
+  const orthModules = getAllOrthographyModules();
   const orthMod =
-    BUILTIN_ORTHOGRAPHY_MODULES.find((m) => m.id === pipeline.orthographyRendererId) ??
-    BUILTIN_ORTHOGRAPHY_MODULES[0];
+    orthModules.find((m) => m.id.toLowerCase() === pipeline.orthographyRendererId.toLowerCase()) ??
+    orthModules[0];
   const orthography = orthMod.create(
     state.OrthographyRules.map((r) => ({
       phone: r.Phone,

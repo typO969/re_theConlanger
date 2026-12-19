@@ -1632,27 +1632,47 @@ public sealed class PipelineRegistry
     private readonly List<IMorphologyRealizer> _morphologyRealizers = new();
     private readonly List<IOrthographyRenderer> _orthographyRenderers = new();
     private readonly List<IPhonoRule> _phonoRules = new();
+    private readonly List<IProjectValidator> _validators = new();
 
     public IReadOnlyList<ISyntaxGenerator> SyntaxGenerators => _syntaxGenerators;
     public IReadOnlyList<IMorphologyRealizer> MorphologyRealizers => _morphologyRealizers;
     public IReadOnlyList<IOrthographyRenderer> OrthographyRenderers => _orthographyRenderers;
     public IReadOnlyList<IPhonoRule> PhonoRules => _phonoRules;
+    public IReadOnlyList<IProjectValidator> Validators => _validators;
+
+    public void ResetToBuiltIns()
+    {
+        _syntaxGenerators.Clear();
+        _morphologyRealizers.Clear();
+        _orthographyRenderers.Clear();
+        _phonoRules.Clear();
+        _validators.Clear();
+        RegisterBuiltIns();
+    }
 
     public static PipelineRegistry CreateDefaultWithPlugins(string? pluginsDirectory = null)
     {
         var reg = new PipelineRegistry();
-        reg._syntaxGenerators.Add(new ConfigurableSyntaxGenerator());
-        reg._syntaxGenerators.Add(new ExpandedModifierSyntaxGenerator());
-        reg._syntaxGenerators.Add(new PhraseStructureSyntaxGenerator());
+        reg.RegisterBuiltIns();
+        if (!string.IsNullOrWhiteSpace(pluginsDirectory) && Directory.Exists(pluginsDirectory))
+            reg.LoadExtensionsFromDirectory(pluginsDirectory);
+        return reg;
+    }
 
-        reg._morphologyRealizers.Add(new MorphologyEngine());
-        reg._morphologyRealizers.Add(new ReduplicativePluralMorphology());
+    private void RegisterBuiltIns()
+    {
+        _syntaxGenerators.Add(new ConfigurableSyntaxGenerator());
+        _syntaxGenerators.Add(new ExpandedModifierSyntaxGenerator());
+        _syntaxGenerators.Add(new PhraseStructureSyntaxGenerator());
 
-        reg._orthographyRenderers.Add(new OrthographyEngine());
-        reg._orthographyRenderers.Add(new MorphophonemicOrthography());
-        reg._orthographyRenderers.Add(new IpaBroadOrthography());
+        _morphologyRealizers.Add(new MorphologyEngine());
+        _morphologyRealizers.Add(new ReduplicativePluralMorphology());
 
-        reg._phonoRules.Add(new BuiltInPhonoRule(
+        _orthographyRenderers.Add(new OrthographyEngine());
+        _orthographyRenderers.Add(new MorphophonemicOrthography());
+        _orthographyRenderers.Add(new IpaBroadOrthography());
+
+        _phonoRules.Add(new BuiltInPhonoRule(
             "intervocalic-stop-lenition",
             "Intervocalic Stop Voicing",
             "Voiceless stops become voiced between vowels (p->b, t->d, k->g / V__V).",
@@ -1664,7 +1684,7 @@ public sealed class PipelineRegistry
                 return cur;
             }));
 
-        reg._phonoRules.Add(new BuiltInPhonoRule(
+        _phonoRules.Add(new BuiltInPhonoRule(
             "final-obstruent-devoicing",
             "Word-Final Obstruent Devoicing",
             "Voiced obstruents devoice word-finally (b->p, d->t, g->k, z->s, v->f / __#).",
@@ -1676,7 +1696,7 @@ public sealed class PipelineRegistry
                 return cur;
             }));
 
-        reg._phonoRules.Add(new BuiltInPhonoRule(
+        _phonoRules.Add(new BuiltInPhonoRule(
             "unstressed-vowel-reduction",
             "Unstressed Vowel Reduction (-> ə)",
             "Reduces unstressed vowels to ə when StressPattern is active ([-stressed]).",
@@ -1685,11 +1705,6 @@ public sealed class PipelineRegistry
                 if (stressed is null || stressed.Count == 0) return phones;
                 return PhonologyEngine.ApplyRule(phones, new PhonologyRuleSpec { Name = "SchwaReduction", Target = "V", Replacement = "ə", Condition = "[-stressed]", Enabled = true }, proj, stressed);
             }));
-
-        if (!string.IsNullOrWhiteSpace(pluginsDirectory) && Directory.Exists(pluginsDirectory))
-            reg.LoadExtensionsFromDirectory(pluginsDirectory);
-
-        return reg;
     }
 
     public void LoadExtensionsFromDirectory(string pluginsDirectory)
@@ -1736,6 +1751,24 @@ public sealed class PipelineRegistry
             else
                 _phonoRules.Add(pr);
         }
+
+        foreach (var or in ClPluginPackEngine.CreateOrthographyRenderers(pack))
+        {
+            int existingIdx = _orthographyRenderers.FindIndex(x => string.Equals(x.Id, or.Id, StringComparison.OrdinalIgnoreCase));
+            if (existingIdx >= 0)
+                _orthographyRenderers[existingIdx] = or;
+            else
+                _orthographyRenderers.Add(or);
+        }
+
+        foreach (var vr in ClPluginPackEngine.CreateValidators(pack))
+        {
+            int existingIdx = _validators.FindIndex(x => string.Equals(x.Id, vr.Id, StringComparison.OrdinalIgnoreCase));
+            if (existingIdx >= 0)
+                _validators[existingIdx] = vr;
+            else
+                _validators.Add(vr);
+        }
     }
 
     public void LoadExtensionAssembly(string dllPath)
@@ -1768,6 +1801,8 @@ public sealed class PipelineRegistry
                             if (_orthographyRenderers.All(x => x.Id != or.Id)) _orthographyRenderers.Add(or);
                         foreach (var pr in provider.GetPhonoRules())
                             if (_phonoRules.All(x => x.Id != pr.Id)) _phonoRules.Add(pr);
+                        foreach (var vr in provider.GetValidators())
+                            if (_validators.All(x => x.Id != vr.Id)) _validators.Add(vr);
                     }
                 }
             }

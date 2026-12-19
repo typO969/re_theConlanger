@@ -51,6 +51,99 @@ public sealed class ClPluginPhonoRuleSpec
     public List<PhonologyRuleSpec> Steps { get; set; } = new();
 }
 
+public sealed class ClPluginOrthographyRendererSpec
+{
+    [System.Text.Json.Serialization.JsonPropertyName("id")]
+    public string Id { get; set; } = "";
+
+    [System.Text.Json.Serialization.JsonPropertyName("name")]
+    public string Name { get; set; } = "";
+
+    [System.Text.Json.Serialization.JsonPropertyName("description")]
+    public string Description { get; set; } = "";
+
+    [System.Text.Json.Serialization.JsonPropertyName("enabled")]
+    public bool Enabled { get; set; } = true;
+
+    [System.Text.Json.Serialization.JsonPropertyName("fallbackToProjectRules")]
+    public bool FallbackToProjectRules { get; set; } = true;
+
+    [System.Text.Json.Serialization.JsonPropertyName("prefix")]
+    public string? Prefix { get; set; }
+
+    [System.Text.Json.Serialization.JsonPropertyName("suffix")]
+    public string? Suffix { get; set; }
+
+    [System.Text.Json.Serialization.JsonPropertyName("mappings")]
+    public List<OrthRuleEntry> Mappings { get; set; } = new();
+
+    [System.Text.Json.Serialization.JsonPropertyName("exceptions")]
+    public List<OrthExceptionEntry> Exceptions { get; set; } = new();
+}
+
+public sealed class ClPluginValidationRuleSpec
+{
+    [System.Text.Json.Serialization.JsonPropertyName("id")]
+    public string Id { get; set; } = "";
+
+    [System.Text.Json.Serialization.JsonPropertyName("name")]
+    public string Name { get; set; } = "";
+
+    [System.Text.Json.Serialization.JsonPropertyName("description")]
+    public string Description { get; set; } = "";
+
+    [System.Text.Json.Serialization.JsonPropertyName("severity")]
+    public string Severity { get; set; } = "warning";
+
+    [System.Text.Json.Serialization.JsonPropertyName("subsystem")]
+    public string Subsystem { get; set; } = "Plugin";
+
+    [System.Text.Json.Serialization.JsonPropertyName("enabled")]
+    public bool Enabled { get; set; } = true;
+
+    [System.Text.Json.Serialization.JsonPropertyName("scope")]
+    public string Scope { get; set; } = "lexemes";
+
+    [System.Text.Json.Serialization.JsonPropertyName("targetField")]
+    public string TargetField { get; set; } = "ur";
+
+    [System.Text.Json.Serialization.JsonPropertyName("matchRegex")]
+    public string? MatchRegex { get; set; }
+
+    [System.Text.Json.Serialization.JsonPropertyName("mustMatch")]
+    public bool MustMatch { get; set; }
+
+    [System.Text.Json.Serialization.JsonPropertyName("minCount")]
+    public int? MinCount { get; set; }
+
+    [System.Text.Json.Serialization.JsonPropertyName("maxCount")]
+    public int? MaxCount { get; set; }
+
+    [System.Text.Json.Serialization.JsonPropertyName("messageTemplate")]
+    public string MessageTemplate { get; set; } = "";
+}
+
+public sealed class ClPluginWritingSystemOverlaySpec
+{
+    [System.Text.Json.Serialization.JsonPropertyName("name")]
+    public string? Name { get; set; }
+
+    [System.Text.Json.Serialization.JsonPropertyName("flowDirection")]
+    public FlowDirection? FlowDirection { get; set; }
+
+    [System.Text.Json.Serialization.JsonPropertyName("cursiveBonding")]
+    public bool? CursiveBonding { get; set; }
+
+    [System.Text.Json.Serialization.JsonPropertyName("contextualVariants")]
+    public bool? ContextualVariants { get; set; }
+
+    [System.Text.Json.Serialization.JsonPropertyName("glyphScale")]
+    public double? GlyphScale { get; set; }
+
+    [System.Text.Json.Serialization.JsonPropertyName("featuricRules")]
+    public List<FeaturicAssemblyRule> FeaturicRules { get; set; } = new();
+}
+
 public sealed class ClPluginActionSpec
 {
     [System.Text.Json.Serialization.JsonPropertyName("actionId")]
@@ -86,8 +179,14 @@ public sealed class ClPluginActionSpec
     [System.Text.Json.Serialization.JsonPropertyName("writingSystemGlyphs")]
     public Dictionary<string, GlyphDefinition> WritingSystemGlyphs { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
+    [System.Text.Json.Serialization.JsonPropertyName("writingSystemSettings")]
+    public ClPluginWritingSystemOverlaySpec? WritingSystemSettings { get; set; }
+
     [System.Text.Json.Serialization.JsonPropertyName("enablePackPhonoRules")]
     public bool EnablePackPhonoRules { get; set; }
+
+    [System.Text.Json.Serialization.JsonPropertyName("activateOrthographyRendererId")]
+    public string? ActivateOrthographyRendererId { get; set; }
 
     [System.Text.Json.Serialization.JsonPropertyName("outputFileName")]
     public string? OutputFileName { get; set; }
@@ -99,7 +198,7 @@ public sealed class ClPluginActionSpec
 public sealed class ClPluginPack
 {
     [System.Text.Json.Serialization.JsonPropertyName("schemaVersion")]
-    public int SchemaVersion { get; set; } = 1;
+    public int SchemaVersion { get; set; } = 2;
 
     [System.Text.Json.Serialization.JsonPropertyName("id")]
     public string Id { get; set; } = "";
@@ -124,6 +223,12 @@ public sealed class ClPluginPack
 
     [System.Text.Json.Serialization.JsonPropertyName("phonoRules")]
     public List<ClPluginPhonoRuleSpec> PhonoRules { get; set; } = new();
+
+    [System.Text.Json.Serialization.JsonPropertyName("orthographyRenderers")]
+    public List<ClPluginOrthographyRendererSpec> OrthographyRenderers { get; set; } = new();
+
+    [System.Text.Json.Serialization.JsonPropertyName("validationRules")]
+    public List<ClPluginValidationRuleSpec> ValidationRules { get; set; } = new();
 
     [System.Text.Json.Serialization.JsonPropertyName("actions")]
     public List<ClPluginActionSpec> Actions { get; set; } = new();

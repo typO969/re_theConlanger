@@ -1,0 +1,339 @@
+<Window x:Class="Conlanger.Desktop.Views.PackBuilderWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="One-Click Pack Builder Wizard (.clplugin.json)"
+        Width="980"
+        Height="700"
+        MinWidth="780"
+        MinHeight="560"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        Background="{DynamicResource AppBackgroundBrush}"
+        Foreground="{DynamicResource TextPrimaryBrush}">
+    <Grid Margin="14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,10">
+            <TextBlock Text="One-Click Pack Builder Wizard (.clplugin.json)" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+            <TextBlock x:Name="SubtitleText"
+                       Text="Package selected phonemes, phonology/diachronic rules, orthography, affixes, lexemes, script glyphs, and validators into a portable pack for Windows Desktop &amp; Web."
+                       FontSize="12"
+                       Foreground="{DynamicResource TextSecondaryBrush}"
+                       TextWrapping="Wrap"
+                       Margin="0,2,0,0" />
+        </StackPanel>
+
+        <!-- Pack Metadata -->
+        <GroupBox Grid.Row="1" Header="Pack Manifest Metadata" Margin="0,0,0,8">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.2*" />
+                    <ColumnDefinition Width="8" />
+                    <ColumnDefinition Width="1.2*" />
+                    <ColumnDefinition Width="8" />
+                    <ColumnDefinition Width="0.7*" />
+                    <ColumnDefinition Width="8" />
+                    <ColumnDefinition Width="1*" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,0,6">
+                    <TextBlock Text="Pack ID" FontWeight="SemiBold" FontSize="11.5" Margin="0,0,0,3" />
+                    <TextBox x:Name="PackIdBox" FontFamily="Consolas" TextChanged="OnMetadataChanged" />
+                </StackPanel>
+                <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,0,6">
+                    <TextBlock Text="Display Name" FontWeight="SemiBold" FontSize="11.5" Margin="0,0,0,3" />
+                    <TextBox x:Name="PackNameBox" TextChanged="OnMetadataChanged" />
+                </StackPanel>
+                <StackPanel Grid.Row="0" Grid.Column="4" Margin="0,0,0,6">
+                    <TextBlock Text="Version" FontWeight="SemiBold" FontSize="11.5" Margin="0,0,0,3" />
+                    <TextBox x:Name="VersionBox" Text="1.0.0" FontFamily="Consolas" TextChanged="OnMetadataChanged" />
+                </StackPanel>
+                <StackPanel Grid.Row="0" Grid.Column="6" Margin="0,0,0,6">
+                    <TextBlock Text="Author" FontWeight="SemiBold" FontSize="11.5" Margin="0,0,0,3" />
+                    <TextBox x:Name="AuthorBox" Text="Conlang Builder User" TextChanged="OnMetadataChanged" />
+                </StackPanel>
+
+                <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="5">
+                    <TextBlock Text="Description" FontWeight="SemiBold" FontSize="11.5" Margin="0,0,0,3" />
+                    <TextBox x:Name="DescriptionBox" TextChanged="OnMetadataChanged" />
+                </StackPanel>
+                <StackPanel Grid.Row="1" Grid.Column="6">
+                    <TextBlock Text="Install Action Label" FontWeight="SemiBold" FontSize="11.5" Margin="0,0,0,3" />
+                    <TextBox x:Name="ActionTitleBox" TextChanged="OnMetadataChanged" />
+                </StackPanel>
+            </Grid>
+        </GroupBox>
+
+        <!-- Pipeline Hooks & Behavior -->
+        <GroupBox Grid.Row="2" Header="Pipeline Extension &amp; Install Behavior" Margin="0,0,0,8">
+            <DockPanel>
+                <Button DockPanel.Dock="Right"
+                        Content="Preset: Sound &amp; Script Kit (Skip Lexemes)"
+                        Click="OnSoundAndScriptKitClick"
+                        VerticalAlignment="Top"
+                        Margin="12,0,0,0"
+                        Padding="10,4"
+                        ToolTip="Uncheck lexemes and diachronic history to export only phonology, orthography, script glyphs, and validators." />
+                <WrapPanel Orientation="Horizontal">
+                    <CheckBox x:Name="ExportPhonoHookCheck" Content="Expose phonology rules as IPhonoRule hook" IsChecked="True" Margin="0,0,18,6" Checked="OnOptionChanged" Unchecked="OnOptionChanged" />
+                    <CheckBox x:Name="ExportOrthRendererCheck" Content="Expose orthography mappings as IOrthographyRenderer" IsChecked="True" Margin="0,0,18,6" Checked="OnOptionChanged" Unchecked="OnOptionChanged" />
+                    <CheckBox x:Name="OrthFallbackCheck" Content="Renderer falls back to host project rules" IsChecked="True" Margin="0,0,18,6" Checked="OnOptionChanged" Unchecked="OnOptionChanged" />
+                    <CheckBox x:Name="EnablePhonoOnInstallCheck" Content="Auto-enable pipeline rule on install" IsChecked="True" Margin="0,0,18,2" Checked="OnOptionChanged" Unchecked="OnOptionChanged" />
+                    <CheckBox x:Name="ActivateOrthOnInstallCheck" Content="Auto-activate orthography renderer on install" IsChecked="False" Margin="0,0,18,2" Checked="OnOptionChanged" Unchecked="OnOptionChanged" />
+                </WrapPanel>
+            </DockPanel>
+        </GroupBox>
+
+        <!-- Component Checklists + JSON Preview -->
+        <Grid Grid.Row="3">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1.35*" MinWidth="460" />
+                <ColumnDefinition Width="8" />
+                <ColumnDefinition Width="1*" MinWidth="280" />
+            </Grid.ColumnDefinitions>
+
+            <TabControl x:Name="SectionTabs" Grid.Column="0" Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource BorderBrushPrimary}">
+                <TabItem x:Name="PhonemesTab" Header="Phonemes">
+                    <DockPanel Margin="8">
+                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <Button Content="Select All" Tag="phonemes" Click="OnSelectAllClick" Margin="0,0,6,0" Padding="8,2" />
+                                <Button Content="Clear" Tag="phonemes" Click="OnClearAllClick" Padding="8,2" />
+                            </StackPanel>
+                            <TextBlock Text="Select consonants and vowels to include in the pack action:" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" />
+                        </DockPanel>
+                        <ListBox x:Name="PhonemesList" BorderThickness="1" BorderBrush="{DynamicResource BorderBrushPrimary}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <CheckBox IsChecked="{Binding IsSelected}" Checked="OnItemCheckChanged" Unchecked="OnItemCheckChanged">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{Binding Title}" FontFamily="Consolas" FontWeight="SemiBold" Margin="0,0,8,0" />
+                                            <TextBlock Text="{Binding Subtitle}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" />
+                                        </StackPanel>
+                                    </CheckBox>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </DockPanel>
+                </TabItem>
+
+                <TabItem x:Name="PhonoRulesTab" Header="Phonology">
+                    <DockPanel Margin="8">
+                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <Button Content="Select All" Tag="phono" Click="OnSelectAllClick" Margin="0,0,6,0" Padding="8,2" />
+                                <Button Content="Clear" Tag="phono" Click="OnClearAllClick" Padding="8,2" />
+                            </StackPanel>
+                            <TextBlock Text="Synchronic phonology rules (also powers IPhonoRule hook if enabled):" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" />
+                        </DockPanel>
+                        <ListBox x:Name="PhonoRulesList" BorderThickness="1" BorderBrush="{DynamicResource BorderBrushPrimary}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <CheckBox IsChecked="{Binding IsSelected}" Checked="OnItemCheckChanged" Unchecked="OnItemCheckChanged">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Margin="0,0,8,0" />
+                                            <TextBlock Text="{Binding Subtitle}" FontFamily="Consolas" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" />
+                                        </StackPanel>
+                                    </CheckBox>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </DockPanel>
+                </TabItem>
+
+                <TabItem x:Name="DiachronicTab" Header="Diachronic">
+                    <DockPanel Margin="8">
+                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <Button Content="Select All" Tag="diachronic" Click="OnSelectAllClick" Margin="0,0,6,0" Padding="8,2" />
+                                <Button Content="Clear" Tag="diachronic" Click="OnClearAllClick" Padding="8,2" />
+                            </StackPanel>
+                            <TextBlock Text="Historical diachronic sound-change rules:" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" />
+                        </DockPanel>
+                        <ListBox x:Name="DiachronicList" BorderThickness="1" BorderBrush="{DynamicResource BorderBrushPrimary}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <CheckBox IsChecked="{Binding IsSelected}" Checked="OnItemCheckChanged" Unchecked="OnItemCheckChanged">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Margin="0,0,8,0" />
+                                            <TextBlock Text="{Binding Subtitle}" FontFamily="Consolas" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" />
+                                        </StackPanel>
+                                    </CheckBox>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </DockPanel>
+                </TabItem>
+
+                <TabItem x:Name="OrthographyTab" Header="Orthography">
+                    <DockPanel Margin="8">
+                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <Button Content="Select All" Tag="orth" Click="OnSelectAllClick" Margin="0,0,6,0" Padding="8,2" />
+                                <Button Content="Clear" Tag="orth" Click="OnClearAllClick" Padding="8,2" />
+                            </StackPanel>
+                            <TextBlock Text="Grapheme rules (also powers custom IOrthographyRenderer if enabled):" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" />
+                        </DockPanel>
+                        <ListBox x:Name="OrthRulesList" BorderThickness="1" BorderBrush="{DynamicResource BorderBrushPrimary}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <CheckBox IsChecked="{Binding IsSelected}" Checked="OnItemCheckChanged" Unchecked="OnItemCheckChanged">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{Binding Title}" FontFamily="Consolas" FontWeight="SemiBold" Margin="0,0,8,0" />
+                                            <TextBlock Text="{Binding Subtitle}" FontFamily="Consolas" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" />
+                                        </StackPanel>
+                                    </CheckBox>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </DockPanel>
+                </TabItem>
+
+                <TabItem x:Name="AffixesTab" Header="Affixes">
+                    <DockPanel Margin="8">
+                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <Button Content="Select All" Tag="affixes" Click="OnSelectAllClick" Margin="0,0,6,0" Padding="8,2" />
+                                <Button Content="Clear" Tag="affixes" Click="OnClearAllClick" Padding="8,2" />
+                            </StackPanel>
+                            <TextBlock Text="Morphological affixes to bundle:" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" />
+                        </DockPanel>
+                        <ListBox x:Name="AffixesList" BorderThickness="1" BorderBrush="{DynamicResource BorderBrushPrimary}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <CheckBox IsChecked="{Binding IsSelected}" Checked="OnItemCheckChanged" Unchecked="OnItemCheckChanged">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Margin="0,0,8,0" />
+                                            <TextBlock Text="{Binding Subtitle}" FontFamily="Consolas" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" />
+                                        </StackPanel>
+                                    </CheckBox>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </DockPanel>
+                </TabItem>
+
+                <TabItem x:Name="LexemesTab" Header="Lexemes">
+                    <DockPanel Margin="8">
+                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <Button Content="Select All" Tag="lexemes" Click="OnSelectAllClick" Margin="0,0,6,0" Padding="8,2" />
+                                <Button Content="Clear" Tag="lexemes" Click="OnClearAllClick" Padding="8,2" />
+                            </StackPanel>
+                            <TextBlock Text="Lexicon stems &amp; loanwords to package:" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" />
+                        </DockPanel>
+                        <ListBox x:Name="LexemesList" BorderThickness="1" BorderBrush="{DynamicResource BorderBrushPrimary}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <CheckBox IsChecked="{Binding IsSelected}" Checked="OnItemCheckChanged" Unchecked="OnItemCheckChanged">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Margin="0,0,8,0" />
+                                            <TextBlock Text="{Binding Subtitle}" FontFamily="Consolas" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" />
+                                        </StackPanel>
+                                    </CheckBox>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </DockPanel>
+                </TabItem>
+
+                <TabItem x:Name="ScriptTab" Header="Writing Script">
+                    <DockPanel Margin="8">
+                        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                            <CheckBox x:Name="IncludeWsSettingsCheck" Content="Include script direction, cursive bonding &amp; contextual shaping flags" Margin="0,0,0,4" Checked="OnOptionChanged" Unchecked="OnOptionChanged" />
+                            <CheckBox x:Name="IncludeFeaturicRulesCheck" Content="Include featuric glyph assembly rules" Margin="0,0,0,6" Checked="OnOptionChanged" Unchecked="OnOptionChanged" />
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                    <Button Content="Select All" Tag="glyphs" Click="OnSelectAllClick" Margin="0,0,6,0" Padding="8,2" />
+                                    <Button Content="Clear" Tag="glyphs" Click="OnClearAllClick" Padding="8,2" />
+                                </StackPanel>
+                                <TextBlock Text="Custom SVG glyphs:" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" />
+                            </DockPanel>
+                        </StackPanel>
+                        <ListBox x:Name="GlyphsList" BorderThickness="1" BorderBrush="{DynamicResource BorderBrushPrimary}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <CheckBox IsChecked="{Binding IsSelected}" Checked="OnItemCheckChanged" Unchecked="OnItemCheckChanged">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{Binding Title}" FontFamily="Consolas" FontWeight="SemiBold" Margin="0,0,8,0" />
+                                            <TextBlock Text="{Binding Subtitle}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" />
+                                        </StackPanel>
+                                    </CheckBox>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </DockPanel>
+                </TabItem>
+
+                <TabItem x:Name="ValidatorsTab" Header="Validators">
+                    <DockPanel Margin="8">
+                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <Button Content="Select All" Tag="validators" Click="OnSelectAllClick" Margin="0,0,6,0" Padding="8,2" />
+                                <Button Content="Clear" Tag="validators" Click="OnClearAllClick" Padding="8,2" />
+                            </StackPanel>
+                            <TextBlock Text="Forbidden patterns compiled into portable IProjectValidator rules:" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" />
+                        </DockPanel>
+                        <ListBox x:Name="ValidatorsList" BorderThickness="1" BorderBrush="{DynamicResource BorderBrushPrimary}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <CheckBox IsChecked="{Binding IsSelected}" Checked="OnItemCheckChanged" Unchecked="OnItemCheckChanged">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{Binding Title}" FontFamily="Consolas" FontWeight="SemiBold" Margin="0,0,8,0" />
+                                            <TextBlock Text="{Binding Subtitle}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" />
+                                        </StackPanel>
+                                    </CheckBox>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </DockPanel>
+                </TabItem>
+            </TabControl>
+
+            <GridSplitter Grid.Column="1" Width="8" HorizontalAlignment="Center" VerticalAlignment="Stretch" Cursor="SizeWE" />
+
+            <!-- Right Panel: Live .clplugin.json Preview -->
+            <GroupBox Grid.Column="2" Header="Live .clplugin.json Preview">
+                <TextBox x:Name="JsonPreviewBox"
+                         IsReadOnly="True"
+                         AcceptsReturn="True"
+                         VerticalScrollBarVisibility="Auto"
+                         HorizontalScrollBarVisibility="Auto"
+                         FontFamily="Consolas"
+                         FontSize="11"
+                         Background="{DynamicResource SubtleSurfaceBrush}" />
+            </GroupBox>
+        </Grid>
+
+        <!-- Summary Strip -->
+        <Border Grid.Row="4" Background="{DynamicResource SubtleSurfaceBrush}" BorderBrush="{DynamicResource BorderBrushPrimary}" BorderThickness="1" CornerRadius="4" Padding="10,6" Margin="0,8,0,8">
+            <TextBlock x:Name="SummaryText" FontFamily="Consolas" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" />
+        </Border>
+
+        <!-- Footer Buttons -->
+        <DockPanel Grid.Row="5">
+            <Button DockPanel.Dock="Left" Content="Cancel" Click="OnCancelClick" Padding="12,5" />
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button Content="Export .clplugin.json..." Click="OnExportFileClick" Padding="12,5" Margin="0,0,8,0" />
+                <Button Content="Save &amp; Install to Plugins"
+                        Click="OnSaveAndInstallClick"
+                        Background="{DynamicResource PrimaryButtonBackgroundBrush}"
+                        Foreground="{DynamicResource PrimaryButtonForegroundBrush}"
+                        FontWeight="SemiBold"
+                        Padding="14,5" />
+            </StackPanel>
+        </DockPanel>
+    </Grid>
+</Window>

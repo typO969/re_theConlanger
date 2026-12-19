@@ -389,7 +389,70 @@ public sealed class UpgradeFeaturesTests
 
 		var derivedVelar = PhonologyEngine.Derive(["s", "a", "n", "k", "a"], modified, pluginRules);
 		Assert.Equal(new[] { "s", "a", "ŋ", "k", "a" }, derivedVelar.SurfacePhones);
+
+		// Starter v2 pack also registers Americanist orthography renderer and whitespace validator
+		var customOrth = Assert.Single(registry.OrthographyRenderers, r => r.Id == "pack-americanist-orth");
+		var orthOut = customOrth.Render([["s", "a", "ʃ", "a", "ŋ"]], modified);
+		Assert.Contains("š", orthOut.Text);
+		Assert.Contains("ñ", orthOut.Text);
+
+		modified.Lexemes.Add(new LexemeEntry { Lemma = "gappy", Pos = "N", UR = "s  a  k" });
+		var valIssues = ProjectValidator.Validate(modified, null, registry.Validators);
+		Assert.Contains(valIssues, i => i.Subsystem == "Phonology" && i.Message.Contains("gappy"));
+	}
+
+	[Fact]
+	public void ClPluginPackEngine_BuildPackFromProject_RoundTripsAndAppliesOverlays()
+	{
+		var source = ProjectFactory.CreatePresetProject("arabic");
+		source.Phonotactics.ForbiddenPatterns.Add("p t k");
+
+		var options = new PackBuilderOptions
+		{
+			PackId = "org.conlanger.test-kit",
+			PackName = "Test Arabic Kit",
+			Version = "2.1.0",
+			Author = "Tester",
+			PhonemeKeys = source.Phonemes.Take(4).Select(p => $"{p.Type}:{p.Symbol}").ToList(),
+			PhonologyRuleIndices = Enumerable.Range(0, Math.Min(1, source.PhonologyRules.Count)).ToList(),
+			OrthographyRuleIndices = Enumerable.Range(0, Math.Min(2, source.OrthographyRules.Count)).ToList(),
+			GlyphIds = source.WritingSystem.Glyphs.Keys.Take(2).ToList(),
+			IncludeWritingSystemSettings = true,
+			IncludeFeaturicRules = true,
+			ForbiddenPatternIndices = Enumerable.Range(0, source.Phonotactics.ForbiddenPatterns.Count).ToList(),
+			ExportPhonoRulesAsPipelineHook = true,
+			ExportOrthographyAsRenderer = true,
+			EnablePackPhonoRulesOnInstall = true,
+			ActivateOrthographyOnInstall = true
+		};
+
+		var pack = ClPluginPackEngine.BuildPackFromProject(source, options);
+		var roundTripped = ClPluginPackEngine.ParsePack(ClPluginPackEngine.SerializePack(pack));
+
+		Assert.Equal(2, roundTripped.SchemaVersion);
+		Assert.Equal("org.conlanger.test-kit", roundTripped.Id);
+		Assert.Single(roundTripped.OrthographyRenderers);
+		Assert.NotEmpty(roundTripped.ValidationRules);
+		Assert.NotNull(roundTripped.Actions[0].WritingSystemSettings);
+		Assert.Equal(FlowDirection.RTL, roundTripped.Actions[0].WritingSystemSettings!.FlowDirection);
+
+		var target = ProjectFactory.CreateStarterProject();
+		target.WritingSystem.FlowDirection = FlowDirection.LTR;
+		target.Lexemes.Add(new LexemeEntry { Lemma = "badcluster", Pos = "N", UR = "p t k" });
+		var (res, _, _) = ClPluginPackEngine.ExecutePackAction(roundTripped, roundTripped.Actions[0], target);
+		Assert.True(res.Success);
+		Assert.False(string.IsNullOrWhiteSpace(res.ModifiedProjectJson));
+
+		var mutated = ProjectFactory.FromJson(res.ModifiedProjectJson!);
+		Assert.Equal(FlowDirection.RTL, mutated.WritingSystem.FlowDirection);
+		Assert.Equal("org-conlanger-test-kit-orth-renderer", mutated.Pipeline.OrthographyRendererId);
+		var diff = ProjectDiffEngine.ComputeDiff(target, mutated);
+		Assert.Contains(diff.Entries, e => e.Category == "Writing System" && e.Target == "FlowDirection");
+		Assert.Contains(diff.Entries, e => e.Target == "Pipeline Orthography");
+
+		var registry = PipelineRegistry.CreateDefaultWithPlugins();
+		registry.LoadDeclarativePack(roundTripped);
+		var issues = ProjectValidator.Validate(mutated, null, registry.Validators);
+		Assert.Contains(issues, i => i.Message.Contains("badcluster"));
 	}
 }
-
-

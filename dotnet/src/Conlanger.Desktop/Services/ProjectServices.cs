@@ -763,6 +763,16 @@ public sealed class PluginService
         return destPath;
     }
 
+    public static async Task<string> SaveDeclarativePackToUserPluginsAsync(ClPluginPack pack, CancellationToken ct = default)
+    {
+        Directory.CreateDirectory(ProjectPersistence.UserPluginsDir);
+        string safeId = string.Concat((pack.Id ?? "custom-pack").Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '-' : c));
+        if (string.IsNullOrWhiteSpace(safeId)) safeId = "custom-pack";
+        string destPath = Path.Combine(ProjectPersistence.UserPluginsDir, $"{safeId}.clplugin.json");
+        await File.WriteAllTextAsync(destPath, ClPluginPackEngine.SerializePack(pack), ct).ConfigureAwait(false);
+        return destPath;
+    }
+
     public static async Task<string> CreateStarterDeclarativePackAsync(CancellationToken ct = default)
     {
         Directory.CreateDirectory(ProjectPersistence.UserPluginsDir);

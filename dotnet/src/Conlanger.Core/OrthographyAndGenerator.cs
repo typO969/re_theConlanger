@@ -558,7 +558,12 @@ public static class DiscourseEngine
 
 public static class ProjectValidator
 {
-    public static IReadOnlyList<DiagnosticIssue> Validate(LanguageProject project)
+    private static IReadOnlyList<IProjectValidator> _defaultValidators = Array.Empty<IProjectValidator>();
+
+    public static void SetDefaultValidators(IEnumerable<IProjectValidator>? validators) =>
+        _defaultValidators = validators?.ToList() ?? [];
+
+    public static IReadOnlyList<DiagnosticIssue> Validate(LanguageProject project, IEnumerable<IProjectValidator>? extraValidators = null)
     {
         var issues = new List<DiagnosticIssue>();
         if (project.Phonemes.Count(p => p.Type == "C") == 0)
@@ -636,6 +641,18 @@ public static class ProjectValidator
                 .ToList();
             if (missingGraphemes.Count > 0)
                 issues.Add(new(DiagnosticSeverity.Warning, "WritingSystem", $"Writing system lacks custom glyph(s) for grapheme(s): {string.Join(", ", missingGraphemes)} (fallback strokes used)."));
+        }
+
+        foreach (var validator in extraValidators ?? _defaultValidators)
+        {
+            try
+            {
+                issues.AddRange(validator.Validate(project));
+            }
+            catch (Exception ex)
+            {
+                issues.Add(new(DiagnosticSeverity.Warning, "Plugin", $"Plugin validator '{validator.Name}' failed: {ex.Message}"));
+            }
         }
 
         return issues;

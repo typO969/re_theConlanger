@@ -2697,7 +2697,7 @@ public sealed class MainViewModel : ViewModelBase
 
     private void RefreshDiagnostics()
     {
-        var issues = ProjectValidator.Validate(_project);
+        var issues = ProjectValidator.Validate(_project, _pipelineRegistry.Validators);
         ReplaceCollection(Diagnostics, issues);
         _errorCount = issues.Count(i => i.Severity == DiagnosticSeverity.Error);
         _warningCount = issues.Count(i => i.Severity == DiagnosticSeverity.Warning);
@@ -2741,6 +2741,7 @@ public sealed class MainViewModel : ViewModelBase
 
         if (!_isDesignMode)
         {
+            _pipelineRegistry.ResetToBuiltIns();
             foreach (var p in discovered)
             {
                 if (p.IsDeclarativePack && p.DeclarativePack is not null)
@@ -2751,10 +2752,12 @@ public sealed class MainViewModel : ViewModelBase
             foreach (var dir in CustomPluginFolders)
                 _pipelineRegistry.LoadExtensionsFromDirectory(dir);
 
+            ProjectValidator.SetDefaultValidators(_pipelineRegistry.Validators);
             PopulatePipelineOptions();
             RebuildPipelinePhonoItems();
+            RefreshDiagnostics();
         }
-        AppendPluginLog($"Discovered {Plugins.Count} plugin(s), {Actions.Count} action(s) across {ActivePluginSearchPaths.Count} search folder(s); {_pipelineRegistry.PhonoRules.Count} pipeline phonology rule(s).");
+        AppendPluginLog($"Discovered {Plugins.Count} plugin(s), {Actions.Count} action(s) across {ActivePluginSearchPaths.Count} search folder(s); {_pipelineRegistry.PhonoRules.Count} phono hook(s), {_pipelineRegistry.OrthographyRenderers.Count} orthography renderer(s), {_pipelineRegistry.Validators.Count} plugin validator(s).");
     }
 
     public async Task ImportDeclarativePackFromFileAsync(string filePath)
@@ -2770,6 +2773,22 @@ public sealed class MainViewModel : ViewModelBase
         {
             AppendPluginLog($"[Pack Import Error] {ex.Message}");
             StatusMessage = $"Failed to import plugin pack: {ex.Message}";
+        }
+    }
+
+    public async Task InstallBuiltPackAsync(ClPluginPack pack)
+    {
+        try
+        {
+            var dest = await PluginService.SaveDeclarativePackToUserPluginsAsync(pack);
+            LoadPluginsCatalog();
+            AppendPluginLog($"[Pack Built] Saved & mounted {pack.Name} ({Path.GetFileName(dest)}) to {ProjectPersistence.UserPluginsDir}");
+            StatusMessage = $"Built & installed plugin pack {pack.Name}";
+        }
+        catch (Exception ex)
+        {
+            AppendPluginLog($"[Pack Builder Error] {ex.Message}");
+            StatusMessage = $"Failed to install pack: {ex.Message}";
         }
     }
 

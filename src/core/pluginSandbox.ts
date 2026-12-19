@@ -1,6 +1,10 @@
-import { LanguageProjectState } from './types';
-import { WordGenerator } from './languageEngine';
-import type { PluginArgumentDefinition, PluginOutputFile } from './plugins';
+import { DiagnosticIssue, LanguageProjectState } from './types';
+import { PluginValidationRuleSpec, WordGenerator } from './languageEngine';
+import type {
+  ClPluginOrthographyRendererSpec,
+  PluginArgumentDefinition,
+  PluginOutputFile,
+} from './plugins';
 
 export interface WebJsPluginActionSpec {
   actionId: string;
@@ -18,6 +22,8 @@ export interface WebJsPluginSpec {
   description: string;
   capabilities: string[];
   actions: WebJsPluginActionSpec[];
+  orthographyRenderers?: ClPluginOrthographyRendererSpec[];
+  validationRules?: PluginValidationRuleSpec[];
   script: string;
   updatedAt?: string;
 }
@@ -32,6 +38,7 @@ export interface SandboxExecutionResult {
 
 export const DEFAULT_STARTER_JS_PLUGIN_SCRIPT = `// Conlang Builder Browser JS Plugin (runs inside an isolated Web Worker)
 // Exported entry: async function runAction(actionId, project, args, helpers)
+// Optional live validator: function validateProject(project, helpers) -> [{ severity, subsystem, message }]
 // Return { success, message, outputFile?, modifiedProject?, changeSummary? }
 
 function runAction(actionId, project, args, helpers) {
@@ -85,6 +92,19 @@ function runAction(actionId, project, args, helpers) {
 
   return { success: false, message: 'Unknown action: ' + actionId };
 }
+
+function validateProject(project) {
+  const issues = [];
+  const missingGloss = (project.Lexemes || []).filter((l) => !l.Gloss || !l.Gloss.trim());
+  if (missingGloss.length > 0) {
+    issues.push({
+      severity: 'warning',
+      subsystem: 'Plugin',
+      message: missingGloss.length + ' lexeme(s) lack a gloss (checked by Etymology & Report JS Plugin).',
+    });
+  }
+  return issues;
+}
 `;
 
 export function createStarterWebJsPlugin(): WebJsPluginSpec {
@@ -93,8 +113,9 @@ export function createStarterWebJsPlugin(): WebJsPluginSpec {
     name: 'Etymology & Report Script (JS)',
     version: '1.0.0',
     author: 'Browser Studio',
-    description: 'Custom JavaScript plugin executed inside an isolated Web Worker with Diff Preview & Undo.',
-    capabilities: ['OutputFiles', 'UnifiedProjectRead', 'UnifiedProjectWrite'],
+    description:
+      'Custom JavaScript plugin executed inside an isolated Web Worker with Diff Preview, Undo, and live Diagnostics Bar validation.',
+    capabilities: ['OutputFiles', 'UnifiedProjectRead', 'UnifiedProjectWrite', 'ProjectValidator'],
     actions: [
       {
         actionId: 'lexicon-stats-report',
@@ -137,15 +158,31 @@ export function createStarterWebJsPlugin(): WebJsPluginSpec {
 function buildWorkerBootstrapSource(): string {
   return `
     self.onmessage = async function (event) {
-      const { script, actionId, project, args, sampleWords, pluginName } = event.data;
+      const { mode, script, actionId, project, args, sampleWords, pluginName } = event.data;
       try {
+        const forbidden = 'const fetch = undefined, XMLHttpRequest = undefined, WebSocket = undefined, EventSource = undefined, importScripts = undefined, indexedDB = undefined;\\n';
+        if (mode === 'validate') {
+          const vRunner = new Function(
+            'project',
+            'helpers',
+            '"use strict";\\n' +
+            forbidden +
+            script +
+            '\\nif (typeof validateProject !== "function") { return []; }\\n' +
+            'return validateProject(project, helpers);'
+          );
+          const rawIssues = await vRunner(project, { sampleWords: Array.isArray(sampleWords) ? sampleWords : [] });
+          self.postMessage({ success: true, issues: Array.isArray(rawIssues) ? rawIssues : [] });
+          return;
+        }
+
         const runner = new Function(
           'actionId',
           'project',
           'args',
           'helpers',
           '"use strict";\\n' +
-          'const fetch = undefined, XMLHttpRequest = undefined, WebSocket = undefined, EventSource = undefined, importScripts = undefined, indexedDB = undefined;\\n' +
+          forbidden +
           script +
           '\\nif (typeof runAction !== "function") { throw new Error("Plugin script must define function runAction(actionId, project, args, helpers)."); }\\n' +
           'return runAction(actionId, project, args, helpers);'
@@ -181,6 +218,7 @@ function buildWorkerBootstrapSource(): string {
         self.postMessage({
           success: false,
           message: 'Worker script error: ' + (err && err.message ? err.message : String(err)),
+          issues: [],
         });
       }
     };
@@ -250,11 +288,142 @@ export async function runWebJsPluginInSandbox(
     };
 
     worker.postMessage({
+      mode: 'action',
       script: plugin.script,
       actionId,
       project: clonedProject,
       args,
       sampleWords,
+      pluginName: plugin.name,
+    });
+  });
+}
+
+function normalizeWorkerIssues(rawIssues: unknown, pluginName: string): DiagnosticIssue[] {
+  if (!Array.isArray(rawIssues)) return [];
+  const validSubsystems = new Set<DiagnosticIssue['subsystem']>([
+    'Phonology',
+    'Morphology',
+    'Syntax',
+    'Orthography',
+    'Phonotactics',
+    'WritingSystem',
+    'Plugin',
+  ]);
+  const out: DiagnosticIssue[] = [];
+  for (const item of rawIssues) {
+    if (!item || typeof item !== 'object') continue;
+    const rec = item as Record<string, unknown>;
+    const msg = typeof rec.message === 'string' ? rec.message.trim() : '';
+    if (!msg) continue;
+    const sevRaw = typeof rec.severity === 'string' ? rec.severity.toLowerCase() : 'warning';
+    const severity: 'error' | 'warning' = sevRaw === 'error' ? 'error' : 'warning';
+    const subRaw = typeof rec.subsystem === 'string' ? (rec.subsystem as DiagnosticIssue['subsystem']) : 'Plugin';
+    const subsystem = validSubsystems.has(subRaw) ? subRaw : 'Plugin';
+    out.push({
+      severity,
+      subsystem,
+      message: msg.includes(pluginName) ? msg : `${msg}`,
+    });
+  }
+  return out;
+}
+
+export async function runWebJsValidatorInSandbox(
+  plugin: WebJsPluginSpec,
+  project: LanguageProjectState,
+  timeoutMs = 2000
+): Promise<DiagnosticIssue[]> {
+  if (!/\bvalidateProject\b/.test(plugin.script)) {
+    return [];
+  }
+  const clonedProject = JSON.parse(JSON.stringify(project)) as LanguageProjectState;
+
+  if (typeof Worker === 'undefined' || typeof Blob === 'undefined' || typeof URL === 'undefined') {
+    try {
+      const fn = new Function(
+        'project',
+        'helpers',
+        `"use strict";\n${plugin.script}\nif (typeof validateProject !== "function") { return []; }\nreturn validateProject(project, helpers);`
+      );
+      const raw = await fn(clonedProject, { sampleWords: [] });
+      return normalizeWorkerIssues(raw, plugin.name);
+    } catch (err) {
+      return [
+        {
+          severity: 'warning',
+          subsystem: 'Plugin',
+          message: `${plugin.name} validator error: ${err instanceof Error ? err.message : String(err)}`,
+        },
+      ];
+    }
+  }
+
+  return new Promise<DiagnosticIssue[]>((resolve) => {
+    const blob = new Blob([buildWorkerBootstrapSource()], { type: 'application/javascript' });
+    const blobUrl = URL.createObjectURL(blob);
+    const worker = new Worker(blobUrl);
+    let settled = false;
+
+    const cleanup = () => {
+      try {
+        worker.terminate();
+      } catch {
+        // ignore termination errors
+      }
+      URL.revokeObjectURL(blobUrl);
+    };
+
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      resolve([
+        {
+          severity: 'warning',
+          subsystem: 'Plugin',
+          message: `${plugin.name} live validator timed out after ${timeoutMs}ms.`,
+        },
+      ]);
+    }, timeoutMs);
+
+    worker.onmessage = (ev: MessageEvent<{ success?: boolean; issues?: unknown; message?: string }>) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      cleanup();
+      if (ev.data?.success === false && ev.data?.message) {
+        resolve([
+          {
+            severity: 'warning',
+            subsystem: 'Plugin',
+            message: `${plugin.name} validator error: ${ev.data.message}`,
+          },
+        ]);
+        return;
+      }
+      resolve(normalizeWorkerIssues(ev.data?.issues, plugin.name));
+    };
+
+    worker.onerror = (ev) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      cleanup();
+      resolve([
+        {
+          severity: 'warning',
+          subsystem: 'Plugin',
+          message: `${plugin.name} validator error: ${ev.message || 'Worker error'}`,
+        },
+      ]);
+    };
+
+    worker.postMessage({
+      mode: 'validate',
+      script: plugin.script,
+      project: clonedProject,
+      sampleWords: [],
       pluginName: plugin.name,
     });
   });

@@ -392,7 +392,7 @@ export interface DiscourseResult {
 
 export interface DiagnosticIssue {
   severity: 'error' | 'warning';
-  subsystem: 'Phonology' | 'Morphology' | 'Syntax' | 'Orthography' | 'Phonotactics' | 'WritingSystem';
+  subsystem: 'Phonology' | 'Morphology' | 'Syntax' | 'Orthography' | 'Phonotactics' | 'WritingSystem' | 'Plugin';
   message: string;
 }
 

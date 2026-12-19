@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { LanguageProjectState } from './core/types';
+import { DiagnosticIssue, LanguageProjectState } from './core/types';
 import {
   createDefaultProjectState,
   TOP_10_LANGUAGE_PRESETS,
@@ -21,7 +21,8 @@ import {
   saveRecentProject,
 } from './core/projectHistory';
 import { downloadTextFile } from './core/download';
-import { syncSavedPluginPacksToEngine } from './core/plugins';
+import { loadSavedJsPlugins, syncSavedPluginPacksToEngine } from './core/plugins';
+import { runWebJsValidatorInSandbox } from './core/pluginSandbox';
 import { exportGrammarSketchHtml, exportGrammarSketchMarkdown } from './core/sketchExporter';
 import {
   AppPreferences,
@@ -167,9 +168,47 @@ export const App: React.FC = () => {
     [preferences.showDetailedTooltips]
   );
 
+  const [pluginsEpoch, setPluginsEpoch] = useState(0);
+  const [jsDiagnostics, setJsDiagnostics] = useState<DiagnosticIssue[]>([]);
+
+  useEffect(() => {
+    const onPluginsChanged = () => setPluginsEpoch((v) => v + 1);
+    window.addEventListener('conlanger:plugins-changed', onPluginsChanged);
+    return () => window.removeEventListener('conlanger:plugins-changed', onPluginsChanged);
+  }, []);
+
+  useEffect(() => {
+    if (!preferences.runLiveValidation) {
+      setJsDiagnostics([]);
+      return;
+    }
+    const jsValidators = loadSavedJsPlugins().filter((jp) => /\bvalidateProject\b/.test(jp.script));
+    if (jsValidators.length === 0) {
+      setJsDiagnostics([]);
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      void Promise.all(
+        jsValidators.map((jp) => runWebJsValidatorInSandbox(jp, projectState))
+      ).then((lists) => {
+        if (!cancelled) {
+          setJsDiagnostics(lists.flat());
+        }
+      });
+    }, 220);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [projectState, preferences.runLiveValidation, pluginsEpoch]);
+
   const diagnostics = useMemo(
-    () => (preferences.runLiveValidation ? validateProject(projectState) : []),
-    [projectState, preferences.runLiveValidation]
+    () =>
+      preferences.runLiveValidation
+        ? [...validateProject(projectState), ...jsDiagnostics]
+        : [],
+    [projectState, preferences.runLiveValidation, pluginsEpoch, jsDiagnostics]
   );
   const errorCount = diagnostics.filter((d) => d.severity === 'error').length;
   const warningCount = diagnostics.filter((d) => d.severity === 'warning').length;

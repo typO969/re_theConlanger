@@ -36,6 +36,16 @@ public partial class ExtensionsTab : UserControl
             await vm.ImportDeclarativePackFromFileAsync(dlg.FileName);
     }
 
+    private void OnOpenPackBuilderClick(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainViewModel vm) return;
+        var win = new PackBuilderWindow(vm)
+        {
+            Owner = Window.GetWindow(this)
+        };
+        win.ShowDialog();
+    }
+
     private void OnOpenUserPluginsDirClick(object sender, RoutedEventArgs e)
     {
         try
