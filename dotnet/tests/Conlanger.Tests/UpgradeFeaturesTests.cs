@@ -397,7 +397,7 @@ public sealed class UpgradeFeaturesTests
 		Assert.Contains("ñ", orthOut.Text);
 
 		modified.Lexemes.Add(new LexemeEntry { Lemma = "gappy", Pos = "N", UR = "s  a  k" });
-		var valIssues = ProjectValidator.Validate(modified, null, registry.Validators);
+		var valIssues = ProjectValidator.Validate(modified, registry.Validators);
 		Assert.Contains(valIssues, i => i.Subsystem == "Phonology" && i.Message.Contains("gappy"));
 	}
 
@@ -452,7 +452,7 @@ public sealed class UpgradeFeaturesTests
 
 		var registry = PipelineRegistry.CreateDefaultWithPlugins();
 		registry.LoadDeclarativePack(roundTripped);
-		var issues = ProjectValidator.Validate(mutated, null, registry.Validators);
+		var issues = ProjectValidator.Validate(mutated, registry.Validators);
 		Assert.Contains(issues, i => i.Message.Contains("badcluster"));
 	}
 }

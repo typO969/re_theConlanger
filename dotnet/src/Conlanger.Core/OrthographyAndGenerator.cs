@@ -563,7 +563,7 @@ public static class ProjectValidator
     public static void SetDefaultValidators(IEnumerable<IProjectValidator>? validators) =>
         _defaultValidators = validators?.ToList() ?? [];
 
-    public static IReadOnlyList<DiagnosticIssue> Validate(LanguageProject project, IEnumerable<IProjectValidator>? extraValidators = null, IReadOnlyList<IProjectValidator>? validators = null)
+    public static IReadOnlyList<DiagnosticIssue> Validate(LanguageProject project, IEnumerable<IProjectValidator>? extraValidators = null)
     {
         var issues = new List<DiagnosticIssue>();
         if (project.Phonemes.Count(p => p.Type == "C") == 0)
