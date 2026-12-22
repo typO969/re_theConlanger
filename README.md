@@ -92,8 +92,52 @@ A dual-platform (**React + TypeScript Web** and **.NET 10 LTS WPF Desktop**) com
 
 ---
 
-<img width="843" height="536" alt="A screenshot of the writing system tab" src="https://github.com/user-attachments/assets/85ecb82f-de46-4952-ab37-7ba1090adaba" />
+## Screenshots
 
+*WPF Desktop (`v2.1.0`, Neutral Studio Workbench Light Mode — Korean preset)*
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="assets/rtclv2_3-syntax.png" alt="Syntax tab showing typology controls, phrase composer, and syntax tree diagram" />
+      <br /><strong>Syntax</strong>
+    </td>
+    <td width="50%" align="center">
+      <img src="assets/rtclv2_5-writing.png" alt="Writing Systems tab showing Hangul featural syllable blocks and the vector glyph and anchor editor" />
+      <br /><strong>Writing Systems (Vector Shaping)</strong>
+    </td>
+  </tr>
+</table>
+
+<details>
+<summary>More screenshots (Phonology, Morphology, Orthography, Output)</summary>
+
+<br />
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="assets/rtclv2_1-phon.png" alt="Phonology & Phonotactics tab showing phoneme inventories, syllable templates, and rewrite rules" />
+      <br /><strong>Phonology &amp; Phonotactics</strong>
+    </td>
+    <td width="50%" align="center">
+      <img src="assets/rtclv2_2-morph.png" alt="Morphology & Lexicon tab showing inflection rules, lexicon table, and realization preview" />
+      <br /><strong>Morphology &amp; Lexicon</strong>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="assets/rtclv2_4-orthography.png" alt="Orthography tab showing context-sensitive grapheme rules and exception mappings" />
+      <br /><strong>Orthography</strong>
+    </td>
+    <td width="50%" align="center">
+      <img src="assets/rtclv2_6-output.png" alt="Output & Generator tab showing word generator, sentence corpus generator, and preview controls" />
+      <br /><strong>Output &amp; Generator</strong>
+    </td>
+  </tr>
+</table>
+
+</details>
 
 ---
 
