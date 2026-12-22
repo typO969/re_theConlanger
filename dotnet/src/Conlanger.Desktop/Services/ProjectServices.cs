@@ -784,10 +784,9 @@ public sealed class PluginService
 
     public static async Task<string> InstallSamplePackAsync(string packId, CancellationToken ct = default)
     {
-        Directory.CreateDirectory(ProjectPersistence.UserPluginsDir);
         var samples = ClPluginPackEngine.CreateSamplePacks();
         var pack = samples.FirstOrDefault(p => string.Equals(p.Id, packId, StringComparison.OrdinalIgnoreCase)) ?? samples[0];
-        return await InstallDeclarativePackAsync(pack, ct).ConfigureAwait(false);
+        return await SaveDeclarativePackToUserPluginsAsync(pack, ct).ConfigureAwait(false);
     }
 
     private sealed class DesktopLabContext(string outputDir) : ILabContext
