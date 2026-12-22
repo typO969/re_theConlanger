@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
@@ -15,6 +15,7 @@
     <PackageProjectUrl>https://github.com/typO969/re_theConlanger</PackageProjectUrl>
     <Product>re_theConlanger</Product>
     <Company>969 Studios</Company>
+    <Version>2.1.0</Version>
   </PropertyGroup>
   <ItemGroup>
     <None Remove="assets\conlanger-icon-v1.ico" />
