@@ -1,0 +1,91 @@
+<Window x:Class="Conlanger.Desktop.Views.CommandPaletteWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Quick Jump (Ctrl+K)"
+        FontFamily="IBM Plex Sans, Segoe UI"
+        Width="560"
+        Height="430"
+        MinWidth="420"
+        MinHeight="300"
+        WindowStartupLocation="CenterOwner"
+        WindowStyle="ToolWindow"
+        ResizeMode="CanResize"
+        ShowInTaskbar="False"
+        Background="{DynamicResource CardBackgroundBrush}"
+        Foreground="{DynamicResource TextPrimaryBrush}"
+        PreviewKeyDown="OnWindowPreviewKeyDown">
+    <Grid Margin="10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBox x:Name="SearchBox"
+                 Grid.Row="0"
+                 FontSize="13"
+                 Padding="8,6"
+                 Margin="0,0,0,8"
+                 TextChanged="OnSearchTextChanged"
+                 ToolTip="Search tabs, lexemes, presets, sound rules, or workspace actions." />
+
+        <ListBox x:Name="ResultsList"
+                 Grid.Row="1"
+                 BorderThickness="1"
+                 BorderBrush="{DynamicResource BorderBrushSubtle}"
+                 Background="{DynamicResource SubtleSurfaceBrush}"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 MouseDoubleClick="OnResultDoubleClick">
+            <ListBox.ItemContainerStyle>
+                <Style TargetType="ListBoxItem">
+                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                    <Setter Property="Padding" Value="8,5" />
+                    <Style.Triggers>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter Property="Background" Value="{DynamicResource DataGridSelectionBrush}" />
+                            <Setter Property="Foreground" Value="{DynamicResource DataGridSelectionForegroundBrush}" />
+                        </Trigger>
+                    </Style.Triggers>
+                </Style>
+            </ListBox.ItemContainerStyle>
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <DockPanel LastChildFill="True">
+                        <TextBlock DockPanel.Dock="Left"
+                                   Text="{Binding Group}"
+                                   FontSize="10"
+                                   FontWeight="SemiBold"
+                                   Width="82"
+                                   Foreground="{DynamicResource TextMutedBrush}"
+                                   VerticalAlignment="Center" />
+                        <TextBlock DockPanel.Dock="Right"
+                                   Text="{Binding Subtitle}"
+                                   FontFamily="IBM Plex Mono, Cascadia Mono, Consolas"
+                                   FontSize="11"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   Margin="10,0,0,0"
+                                   VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding Title}"
+                                   FontSize="12"
+                                   FontWeight="Medium"
+                                   TextTrimming="CharacterEllipsis"
+                                   VerticalAlignment="Center" />
+                    </DockPanel>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+
+        <DockPanel Grid.Row="2" Margin="0,8,0,0">
+            <TextBlock x:Name="CountText"
+                       DockPanel.Dock="Right"
+                       FontSize="11"
+                       FontFamily="IBM Plex Mono, Cascadia Mono, Consolas"
+                       Foreground="{DynamicResource TextMutedBrush}"
+                       VerticalAlignment="Center" />
+            <TextBlock Text="↑/↓ to navigate · Enter to jump · Esc to close"
+                       FontSize="11"
+                       Foreground="{DynamicResource TextMutedBrush}"
+                       VerticalAlignment="Center" />
+        </DockPanel>
+    </Grid>
+</Window>

@@ -282,7 +282,7 @@ export const OutputTab: React.FC<OutputTabProps> = ({
               <option value="Auto">Auto</option>
               <option value="Declarative">Declarative (↘)</option>
               <option value="QuestionRise">Question (↗)</option>
-              <option value="Imperative">Imperative (⚡)</option>
+              <option value="Imperative">Imperative (↘!)</option>
               <option value="ListContinuation">List (→↗)</option>
               <option value="Flat">Flat (→)</option>
             </select>
@@ -304,9 +304,9 @@ export const OutputTab: React.FC<OutputTabProps> = ({
               speakIpaSequence(surf, fallback, intonation);
             }}
             disabled={!scriptPreviewText.trim()}
-            className="px-3 py-1 bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-indigo-800 rounded disabled:opacity-40 whitespace-nowrap shrink-0"
+            className="px-3 py-1 font-medium bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-indigo-800 rounded disabled:opacity-40 whitespace-nowrap shrink-0"
           >
-            🔊 Pronounce
+            Pronounce
           </button>
           <button
             type="button"
@@ -318,9 +318,9 @@ export const OutputTab: React.FC<OutputTabProps> = ({
               if (wav.length > 0) downloadBinaryFile(`corpus-sample-${idx + 1}.wav`, wav, 'audio/wav');
             }}
             disabled={!scriptPreviewText.trim()}
-            className="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 rounded disabled:opacity-40 whitespace-nowrap shrink-0"
+            className="px-2.5 py-1 font-medium bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 rounded disabled:opacity-40 whitespace-nowrap shrink-0"
           >
-            ⬇ .wav
+            Download .wav
           </button>
           <button
             type="button"

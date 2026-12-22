@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { FeatBundle, LanguageProjectState, ParadigmMatrixEntry } from '../core/types';
 import {
   buildEngineFromState,
@@ -20,6 +20,7 @@ interface InspectorsTabProps {
   state: LanguageProjectState;
   isAdvancedMode?: boolean;
   showTooltips?: boolean;
+  requestedLexeme?: string | null;
 }
 
 function triggerDownload(filename: string, content: string, mimeType: string) {
@@ -36,6 +37,7 @@ export const InspectorsTab: React.FC<InspectorsTabProps> = ({
   state,
   isAdvancedMode = true,
   showTooltips = true,
+  requestedLexeme = null,
 }) => {
   const tip = (text: string): string | undefined => (showTooltips ? text : undefined);
   const lexemeIds = useMemo(
@@ -45,6 +47,12 @@ export const InspectorsTab: React.FC<InspectorsTabProps> = ({
 
   const [selectedLexeme, setSelectedLexeme] = useState<string>('person');
   const [refreshTick, setRefreshTick] = useState(0);
+
+  useEffect(() => {
+    if (requestedLexeme && lexemeIds.includes(requestedLexeme)) {
+      setSelectedLexeme(requestedLexeme);
+    }
+  }, [requestedLexeme, lexemeIds]);
 
   const activeLexeme = lexemeIds.includes(selectedLexeme)
     ? selectedLexeme

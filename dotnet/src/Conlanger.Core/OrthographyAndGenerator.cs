@@ -195,7 +195,7 @@ public sealed class MorphophonemicOrthography : OrthographyEngine
 public sealed class IpaBroadOrthography : OrthographyEngine
 {
     public override string Id => "ipa-broad";
-    public override string Name => "IPA Broad Transcription (Phase 4)";
+    public override string Name => "IPA Broad Transcription";
     public override string Description => "Renders surface phonemic output wrapped in /.../ slashes for linguistic inspection.";
 
     public override OrthographyResult Render(IReadOnlyList<IReadOnlyList<string>> surfaceWords, LanguageProject project)

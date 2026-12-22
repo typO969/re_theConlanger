@@ -51,7 +51,14 @@
                         <Button Content="+ Add Folder" Command="{Binding AddPluginFolderCommand}" ToolTip="Add folder to active plugin search list" />
                         <Button Content="Remove Selected" Command="{Binding RemovePluginFolderCommand}" ToolTip="Stop scanning selected folder" />
                         <Button Content="Import .clplugin.json..." Click="OnImportDeclarativePackClick" ToolTip="Install a cross-platform .clplugin.json pack into your user plugins folder" />
-                        <Button Content="Create Starter Pack" Command="{Binding CreateStarterPackCommand}" ToolTip="Create a working starter .clplugin.json pack in your user plugins folder" />
+                        <ComboBox ItemsSource="{Binding SamplePackOptions}"
+                                  SelectedValue="{Binding SelectedSamplePackId}"
+                                  SelectedValuePath="Id"
+                                  DisplayMemberPath="Name"
+                                  Width="210"
+                                  Margin="0,0,6,0"
+                                  ToolTip="Choose a curated sample .clplugin.json pack to install" />
+                        <Button Content="Install Sample" Command="{Binding InstallSamplePackCommand}" ToolTip="Install the selected sample .clplugin.json pack into your user plugins folder" />
                         <Button Content="Open User Plugins Dir" Click="OnOpenUserPluginsDirClick" ToolTip="Open user plugins folder in File Explorer" />
                     </WrapPanel>
                     <ListBox ItemsSource="{Binding CustomPluginFolders}"

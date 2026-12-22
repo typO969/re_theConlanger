@@ -13,6 +13,7 @@ import {
   ClPluginPack,
   computeProjectDiff,
   createStarterClPluginPack,
+  getBundledSampleClPluginPacks,
   loadSavedJsPlugins,
   loadSavedPluginPacks,
   parseClPluginPack,
@@ -81,6 +82,8 @@ export const ExtensionsTab: React.FC<ExtensionsTabProps> = ({
   const [outputFiles, setOutputFiles] = useState<PluginOutputFile[]>([]);
 
   // Studio Drawer & Pack Builder Wizard State
+  const samplePacks = useMemo(() => getBundledSampleClPluginPacks(), []);
+  const [selectedSamplePackId, setSelectedSamplePackId] = useState<string>(samplePacks[0]?.id ?? '');
   const [isPackBuilderOpen, setIsPackBuilderOpen] = useState(false);
   const [studioMode, setStudioMode] = useState<'closed' | 'pack' | 'js'>('closed');
   const [editingPackId, setEditingPackId] = useState<string | null>(null);
@@ -248,10 +251,11 @@ export const ExtensionsTab: React.FC<ExtensionsTabProps> = ({
     if (pack.actions[0]) setSelectedActionId(pack.actions[0].actionId);
   };
 
-  const installStarterPack = () => {
-    const starter = createStarterClPluginPack();
-    upsertPack(starter);
-    appendLog(`[Pack Installed] ${starter.name} (${starter.phonoRules.length} pipeline rule, ${starter.actions.length} action).`);
+  const installStarterPack = (packId?: string) => {
+    const chosen =
+      (packId ? samplePacks.find((p) => p.id === packId) : undefined) ?? createStarterClPluginPack();
+    upsertPack(chosen);
+    appendLog(`[Pack Installed] ${chosen.name} (${chosen.phonoRules.length} pipeline rule(s), ${chosen.actions.length} action(s)).`);
   };
 
   const handleImportPackFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -599,14 +603,29 @@ export const ExtensionsTab: React.FC<ExtensionsTabProps> = ({
           >
             Import .clplugin.json Pack
           </button>
-          <button
-            type="button"
-            onClick={installStarterPack}
-            title={tip('Install the cross-platform Nasal Place Assimilation starter pack')}
-            className="px-3 py-1.5 text-xs font-medium bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded whitespace-nowrap shrink-0"
-          >
-            Install Starter Pack
-          </button>
+          <div className="inline-flex items-center gap-1 shrink-0">
+            <select
+              value={selectedSamplePackId}
+              onChange={(e) => setSelectedSamplePackId(e.target.value)}
+              aria-label="Choose bundled sample pack"
+              title={tip('Choose a curated sample .clplugin.json pack to install')}
+              className="px-2 py-1.5 text-xs bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded"
+            >
+              {samplePacks.map((sp) => (
+                <option key={sp.id} value={sp.id}>
+                  {sp.name}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={() => installStarterPack(selectedSamplePackId)}
+              title={tip('Install the selected sample .clplugin.json pack')}
+              className="px-2.5 py-1.5 text-xs font-medium bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded whitespace-nowrap shrink-0"
+            >
+              Install Sample
+            </button>
+          </div>
           <button
             type="button"
             onClick={() => setIsPackBuilderOpen(true)}
@@ -913,7 +932,7 @@ export const ExtensionsTab: React.FC<ExtensionsTabProps> = ({
                         e.stopPropagation();
                         void runAction(act.pluginId, act.actionId);
                       }}
-                      className="px-3 py-1 text-xs font-medium bg-slate-800 dark:bg-indigo-600 text-white rounded hover:bg-slate-700 dark:hover:bg-indigo-700 disabled:opacity-50 whitespace-nowrap shrink-0"
+                      className="px-3 py-1 text-xs font-medium bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-950 rounded hover:bg-slate-800 dark:hover:bg-slate-200 disabled:opacity-50 whitespace-nowrap shrink-0"
                     >
                       {isRunning ? 'Running...' : 'Run'}
                     </button>
@@ -1034,7 +1053,7 @@ export const ExtensionsTab: React.FC<ExtensionsTabProps> = ({
                   <button
                     type="button"
                     onClick={() => downloadTextFile(file.fileName, file.content)}
-                    className="px-2.5 py-1 text-xs bg-slate-800 dark:bg-indigo-600 text-white rounded hover:bg-slate-700 dark:hover:bg-indigo-700 whitespace-nowrap shrink-0"
+                    className="px-2.5 py-1 text-xs font-medium bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-950 rounded hover:bg-slate-800 dark:hover:bg-slate-200 whitespace-nowrap shrink-0"
                   >
                     Download
                   </button>

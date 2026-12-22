@@ -39,6 +39,7 @@ import {
 } from './core/audioPreview';
 import { PreferencesModal } from './components/PreferencesModal';
 import { ExpressWizardModal } from './components/ExpressWizardModal';
+import { CommandPaletteItem, CommandPaletteModal } from './components/CommandPaletteModal';
 import { PhonologyTab } from './components/PhonologyTab';
 import { MorphologyTab } from './components/MorphologyTab';
 import { SyntaxTab } from './components/SyntaxTab';
@@ -130,6 +131,8 @@ export const App: React.FC = () => {
   const [openMenu, setOpenMenu] = useState<MenuId>(null);
   const [fileSubmenu, setFileSubmenu] = useState<FileSubmenuId>(null);
   const [preferencesOpen, setPreferencesOpen] = useState(false);
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+  const [requestedInspectorLexeme, setRequestedInspectorLexeme] = useState<string | null>(null);
   const [expressModalOpen, setExpressModalOpen] = useState(false);
   const [expressInitialTab, setExpressInitialTab] = useState<'express' | 'blender'>('express');
   const [helpModal, setHelpModal] = useState<HelpModalKind>(null);
@@ -534,7 +537,11 @@ export const App: React.FC = () => {
         target?.tagName === 'TEXTAREA' ||
         target?.isContentEditable;
 
-      if (key === 's') {
+      if (key === 'k') {
+        e.preventDefault();
+        setOpenMenu(null);
+        setCommandPaletteOpen((v) => !v);
+      } else if (key === 's') {
         e.preventDefault();
         handleSave(e.shiftKey);
       } else if (key === 'o') {
@@ -559,6 +566,125 @@ export const App: React.FC = () => {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [handleRedo, handleSave, handleUndo, openExpressWizard]);
+
+  const commandPaletteItems = useMemo<CommandPaletteItem[]>(() => {
+    const items: CommandPaletteItem[] = [];
+    for (const tab of TABS) {
+      items.push({
+        id: `tab:${tab}`,
+        group: 'Tabs',
+        title: tab,
+        subtitle: TAB_DESCRIPTIONS[tab],
+        onSelect: () => setActiveTab(tab),
+      });
+    }
+    items.push(
+      {
+        id: 'act:theme',
+        group: 'Actions',
+        title: theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode',
+        keywords: 'theme dark light workbench palette',
+        onSelect: () => setTheme((t) => (t === 'dark' ? 'light' : 'dark')),
+      },
+      {
+        id: 'act:mode',
+        group: 'Actions',
+        title: isAdvancedMode ? 'Switch to Basic Mode' : 'Switch to Advanced Mode',
+        keywords: 'workspace complexity mode',
+        onSelect: () => setWorkspaceMode(isAdvancedMode ? 'Basic' : 'Advanced'),
+      },
+      {
+        id: 'act:express',
+        group: 'Actions',
+        title: 'Open Express Language Wizard',
+        shortcut: 'Ctrl+E',
+        keywords: 'new create wizard blender',
+        onSelect: () => openExpressWizard('express'),
+      },
+      {
+        id: 'act:prefs',
+        group: 'Actions',
+        title: 'Open Preferences',
+        shortcut: 'Ctrl+,',
+        keywords: 'settings options audio tooltips',
+        onSelect: () => setPreferencesOpen(true),
+      },
+      {
+        id: 'act:sketch-md',
+        group: 'Actions',
+        title: 'Export Grammar Sketch (Markdown)',
+        keywords: 'export grammar markdown md',
+        onSelect: () => handleExportSketch('md'),
+      },
+      {
+        id: 'act:sketch-html',
+        group: 'Actions',
+        title: 'Export Grammar Sketch (HTML)',
+        keywords: 'export grammar html print',
+        onSelect: () => handleExportSketch('html'),
+      },
+      {
+        id: 'act:undo',
+        group: 'Actions',
+        title: 'Undo Last Change',
+        shortcut: 'Ctrl+Z',
+        onSelect: () => handleUndo(),
+      },
+      {
+        id: 'act:redo',
+        group: 'Actions',
+        title: 'Redo Change',
+        shortcut: 'Ctrl+Y',
+        onSelect: () => handleRedo(),
+      }
+    );
+    for (const preset of TOP_10_LANGUAGE_PRESETS) {
+      items.push({
+        id: `preset:${preset.id}`,
+        group: 'Presets',
+        title: `Load Preset: ${preset.name}`,
+        subtitle: preset.id,
+        keywords: preset.description,
+        onSelect: () => handleLoadPreset(preset.id),
+      });
+    }
+    for (const lex of [...projectState.Lexemes].sort((a, b) => a.Lemma.localeCompare(b.Lemma))) {
+      items.push({
+        id: `lex:${lex.Pos}:${lex.Lemma}`,
+        group: 'Lexemes',
+        title: lex.Lemma,
+        subtitle: `${lex.Pos} /${lex.UR}/${lex.Gloss ? ` · ${lex.Gloss}` : ''}`,
+        keywords: `${lex.Gloss ?? ''} ${lex.Etymology ?? ''}`,
+        onSelect: () => {
+          setRequestedInspectorLexeme(lex.Lemma);
+          setActiveTab('Inspectors');
+        },
+      });
+    }
+    for (let i = 0; i < projectState.PhonologyRules.length; i++) {
+      const rule = projectState.PhonologyRules[i];
+      items.push({
+        id: `rule:${i}:${rule.Name}`,
+        group: 'Sound Rules',
+        title: rule.Name || `Rule #${i + 1}`,
+        subtitle: `${rule.Target || '∅'} -> ${rule.Replacement || '∅'}`,
+        keywords: `${rule.PrevPhone ?? ''} ${rule.NextPhone ?? ''} ${rule.Condition ?? ''}`,
+        onSelect: () => setActiveTab('Phonology'),
+      });
+    }
+    return items;
+  }, [
+    theme,
+    isAdvancedMode,
+    projectState.Lexemes,
+    projectState.PhonologyRules,
+    handleExportSketch,
+    handleLoadPreset,
+    handleRedo,
+    handleUndo,
+    openExpressWizard,
+    setWorkspaceMode,
+  ]);
 
   void historyVersion;
   const canUndo = historyRef.current.canUndo;
@@ -1200,6 +1326,20 @@ export const App: React.FC = () => {
                 {preferences.showToolbarLabels && <span>Settings</span>}
               </button>
 
+              <button
+                type="button"
+                onClick={() => setCommandPaletteOpen(true)}
+                title={tip('Quick jump to any tab, lexeme, preset, sound rule, or action (Ctrl+K)')}
+                className="inline-flex items-center gap-1.5 px-2 py-1 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded whitespace-nowrap shrink-0"
+              >
+                <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7" />
+                  <line x1="20" y1="20" x2="16.2" y2="16.2" />
+                </svg>
+                <span className="hidden sm:inline">Jump</span>
+                <kbd className="text-[10px] font-mono text-slate-400">Ctrl+K</kbd>
+              </button>
+
               <div className="w-px h-5 bg-slate-200 dark:bg-slate-700 mx-1" />
 
               {/* Workspace Complexity Switch: Basic | Advanced */}
@@ -1350,6 +1490,7 @@ export const App: React.FC = () => {
               state={projectState}
               isAdvancedMode={isAdvancedMode}
               showTooltips={preferences.showDetailedTooltips}
+              requestedLexeme={requestedInspectorLexeme}
             />
           )}
           {activeTab === 'Extensions' && (
@@ -1482,6 +1623,12 @@ export const App: React.FC = () => {
         onClose={() => setExpressModalOpen(false)}
       />
 
+      <CommandPaletteModal
+        open={commandPaletteOpen}
+        items={commandPaletteItems}
+        onClose={() => setCommandPaletteOpen(false)}
+      />
+
       {pendingConfirm && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-4"
@@ -1577,6 +1724,8 @@ export const App: React.FC = () => {
                 <span>Save project As…</span>
                 <span className="font-mono text-slate-500 dark:text-slate-400">Ctrl+E</span>
                 <span>Open Guided Express Creation Wizard</span>
+                <span className="font-mono text-slate-500 dark:text-slate-400">Ctrl+K</span>
+                <span>Quick Jump Palette</span>
                 <span className="font-mono text-slate-500 dark:text-slate-400">Ctrl+,</span>
                 <span>Open Preferences & Settings</span>
                 <span className="font-mono text-slate-500 dark:text-slate-400">Ctrl+Z / Ctrl+Y</span>
@@ -1587,7 +1736,7 @@ export const App: React.FC = () => {
             {helpModal === 'about' && (
               <div className="space-y-2 text-xs leading-relaxed">
                 <p className="font-semibold text-slate-900 dark:text-slate-100">
-                  Conlanger Studio v2.0.0 — Unified Schema v{projectState.SchemaVersion}
+                  the.Conlanger Studio v2.1.0 — Unified Schema v{projectState.SchemaVersion}
                 </p>
                 <p>
                   End-to-end constructed language workbench uniting phonology, syllable phonotactics, inflected &amp; derivational morphology, syntax, orthography, OpenType script shaping, diachronic evolution, and formant IPA speech synthesis.

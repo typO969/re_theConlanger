@@ -54,6 +54,11 @@ public partial class MainWindow : Window
             e.Handled = true;
             OnNewResetClick(this, new RoutedEventArgs());
         }
+        else if (e.Key == Key.K)
+        {
+            e.Handled = true;
+            OnOpenCommandPaletteClick(this, new RoutedEventArgs());
+        }
     }
 
     private async void OnOpenProjectClick(object sender, RoutedEventArgs e)
@@ -296,11 +301,154 @@ public partial class MainWindow : Window
         dlg.ShowDialog();
     }
 
+    private void OnOpenCommandPaletteClick(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainViewModel vm) return;
+        var items = new List<CommandPaletteEntry>();
+
+        string[] tabNames =
+        [
+            "Phonology & Phonotactics",
+            "Morphology & Lexicon",
+            "Syntax",
+            "Orthography",
+            "Writing Systems (Vector Shaping)",
+            "Output & Generator",
+            "Inspectors",
+            "Extensions & Pipeline",
+            "Evolution"
+        ];
+        for (int i = 0; i < tabNames.Length; i++)
+        {
+            int tabIndex = i;
+            items.Add(new CommandPaletteEntry
+            {
+                Group = "Tabs",
+                Title = tabNames[i],
+                Subtitle = $"Tab {i + 1}",
+                OnSelect = () => vm.ActiveTabIndex = tabIndex
+            });
+        }
+
+        items.Add(new CommandPaletteEntry
+        {
+            Group = "Actions",
+            Title = vm.IsDarkTheme ? "Switch to Light Mode" : "Switch to Dark Mode",
+            Keywords = "theme dark light workbench",
+            OnSelect = () => vm.IsDarkTheme = !vm.IsDarkTheme
+        });
+        items.Add(new CommandPaletteEntry
+        {
+            Group = "Actions",
+            Title = vm.IsBasicMode ? "Switch to Advanced Mode" : "Switch to Basic Mode",
+            Keywords = "workspace mode complexity",
+            OnSelect = () => vm.IsBasicMode = !vm.IsBasicMode
+        });
+        items.Add(new CommandPaletteEntry
+        {
+            Group = "Actions",
+            Title = "Open Express Language Wizard",
+            Subtitle = "Ctrl+E",
+            Keywords = "new wizard blender",
+            OnSelect = () => OnOpenExpressWizardClick(this, new RoutedEventArgs())
+        });
+        items.Add(new CommandPaletteEntry
+        {
+            Group = "Actions",
+            Title = "Open Preferences",
+            Subtitle = "Ctrl+,",
+            Keywords = "settings options",
+            OnSelect = () => OnOpenPreferencesClick(this, new RoutedEventArgs())
+        });
+        items.Add(new CommandPaletteEntry
+        {
+            Group = "Actions",
+            Title = "Export Grammar Sketch (Markdown)",
+            Keywords = "export grammar md",
+            OnSelect = () => OnExportSketchMarkdownClick(this, new RoutedEventArgs())
+        });
+        items.Add(new CommandPaletteEntry
+        {
+            Group = "Actions",
+            Title = "Export Grammar Sketch (HTML)",
+            Keywords = "export grammar html print",
+            OnSelect = () => OnExportSketchHtmlClick(this, new RoutedEventArgs())
+        });
+        items.Add(new CommandPaletteEntry
+        {
+            Group = "Actions",
+            Title = "Sync & Validate All",
+            Subtitle = "F5",
+            OnSelect = () => vm.RefreshAllCommand.Execute(null)
+        });
+        items.Add(new CommandPaletteEntry
+        {
+            Group = "Actions",
+            Title = "Undo Last Change",
+            Subtitle = "Ctrl+Z",
+            OnSelect = () => vm.UndoCommand.Execute(null)
+        });
+        items.Add(new CommandPaletteEntry
+        {
+            Group = "Actions",
+            Title = "Redo Change",
+            Subtitle = "Ctrl+Y",
+            OnSelect = () => vm.RedoCommand.Execute(null)
+        });
+
+        foreach (var preset in vm.Top10Presets)
+        {
+            var presetId = preset.Id;
+            items.Add(new CommandPaletteEntry
+            {
+                Group = "Presets",
+                Title = $"Load Preset: {preset.Name}",
+                Subtitle = preset.Id,
+                Keywords = preset.Description,
+                OnSelect = () => vm.LoadPresetByIdCommand.Execute(presetId)
+            });
+        }
+
+        foreach (var lex in vm.Lexemes.OrderBy(l => l.Lemma, StringComparer.OrdinalIgnoreCase))
+        {
+            var lemma = lex.Lemma;
+            items.Add(new CommandPaletteEntry
+            {
+                Group = "Lexemes",
+                Title = lex.Lemma,
+                Subtitle = $"{lex.Pos} /{lex.UR}/",
+                Keywords = $"{lex.Gloss} {lex.Etymology}",
+                OnSelect = () =>
+                {
+                    vm.SelectedInspectorLexeme = lemma;
+                    vm.ActiveTabIndex = 6;
+                    vm.RefreshInspectorsCommand.Execute(null);
+                }
+            });
+        }
+
+        foreach (var rule in vm.PhonologyRules)
+        {
+            items.Add(new CommandPaletteEntry
+            {
+                Group = "Sound Rules",
+                Title = string.IsNullOrWhiteSpace(rule.Name) ? "Phonology Rule" : rule.Name,
+                Subtitle = $"{(string.IsNullOrEmpty(rule.Target) ? "∅" : rule.Target)} -> {(string.IsNullOrEmpty(rule.Replacement) ? "∅" : rule.Replacement)}",
+                Keywords = $"{rule.PrevPhone} {rule.NextPhone} {rule.Condition}",
+                OnSelect = () => vm.ActiveTabIndex = 0
+            });
+        }
+
+        var dlg = new CommandPaletteWindow(items) { Owner = this };
+        dlg.ShowDialog();
+    }
+
     private void OnOpenShortcutsHelpClick(object sender, RoutedEventArgs e)
     {
         MessageBox.Show(
             this,
             "Keyboard Shortcuts:\n" +
+            "  Ctrl+K   Quick Jump Palette\n" +
             "  Ctrl+E   Express Language Wizard & Preset Blender\n" +
             "  Ctrl+O   Open .clproj.json Project\n" +
             "  Ctrl+S   Save Project  (Ctrl+Shift+S: Save As)\n" +
@@ -319,9 +467,9 @@ public partial class MainWindow : Window
     {
         MessageBox.Show(
             this,
-            "Conlanger Studio v2.0.0 (.NET 10 LTS Desktop Studio)\n" +
+            "the.Conlanger Studio v2.1.0 (.NET 10 LTS Desktop Studio)\n" +
             "Schema v2 Constructed Language Workbench featuring offline IPA synthesis, vector glyph shaping, TrueType font compilation, and historical sound-change simulation.",
-            "About Conlanger",
+            "About the.Conlanger",
             MessageBoxButton.OK,
             MessageBoxImage.Information);
     }

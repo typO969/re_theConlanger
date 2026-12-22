@@ -455,7 +455,7 @@ public class ConfigurableSyntaxGenerator : ISyntaxGenerator
 public sealed class ExpandedModifierSyntaxGenerator : ConfigurableSyntaxGenerator
 {
     public override string Id => "rich-np-syntax";
-    public override string Name => "Expanded Modifier Syntax (Phase 4)";
+    public override string Name => "Expanded Modifier Syntax";
     public override string Description => "Always expands subject/object NPs with adjective modifiers regardless of word target.";
 
     public override SyntaxTree Generate(SentenceSpec spec, LanguageProject project, Random rng) =>
@@ -1589,7 +1589,7 @@ public class MorphologyEngine : IMorphologyRealizer
 public sealed class ReduplicativePluralMorphology : MorphologyEngine
 {
     public override string Id => "reduplicative-plural";
-    public override string Name => "CV Reduplication + Affixes (Phase 4)";
+    public override string Name => "CV Reduplication + Affixes";
     public override string Description => "Prepends initial CV stem reduplication for Number=Pl alongside active affixes.";
 
     public override (IReadOnlyList<(string Id, string Gloss, IReadOnlyList<string> Phones)> Morphemes, bool IsIrregular, string? Spelling) InflectSingleMorphemes(

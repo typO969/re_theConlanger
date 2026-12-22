@@ -475,6 +475,11 @@ public sealed class MainViewModel : ViewModelBase
         ApplyPendingPluginChangesCommand = new RelayCommand(ApplyPendingPluginChanges, () => _pendingPluginChanges is not null);
         DiscardPendingPluginChangesCommand = new RelayCommand(DiscardPendingPluginChanges, () => _pendingPluginChanges is not null);
         CreateStarterPackCommand = new AsyncRelayCommand(CreateStarterDeclarativePackAsync);
+        SamplePackOptions = ClPluginPackEngine.CreateSamplePacks()
+            .Select(p => new PipelineOptionItem(p.Id, p.Name, p.Description))
+            .ToList();
+        _selectedSamplePackId = SamplePackOptions.FirstOrDefault()?.Id ?? "";
+        InstallSamplePackCommand = new AsyncRelayCommand(() => InstallSampleDeclarativePackAsync(SelectedSamplePackId));
 
         ComparativeBranches.Add(new HistoricalBranchConfigRow("b1", "Northern Branch", "grimms-law", false, SimulateComparativeTree));
         ComparativeBranches.Add(new HistoricalBranchConfigRow("b2", "Southern Branch", "romance-lenition", false, SimulateComparativeTree));
@@ -1513,7 +1518,7 @@ public sealed class MainViewModel : ViewModelBase
     public string InspectorSyntaxTreeText { get => _inspectorSyntaxTreeText; set => SetField(ref _inspectorSyntaxTreeText, value); }
     public string InspectorPhonologyTraceText { get => _inspectorPhonologyTraceText; set => SetField(ref _inspectorPhonologyTraceText, value); }
 
-    // Phase 4 & Extensions properties
+    // Pipeline & Extensions properties
     public string SelectedSyntaxGeneratorId
     {
         get => _project.Pipeline.SyntaxGeneratorId;
@@ -1649,6 +1654,14 @@ public sealed class MainViewModel : ViewModelBase
     public RelayCommand ApplyPendingPluginChangesCommand { get; }
     public RelayCommand DiscardPendingPluginChangesCommand { get; }
     public AsyncRelayCommand CreateStarterPackCommand { get; }
+    public IReadOnlyList<PipelineOptionItem> SamplePackOptions { get; }
+    private string _selectedSamplePackId = "";
+    public string SelectedSamplePackId
+    {
+        get => _selectedSamplePackId;
+        set => SetField(ref _selectedSamplePackId, value);
+    }
+    public AsyncRelayCommand InstallSamplePackCommand { get; }
 
     private void PopulatePipelineOptions()
     {
@@ -2805,6 +2818,22 @@ public sealed class MainViewModel : ViewModelBase
         {
             AppendPluginLog($"[Pack Error] {ex.Message}");
             StatusMessage = $"Failed to create starter pack: {ex.Message}";
+        }
+    }
+
+    public async Task InstallSampleDeclarativePackAsync(string packId)
+    {
+        try
+        {
+            var dest = await PluginService.InstallSamplePackAsync(packId);
+            LoadPluginsCatalog();
+            AppendPluginLog($"[Pack Installed] Sample .clplugin.json written to {dest}");
+            StatusMessage = $"Installed sample pack: {Path.GetFileName(dest)}";
+        }
+        catch (Exception ex)
+        {
+            AppendPluginLog($"[Pack Error] {ex.Message}");
+            StatusMessage = $"Failed to install sample pack: {ex.Message}";
         }
     }
 

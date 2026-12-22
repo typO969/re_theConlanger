@@ -581,7 +581,7 @@ export const EvolutionTab: React.FC<EvolutionTabProps> = ({
                 const csv = formatComparativeCsv(comparativeTree);
                 downloadTextFile(`${state.Name.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'proto'}-comparative.csv`, csv, 'text/csv;charset=utf-8');
               }}
-              className="px-2.5 py-1 text-xs font-medium bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 rounded"
+              className="px-2.5 py-1 text-xs font-medium bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 rounded"
             >
               Export Comparative (.csv)
             </button>

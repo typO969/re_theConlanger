@@ -538,7 +538,7 @@ export const SyntaxTab: React.FC<SyntaxTabProps> = ({
             <option value="Auto">Auto (Mood)</option>
             <option value="Declarative">Declarative (↘)</option>
             <option value="QuestionRise">Question Rise (↗)</option>
-            <option value="Imperative">Imperative (⚡↘)</option>
+            <option value="Imperative">Imperative (↘!)</option>
             <option value="ListContinuation">List Continuation (→↗)</option>
             <option value="Flat">Flat (→)</option>
           </select>
@@ -555,9 +555,9 @@ export const SyntaxTab: React.FC<SyntaxTabProps> = ({
           type="button"
           onClick={() => speakIpaSequence(surfacePreview, writtenPreview, intonation)}
           disabled={!surfacePreview && !writtenPreview}
-          className="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-indigo-800 rounded whitespace-nowrap shrink-0 disabled:opacity-40"
+          className="px-3 py-1.5 font-medium bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-indigo-800 rounded whitespace-nowrap shrink-0 disabled:opacity-40"
         >
-          🔊 Pronounce
+          Pronounce
         </button>
         <button
           type="button"
@@ -566,9 +566,9 @@ export const SyntaxTab: React.FC<SyntaxTabProps> = ({
             if (wav.length > 0) downloadBinaryFile(`syntax-seed-${previewSeed}.wav`, wav, 'audio/wav');
           }}
           disabled={!surfacePreview && !writtenPreview}
-          className="px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 rounded whitespace-nowrap shrink-0 disabled:opacity-40"
+          className="px-2.5 py-1.5 font-medium bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 rounded whitespace-nowrap shrink-0 disabled:opacity-40"
         >
-          ⬇ .wav
+          Download .wav
         </button>
       </div>
 
@@ -666,7 +666,7 @@ export const SyntaxTab: React.FC<SyntaxTabProps> = ({
             onClick={() => speakIpaSequence(composedResult.surface, composedResult.written, intonation)}
             className="px-3 py-1.5 text-xs font-medium bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-indigo-800 rounded"
           >
-            🔊 Pronounce Phrase
+            Pronounce Phrase
           </button>
           <button
             type="button"
@@ -675,9 +675,9 @@ export const SyntaxTab: React.FC<SyntaxTabProps> = ({
               if (wav.length > 0) downloadBinaryFile('composed-phrase.wav', wav, 'audio/wav');
             }}
             disabled={!composedResult.surface && !composedResult.written}
-            className="px-2.5 py-1.5 text-xs font-medium bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 rounded disabled:opacity-40"
+            className="px-2.5 py-1.5 text-xs font-medium bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 rounded disabled:opacity-40"
           >
-            ⬇ .wav
+            Download .wav
           </button>
         </div>
 

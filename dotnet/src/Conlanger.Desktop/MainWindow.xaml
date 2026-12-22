@@ -80,6 +80,7 @@
                 <MenuItem Header="_Undo" Command="{Binding UndoCommand}" InputGestureText="Ctrl+Z" ToolTip="Undo the previous project change." />
                 <MenuItem Header="_Redo" Command="{Binding RedoCommand}" InputGestureText="Ctrl+Y" ToolTip="Redo a previously undone project change." />
                 <Separator />
+                <MenuItem Header="_Quick Jump..." Click="OnOpenCommandPaletteClick" InputGestureText="Ctrl+K" ToolTip="Search and jump directly to any tab, lexeme, preset, sound rule, or action." />
                 <MenuItem Header="_Preferences..." Click="OnOpenPreferencesClick" InputGestureText="Ctrl+," ToolTip="Configure workspace mode, tooltips, backups, audio, and export options." />
             </MenuItem>
 
@@ -213,6 +214,15 @@
                 </StackPanel>
 
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="Jump (Ctrl+K)"
+                            Click="OnOpenCommandPaletteClick"
+                            FontSize="11.5"
+                            Padding="8,3"
+                            Margin="0,0,6,0"
+                            Background="{DynamicResource SubtleSurfaceBrush}"
+                            Foreground="{DynamicResource TextSecondaryBrush}"
+                            BorderBrush="{DynamicResource BorderBrushPrimary}"
+                            ToolTip="Quick jump to any tab, lexeme, preset, sound rule, or action (Ctrl+K)." />
                     <Button Content="{Binding WorkspaceModeLabel}"
                             Command="{Binding ToggleWorkspaceModeCommand}"
                             FontSize="11.5"

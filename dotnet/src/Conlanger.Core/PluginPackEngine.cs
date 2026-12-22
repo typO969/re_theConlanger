@@ -315,6 +315,178 @@ public static class ClPluginPackEngine
         };
     }
 
+    public static IReadOnlyList<ClPluginPack> CreateSamplePacks() =>
+    [
+        CreateStarterPack(),
+        new ClPluginPack
+        {
+            SchemaVersion = 2,
+            Id = "community.romance-lenition-pack",
+            Name = "Romance Lenition Pack",
+            Version = "1.0.0",
+            Author = "the.Conlanger Sample Library",
+            Description = "Intervocalic stop voicing and spirantization rules inspired by Western Romance lenition (p/t/k -> b/d/g and b/d -> v/ð between vowels).",
+            Capabilities = ["PipelinePhonoRule", "ProjectValidator", "UnifiedProjectWrite", "OutputFiles"],
+            PhonoRules =
+            [
+                new ClPluginPhonoRuleSpec
+                {
+                    Id = "pack-romance-intervocalic-lenition",
+                    Name = "Intervocalic Voicing & Spirantization (Pack)",
+                    Description = "Applies Western Romance lenition (p/t/k -> b/d/g, b -> v, d -> ð) between vowels.",
+                    Enabled = true,
+                    Steps =
+                    [
+                        new PhonologyRuleSpec { Name = "Intervocalic b -> v", Target = "b", Replacement = "v", PrevPhone = "V", NextPhone = "V", Enabled = true },
+                        new PhonologyRuleSpec { Name = "Intervocalic d -> ð", Target = "d", Replacement = "ð", PrevPhone = "V", NextPhone = "V", Enabled = true },
+                        new PhonologyRuleSpec { Name = "Intervocalic p -> b", Target = "p", Replacement = "b", PrevPhone = "V", NextPhone = "V", Enabled = true },
+                        new PhonologyRuleSpec { Name = "Intervocalic t -> d", Target = "t", Replacement = "d", PrevPhone = "V", NextPhone = "V", Enabled = true },
+                        new PhonologyRuleSpec { Name = "Intervocalic k -> g", Target = "k", Replacement = "g", PrevPhone = "V", NextPhone = "V", Enabled = true }
+                    ]
+                }
+            ],
+            ValidationRules =
+            [
+                new ClPluginValidationRuleSpec
+                {
+                    Id = "pack-romance-voiceless-vv",
+                    Name = "Check Unlenited Intervocalic Stops",
+                    Description = "Notes lexemes containing voiceless stops p, t, or k between vowels.",
+                    Severity = "warning",
+                    Subsystem = "Phonology",
+                    Enabled = true,
+                    Scope = "lexemes",
+                    TargetField = "ur",
+                    MatchRegex = "[aeiou][ptk][aeiou]",
+                    MustMatch = false,
+                    MessageTemplate = "Lexeme \"{lemma}\" contains an intervocalic voiceless stop candidate for lenition."
+                }
+            ],
+            Actions =
+            [
+                new ClPluginActionSpec
+                {
+                    ActionId = "install-romance-lenition",
+                    Title = "Stage Lenition Rules & Latinate Roots",
+                    Category = "Mutate",
+                    Description = "Stages Romance lenition diachronic rules and two sample roots (vita, lupa) for Diff Preview & Undo.",
+                    EnablePackPhonoRules = true,
+                    DiachronicRules =
+                    [
+                        new DiachronicRuleSpec { Name = "Western Romance: p -> b / V__V", Era = "Late Latin Lenition", Target = "p", Replacement = "b", PrevPhone = "V", NextPhone = "V", Enabled = true },
+                        new DiachronicRuleSpec { Name = "Western Romance: t -> d / V__V", Era = "Late Latin Lenition", Target = "t", Replacement = "d", PrevPhone = "V", NextPhone = "V", Enabled = true },
+                        new DiachronicRuleSpec { Name = "Western Romance: k -> g / V__V", Era = "Late Latin Lenition", Target = "k", Replacement = "g", PrevPhone = "V", NextPhone = "V", Enabled = true }
+                    ],
+                    Lexemes =
+                    [
+                        new LexemeEntry { Lemma = "life", Pos = "N", UR = "w i t a", ProtoUR = "w i t a", Gloss = "life", Etymology = "Sample Latinate root" },
+                        new LexemeEntry { Lemma = "wolf", Pos = "N", UR = "l u p a", ProtoUR = "l u p a", Gloss = "she-wolf", Etymology = "Sample Latinate root" }
+                    ],
+                    OutputFileName = "romance-lenition-notes.md",
+                    OutputContent = "# Romance Lenition Pack\n\nStaged intervocalic lenition rules and two sample Latinate roots (`life`, `wolf`)."
+                }
+            ]
+        },
+        new ClPluginPack
+        {
+            SchemaVersion = 2,
+            Id = "community.vowel-harmony-pack",
+            Name = "Front/Back Vowel Harmony Pack",
+            Version = "1.0.0",
+            Author = "the.Conlanger Sample Library",
+            Description = "Adds front/back vowel harmony pipeline rules assimilating suffix vowels to the preceding vowel class (Finnish/Turkish style).",
+            Capabilities = ["PipelinePhonoRule", "UnifiedProjectWrite", "OutputFiles"],
+            PhonoRules =
+            [
+                new ClPluginPhonoRuleSpec
+                {
+                    Id = "pack-front-back-harmony",
+                    Name = "Front/Back Vowel Harmony (Pack)",
+                    Description = "Harmonizes /a/ -> [e] after front vowels and /e/ -> [a] after back vowels.",
+                    Enabled = true,
+                    Steps =
+                    [
+                        new PhonologyRuleSpec { Name = "Front Harmony: a -> e / V[front]C*__", Target = "a", Replacement = "e", PrevPhone = "[backness=front]", Enabled = true },
+                        new PhonologyRuleSpec { Name = "Back Harmony: e -> a / V[back]C*__", Target = "e", Replacement = "a", PrevPhone = "[backness=back]", Enabled = true }
+                    ]
+                }
+            ],
+            Actions =
+            [
+                new ClPluginActionSpec
+                {
+                    ActionId = "install-vowel-harmony",
+                    Title = "Stage Vowel Harmony Rules & Harmonic Stems",
+                    Category = "Mutate",
+                    Description = "Adds front/back harmony phonology rules and two sample harmonic roots (house, language) for Diff Preview & Undo.",
+                    EnablePackPhonoRules = true,
+                    PhonologyRules =
+                    [
+                        new PhonologyRuleSpec { Name = "Harmony: a -> e / [backness=front]__", Target = "a", Replacement = "e", PrevPhone = "[backness=front]", Enabled = true },
+                        new PhonologyRuleSpec { Name = "Harmony: e -> a / [backness=back]__", Target = "e", Replacement = "a", PrevPhone = "[backness=back]", Enabled = true }
+                    ],
+                    Lexemes =
+                    [
+                        new LexemeEntry { Lemma = "house", Pos = "N", UR = "t a l o", Gloss = "house (back harmonic stem)" },
+                        new LexemeEntry { Lemma = "tongue", Pos = "N", UR = "k e l i", Gloss = "tongue (front harmonic stem)" }
+                    ],
+                    OutputFileName = "vowel-harmony-notes.md",
+                    OutputContent = "# Vowel Harmony Pack\n\nStaged front/back harmony rules and two test stems (`house`, `tongue`)."
+                }
+            ]
+        },
+        new ClPluginPack
+        {
+            SchemaVersion = 2,
+            Id = "community.semitic-template-pack",
+            Name = "Semitic Triconsonantal Template Pack",
+            Version = "1.0.0",
+            Author = "the.Conlanger Sample Library",
+            Description = "Adds non-linear C1-C2-C3 root-and-pattern verbal templates (Past, Present, Passive) with two triconsonantal sample roots.",
+            Capabilities = ["ProjectValidator", "UnifiedProjectWrite", "OutputFiles"],
+            ValidationRules =
+            [
+                new ClPluginValidationRuleSpec
+                {
+                    Id = "pack-require-gloss",
+                    Name = "Encourage Lexeme Glosses",
+                    Description = "Flags dictionary entries that do not yet have an English gloss.",
+                    Severity = "warning",
+                    Subsystem = "Morphology",
+                    Enabled = true,
+                    Scope = "lexemes",
+                    TargetField = "gloss",
+                    MatchRegex = "\\S+",
+                    MustMatch = true,
+                    MessageTemplate = "Lexeme \"{lemma}\" is missing a dictionary gloss."
+                }
+            ],
+            Actions =
+            [
+                new ClPluginActionSpec
+                {
+                    ActionId = "install-semitic-templates",
+                    Title = "Stage C1-C2-C3 Verbal Templates & Roots",
+                    Category = "Mutate",
+                    Description = "Stages Past, Present, and Passive root-and-pattern templates plus sample roots (k-t-b, d-r-s).",
+                    Affixes =
+                    [
+                        new AffixEntry { Name = "Template Past (CaCaCa)", Pos = "V", FeatureName = "Tense", FeatureValue = "Past", Affix = "C1 a C2 a C3 a", IsPrefix = false, AffixType = AffixType.Template, Enabled = true },
+                        new AffixEntry { Name = "Template Present (jaCCuC)", Pos = "V", FeatureName = "Tense", FeatureValue = "Pres", Affix = "j a C1 C2 u C3", IsPrefix = false, AffixType = AffixType.Template, Enabled = true },
+                        new AffixEntry { Name = "Template Passive (CuCiCa)", Pos = "V", FeatureName = "Voice", FeatureValue = "Pass", Affix = "C1 u C2 i C3 a", IsPrefix = false, AffixType = AffixType.Template, Enabled = true }
+                    ],
+                    Lexemes =
+                    [
+                        new LexemeEntry { Lemma = "write", Pos = "V", UR = "k t b", Gloss = "write (triconsonantal root)" },
+                        new LexemeEntry { Lemma = "study", Pos = "V", UR = "d r s", Gloss = "study (triconsonantal root)" }
+                    ],
+                    OutputFileName = "semitic-template-notes.md",
+                    OutputContent = "# Semitic Triconsonantal Template Pack\n\nStaged CaCaCa / jaCCuC / CuCiCa templates and sample roots (`k-t-b`, `d-r-s`)."
+                }
+            ]
+        }
+    ];
+
     public static IReadOnlyList<IPhonoRule> CreatePhonoRules(ClPluginPack pack)
     {
         var rules = new List<IPhonoRule>();

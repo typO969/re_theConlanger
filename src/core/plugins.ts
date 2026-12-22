@@ -534,6 +534,162 @@ export function createStarterClPluginPack(): ClPluginPack {
   };
 }
 
+export function getBundledSampleClPluginPacks(): ClPluginPack[] {
+  return [
+    createStarterClPluginPack(),
+    {
+      schemaVersion: 2,
+      id: 'community.romance-lenition-pack',
+      name: 'Romance Lenition Pack',
+      version: '1.0.0',
+      author: 'the.Conlanger Sample Library',
+      description:
+        'Intervocalic stop voicing and spirantization rules inspired by Western Romance lenition (p/t/k -> b/d/g and b/d -> v/ð between vowels).',
+      capabilities: ['PipelinePhonoRule', 'ProjectValidator', 'UnifiedProjectWrite', 'OutputFiles'],
+      phonoRules: [
+        {
+          id: 'pack-romance-intervocalic-lenition',
+          name: 'Intervocalic Voicing & Spirantization (Pack)',
+          description: 'Applies Western Romance lenition (p/t/k -> b/d/g, b -> v, d -> ð) between vowels.',
+          enabled: true,
+          steps: [
+            { Name: 'Intervocalic b -> v', Target: 'b', Replacement: 'v', PrevPhone: 'V', NextPhone: 'V', Enabled: true },
+            { Name: 'Intervocalic d -> ð', Target: 'd', Replacement: 'ð', PrevPhone: 'V', NextPhone: 'V', Enabled: true },
+            { Name: 'Intervocalic p -> b', Target: 'p', Replacement: 'b', PrevPhone: 'V', NextPhone: 'V', Enabled: true },
+            { Name: 'Intervocalic t -> d', Target: 't', Replacement: 'd', PrevPhone: 'V', NextPhone: 'V', Enabled: true },
+            { Name: 'Intervocalic k -> g', Target: 'k', Replacement: 'g', PrevPhone: 'V', NextPhone: 'V', Enabled: true },
+          ],
+        },
+      ],
+      orthographyRenderers: [],
+      validationRules: [
+        {
+          id: 'pack-romance-voiceless-vv',
+          name: 'Check Unlenited Intervocalic Stops',
+          description: 'Notes lexemes containing voiceless stops p, t, or k between vowels.',
+          severity: 'warning',
+          subsystem: 'Phonology',
+          enabled: true,
+          scope: 'lexemes',
+          targetField: 'ur',
+          matchRegex: '[aeiou][ptk][aeiou]',
+          mustMatch: false,
+          messageTemplate: 'Lexeme "{lemma}" contains an intervocalic voiceless stop candidate for lenition.',
+        },
+      ],
+      actions: [
+        {
+          actionId: 'install-romance-lenition',
+          title: 'Stage Lenition Rules & Latinate Roots',
+          category: 'Mutate',
+          description: 'Stages Romance lenition diachronic rules and two sample roots (vita, lupa) for Diff Preview & Undo.',
+          enablePackPhonoRules: true,
+          diachronicRules: [
+            { Name: 'Western Romance: p -> b / V__V', Era: 'Late Latin Lenition', Target: 'p', Replacement: 'b', PrevPhone: 'V', NextPhone: 'V', Enabled: true },
+            { Name: 'Western Romance: t -> d / V__V', Era: 'Late Latin Lenition', Target: 't', Replacement: 'd', PrevPhone: 'V', NextPhone: 'V', Enabled: true },
+            { Name: 'Western Romance: k -> g / V__V', Era: 'Late Latin Lenition', Target: 'k', Replacement: 'g', PrevPhone: 'V', NextPhone: 'V', Enabled: true },
+          ],
+          lexemes: [
+            { Lemma: 'life', Pos: 'N', UR: 'w i t a', ProtoUR: 'w i t a', Gloss: 'life', Etymology: 'Sample Latinate root' },
+            { Lemma: 'wolf', Pos: 'N', UR: 'l u p a', ProtoUR: 'l u p a', Gloss: 'she-wolf', Etymology: 'Sample Latinate root' },
+          ],
+          outputFileName: 'romance-lenition-notes.md',
+          outputContent: '# Romance Lenition Pack\n\nStaged intervocalic lenition rules and two sample Latinate roots (`life`, `wolf`).',
+        },
+      ],
+    },
+    {
+      schemaVersion: 2,
+      id: 'community.vowel-harmony-pack',
+      name: 'Front/Back Vowel Harmony Pack',
+      version: '1.0.0',
+      author: 'the.Conlanger Sample Library',
+      description:
+        'Adds front/back vowel harmony pipeline rules assimilating suffix vowels to the preceding vowel class (Finnish/Turkish style).',
+      capabilities: ['PipelinePhonoRule', 'UnifiedProjectWrite', 'OutputFiles'],
+      phonoRules: [
+        {
+          id: 'pack-front-back-harmony',
+          name: 'Front/Back Vowel Harmony (Pack)',
+          description: 'Harmonizes /a/ -> [e] after front vowels and /e/ -> [a] after back vowels.',
+          enabled: true,
+          steps: [
+            { Name: 'Front Harmony: a -> e / V[front]C*__', Target: 'a', Replacement: 'e', PrevPhone: '[backness=front]', Enabled: true },
+            { Name: 'Back Harmony: e -> a / V[back]C*__', Target: 'e', Replacement: 'a', PrevPhone: '[backness=back]', Enabled: true },
+          ],
+        },
+      ],
+      orthographyRenderers: [],
+      validationRules: [],
+      actions: [
+        {
+          actionId: 'install-vowel-harmony',
+          title: 'Stage Vowel Harmony Rules & Harmonic Stems',
+          category: 'Mutate',
+          description: 'Adds front/back harmony phonology rules and two sample harmonic roots (house, language) for Diff Preview & Undo.',
+          enablePackPhonoRules: true,
+          phonologyRules: [
+            { Name: 'Harmony: a -> e / [backness=front]__', Target: 'a', Replacement: 'e', PrevPhone: '[backness=front]', Enabled: true },
+            { Name: 'Harmony: e -> a / [backness=back]__', Target: 'e', Replacement: 'a', PrevPhone: '[backness=back]', Enabled: true },
+          ],
+          lexemes: [
+            { Lemma: 'house', Pos: 'N', UR: 't a l o', Gloss: 'house (back harmonic stem)' },
+            { Lemma: 'tongue', Pos: 'N', UR: 'k e l i', Gloss: 'tongue (front harmonic stem)' },
+          ],
+          outputFileName: 'vowel-harmony-notes.md',
+          outputContent: '# Vowel Harmony Pack\n\nStaged front/back harmony rules and two test stems (`house`, `tongue`).',
+        },
+      ],
+    },
+    {
+      schemaVersion: 2,
+      id: 'community.semitic-template-pack',
+      name: 'Semitic Triconsonantal Template Pack',
+      version: '1.0.0',
+      author: 'the.Conlanger Sample Library',
+      description:
+        'Adds non-linear C1-C2-C3 root-and-pattern verbal templates (Past, Present, Passive) with two triconsonantal sample roots.',
+      capabilities: ['ProjectValidator', 'UnifiedProjectWrite', 'OutputFiles'],
+      phonoRules: [],
+      orthographyRenderers: [],
+      validationRules: [
+        {
+          id: 'pack-require-gloss',
+          name: 'Encourage Lexeme Glosses',
+          description: 'Flags dictionary entries that do not yet have an English gloss.',
+          severity: 'warning',
+          subsystem: 'Morphology',
+          enabled: true,
+          scope: 'lexemes',
+          targetField: 'gloss',
+          matchRegex: '\\S+',
+          mustMatch: true,
+          messageTemplate: 'Lexeme "{lemma}" is missing a dictionary gloss.',
+        },
+      ],
+      actions: [
+        {
+          actionId: 'install-semitic-templates',
+          title: 'Stage C1-C2-C3 Verbal Templates & Roots',
+          category: 'Mutate',
+          description: 'Stages Past, Present, and Passive root-and-pattern templates plus sample roots (k-t-b, d-r-s).',
+          affixes: [
+            { Name: 'Template Past (CaCaCa)', Pos: 'V', FeatureName: 'Tense', FeatureValue: 'Past', Affix: 'C1 a C2 a C3 a', IsPrefix: false, AffixType: 'Template', Enabled: true },
+            { Name: 'Template Present (jaCCuC)', Pos: 'V', FeatureName: 'Tense', FeatureValue: 'Pres', Affix: 'j a C1 C2 u C3', IsPrefix: false, AffixType: 'Template', Enabled: true },
+            { Name: 'Template Passive (CuCiCa)', Pos: 'V', FeatureName: 'Voice', FeatureValue: 'Pass', Affix: 'C1 u C2 i C3 a', IsPrefix: false, AffixType: 'Template', Enabled: true },
+          ],
+          lexemes: [
+            { Lemma: 'write', Pos: 'V', UR: 'k t b', Gloss: 'write (triconsonantal root)' },
+            { Lemma: 'study', Pos: 'V', UR: 'd r s', Gloss: 'study (triconsonantal root)' },
+          ],
+          outputFileName: 'semitic-template-notes.md',
+          outputContent: '# Semitic Triconsonantal Template Pack\n\nStaged CaCaCa / jaCCuC / CuCiCa templates and sample roots (`k-t-b`, `d-r-s`).',
+        },
+      ],
+    },
+  ];
+}
+
 export function executeClPluginPackAction(
   pack: ClPluginPack,
   action: ClPluginActionSpec,
