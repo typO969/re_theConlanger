@@ -391,15 +391,15 @@ export const ExtensionsTab: React.FC<ExtensionsTabProps> = ({
         </div>
       )}
 
-      {/* Phase 4: Runtime Pipeline Stage Swapping */}
+      {/* Pipeline Stage Swapping */}
       {isAdvancedMode && (
         <div className="border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded p-4 space-y-3">
           <div>
-            <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
-              Phase 4: Runtime Pipeline Stage Swapper
+            <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+              Pipeline Stage Swapper
             </h3>
             <p className="text-xs text-slate-600 dark:text-slate-400">
-              Hot-swap active Syntax, Morphology, Orthography, and Plugin / .clplugin.json Phonology modules consumed by LangEngine.
+              Swap active syntax, morphology, orthography, and plugin phonology modules used by LangEngine.
             </p>
           </div>
 
@@ -611,7 +611,7 @@ export const ExtensionsTab: React.FC<ExtensionsTabProps> = ({
             type="button"
             onClick={() => setIsPackBuilderOpen(true)}
             title={tip('Package selected phonemes, rules, affixes, lexemes, script glyphs, and validators into a portable .clplugin.json pack')}
-            className="px-3 py-1.5 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded whitespace-nowrap shrink-0"
+            className="px-3 py-1.5 text-xs font-medium bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-800 dark:text-indigo-200 border border-indigo-300 dark:border-indigo-700 rounded whitespace-nowrap shrink-0"
           >
             Pack Builder Wizard...
           </button>

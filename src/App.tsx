@@ -603,8 +603,13 @@ export const App: React.FC = () => {
           className="px-4 py-1 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 select-none"
         >
           <div className="flex items-center gap-1 flex-wrap">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300 pr-2 mr-1 border-r border-slate-200 dark:border-slate-700">
-              Conlanger
+            <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold tracking-tight text-slate-900 dark:text-slate-100 pr-3 mr-1 border-r border-slate-200 dark:border-slate-700 whitespace-nowrap shrink-0">
+              <svg className="w-4 h-4 text-indigo-600 dark:text-indigo-400" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+                <polygon points="3,4 17,4 12,16 5,16" />
+                <line x1="4" y1="10" x2="14.5" y2="10" />
+                <circle cx="9.5" cy="10" r="1.2" fill="currentColor" stroke="none" />
+              </svg>
+              <span>the.Conlanger</span>
             </span>
 
             {/* FILE MENU */}
@@ -1207,9 +1212,9 @@ export const App: React.FC = () => {
                   type="button"
                   onClick={() => setWorkspaceMode('Basic')}
                   title={tip('Basic Mode hides technical linguistics panels while keeping every rule working behind the scenes')}
-                  className={`px-2.5 py-1 text-xs font-medium transition-colors ${
+                  className={`px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                     !isAdvancedMode
-                      ? 'bg-indigo-600 text-white'
+                      ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-950'
                       : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
                   }`}
                 >
@@ -1219,22 +1224,46 @@ export const App: React.FC = () => {
                   type="button"
                   onClick={() => setWorkspaceMode('Advanced')}
                   title={tip('Advanced Mode exposes every detailed phonology, morphology, CFG syntax, and script-shaping control')}
-                  className={`px-2.5 py-1 text-xs font-medium transition-colors ${
+                  className={`px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                     isAdvancedMode
-                      ? 'bg-indigo-600 text-white'
+                      ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-950'
                       : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
                   }`}
                 >
                   Advanced
                 </button>
               </div>
+
+              {/* Light / Dark Mode Toggle */}
+              <button
+                type="button"
+                onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+                aria-label={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+                aria-pressed={theme === 'dark'}
+                title={tip(theme === 'dark' ? 'Switch to light studio workbench' : 'Switch to dark graphite workbench')}
+                className="inline-flex items-center gap-1.5 px-2 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded transition-colors whitespace-nowrap shrink-0"
+              >
+                {theme === 'dark' ? (
+                  <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="4" />
+                    <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+                  </svg>
+                ) : (
+                  <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+                  </svg>
+                )}
+                {preferences.showToolbarLabels && (
+                  <span>{theme === 'dark' ? 'Light' : 'Dark'}</span>
+                )}
+              </button>
             </div>
           </div>
         )}
       </header>
 
       {/* Main Workspace Tabs */}
-      <nav className="bg-slate-200 dark:bg-slate-900 border-b border-slate-300 dark:border-slate-700 px-5 pt-2 flex flex-wrap gap-1">
+      <nav className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700 px-4 flex flex-wrap gap-0.5">
         {TABS.map((tab) => {
           const isActive = activeTab === tab;
           const colorCls = TAB_COLOR_CLASS[tab];
@@ -1244,8 +1273,8 @@ export const App: React.FC = () => {
               type="button"
               onClick={() => setActiveTab(tab)}
               title={tip(TAB_DESCRIPTIONS[tab])}
-              className={`tab-btn-hint ${colorCls} px-3.5 py-1.5 text-sm font-medium rounded-t border-l border-r ${
-                isActive ? 'tab-active font-semibold -mb-px pb-2' : 'tab-inactive'
+              className={`tab-btn-hint ${colorCls} px-3.5 py-2 text-[13px] whitespace-nowrap shrink-0 ${
+                isActive ? 'tab-active font-semibold -mb-px' : 'tab-inactive font-medium'
               }`}
             >
               {tab}
@@ -1256,7 +1285,7 @@ export const App: React.FC = () => {
 
       {/* Active Tab Body */}
       <div className={`flex-1 flex flex-col tab-workspace-accent ${TAB_COLOR_CLASS[activeTab]}`}>
-        <main className="flex-1 max-w-6xl w-full mx-auto pb-4">
+        <main className="flex-1 max-w-[1440px] w-full mx-auto pb-4">
           {activeTab === 'Phonology' && (
             <PhonologyTab
               state={projectState}
@@ -1337,20 +1366,20 @@ export const App: React.FC = () => {
         {/* Toggleable Guided Bottom Stepper */}
         {preferences.showBottomStepper && (
           <div className="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-700 px-5 py-2.5">
-            <div className="max-w-6xl mx-auto flex items-center justify-between gap-3">
+            <div className="max-w-[1440px] mx-auto flex items-center justify-between gap-3">
               <button
                 type="button"
                 disabled={!prevTab}
                 onClick={() => prevTab && setActiveTab(prevTab)}
                 title={tip('Return to the previous design stage')}
-                className="px-3.5 py-1.5 text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded disabled:opacity-40 disabled:pointer-events-none"
+                className="px-3.5 py-1.5 text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded disabled:opacity-40 disabled:pointer-events-none whitespace-nowrap shrink-0"
               >
                 ← Previous{prevTab ? `: ${prevTab}` : ''}
               </button>
 
               <div className="text-center">
-                <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                  Step {activeTabIndex + 1} of {TABS.length} · {activeTab}
+                <span className="text-xs font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
+                  {activeTabIndex + 1} / {TABS.length} · {activeTab}
                 </span>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block">
                   {TAB_DESCRIPTIONS[activeTab]}
@@ -1362,7 +1391,7 @@ export const App: React.FC = () => {
                 disabled={!nextTab}
                 onClick={() => nextTab && setActiveTab(nextTab)}
                 title={tip('Advance to the next stage in the language pipeline')}
-                className="px-3.5 py-1.5 text-xs font-medium bg-indigo-600 hover:bg-indigo-700 text-white border border-indigo-700 rounded disabled:opacity-40 disabled:pointer-events-none"
+                className="px-3.5 py-1.5 text-xs font-medium bg-slate-900 dark:bg-slate-100 hover:bg-slate-800 dark:hover:bg-white text-white dark:text-slate-950 rounded disabled:opacity-40 disabled:pointer-events-none whitespace-nowrap shrink-0"
               >
                 Next{nextTab ? `: ${nextTab}` : ''} →
               </button>
@@ -1371,10 +1400,10 @@ export const App: React.FC = () => {
         )}
       </div>
 
-      {/* Central Diagnostics Bar (Roadmap Phase 0 #3) */}
+      {/* Diagnostics Bar */}
       {preferences.showDiagnosticsBar && (
         <footer className="bg-white dark:bg-slate-900 border-t border-slate-300 dark:border-slate-700 px-5 py-2 text-xs">
-          <div className="max-w-6xl mx-auto">
+          <div className="max-w-[1440px] mx-auto">
             <div className="flex items-center justify-between">
               <button
                 type="button"

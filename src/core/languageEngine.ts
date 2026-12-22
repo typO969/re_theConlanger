@@ -3470,7 +3470,7 @@ export const BUILTIN_SYNTAX_MODULES: readonly ISyntaxGeneratorModule[] = [
   },
   {
     id: 'rich-np-syntax',
-    name: 'Expanded Modifier Syntax (Phase 4)',
+    name: 'Expanded Modifier Syntax',
     description: 'Always expands subject/object NPs with adjective modifiers regardless of word target.',
     create: (lex, wo, ct, cfg) => new HeadFinalRichSyntaxGenerator(lex, wo, ct, cfg),
   },
@@ -3491,7 +3491,7 @@ export const BUILTIN_MORPHOLOGY_MODULES: readonly IMorphologyRealizerModule[] = 
   },
   {
     id: 'reduplicative-plural',
-    name: 'CV Reduplication + Affixes (Phase 4)',
+    name: 'CV Reduplication + Affixes',
     description: 'Prepends initial CV stem reduplication for Number=Pl alongside active affixes.',
     create: (lex, affixes, phonemes = []) => new ReduplicativePluralMorphology(lex, affixes, phonemes),
   },
@@ -3512,7 +3512,7 @@ export const BUILTIN_ORTHOGRAPHY_MODULES: readonly IOrthographyRendererModule[] 
   },
   {
     id: 'ipa-broad',
-    name: 'IPA Broad Transcription (Phase 4)',
+    name: 'IPA Broad Transcription',
     description: 'Renders surface phonemic output wrapped in /.../ slashes for linguistic inspection.',
     create: (rules, exc, cap) => new IpaBroadOrthography(rules, exc, cap),
   },

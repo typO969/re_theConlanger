@@ -1,121 +1,124 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Neutral Studio Workbench — Light Palette -->
     <!-- Native SystemColors overrides for ComboBox popups & standard controls -->
     <SolidColorBrush x:Key="{x:Static SystemColors.WindowBrushKey}" Color="#FFFFFF" />
-    <SolidColorBrush x:Key="{x:Static SystemColors.WindowTextBrushKey}" Color="#0F172A" />
-    <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="#E2E8F0" />
-    <SolidColorBrush x:Key="{x:Static SystemColors.ControlTextBrushKey}" Color="#0F172A" />
-    <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#DBEAFE" />
-    <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="#0F172A" />
-    <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="#E2E8F0" />
-    <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="#0F172A" />
+    <SolidColorBrush x:Key="{x:Static SystemColors.WindowTextBrushKey}" Color="#171717" />
+    <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="#E9E9E5" />
+    <SolidColorBrush x:Key="{x:Static SystemColors.ControlTextBrushKey}" Color="#171717" />
+    <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#DAE9EC" />
+    <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="#153C44" />
+    <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="#E2E2DE" />
+    <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="#171717" />
 
     <!-- Core Surfaces -->
-    <SolidColorBrush x:Key="AppBackgroundBrush" Color="#F8FAFC" />
-    <SolidColorBrush x:Key="ToolbarBackgroundBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="AppBackgroundBrush" Color="#EFEFEC" />
+    <SolidColorBrush x:Key="ToolbarBackgroundBrush" Color="#FAFAF8" />
     <SolidColorBrush x:Key="CardBackgroundBrush" Color="#FFFFFF" />
-    <SolidColorBrush x:Key="SubtleSurfaceBrush" Color="#F8FAFC" />
+    <SolidColorBrush x:Key="SubtleSurfaceBrush" Color="#F4F4F1" />
     <SolidColorBrush x:Key="InputBackgroundBrush" Color="#FFFFFF" />
-    <SolidColorBrush x:Key="PillBackgroundBrush" Color="#F1F5F9" />
+    <SolidColorBrush x:Key="PillBackgroundBrush" Color="#E2E2DE" />
+    <SolidColorBrush x:Key="WorkbenchAccentBrush" Color="#225E6A" />
 
     <!-- Menus & ToolTips -->
-    <SolidColorBrush x:Key="MenuBarBackgroundBrush" Color="#F8FAFC" />
+    <SolidColorBrush x:Key="MenuBarBackgroundBrush" Color="#FAFAF8" />
     <SolidColorBrush x:Key="MenuPopupBackgroundBrush" Color="#FFFFFF" />
-    <SolidColorBrush x:Key="MenuItemHoverBackgroundBrush" Color="#E2E8F0" />
-    <SolidColorBrush x:Key="MenuItemHighlightBorderBrush" Color="#CBD5E1" />
-    <SolidColorBrush x:Key="ToolTipBackgroundBrush" Color="#0F172A" />
-    <SolidColorBrush x:Key="ToolTipForegroundBrush" Color="#F8FAFC" />
+    <SolidColorBrush x:Key="MenuItemHoverBackgroundBrush" Color="#E6E6E1" />
+    <SolidColorBrush x:Key="MenuItemHighlightBorderBrush" Color="#CECEC8" />
+    <SolidColorBrush x:Key="ToolTipBackgroundBrush" Color="#18181B" />
+    <SolidColorBrush x:Key="ToolTipForegroundBrush" Color="#FAFAF8" />
 
     <!-- Tabs & Interactive Controls -->
-    <SolidColorBrush x:Key="TabStripBackgroundBrush" Color="#E2E8F0" />
-    <SolidColorBrush x:Key="TabItemBackgroundBrush" Color="#E2E8F0" />
-    <SolidColorBrush x:Key="TabItemSelectedBackgroundBrush" Color="#FFFFFF" />
-    <SolidColorBrush x:Key="ButtonBackgroundBrush" Color="#E2E8F0" />
-    <SolidColorBrush x:Key="ButtonHoverBackgroundBrush" Color="#CBD5E1" />
-    <SolidColorBrush x:Key="ButtonPressedBackgroundBrush" Color="#94A3B8" />
-    <SolidColorBrush x:Key="PrimaryButtonBackgroundBrush" Color="#0F172A" />
-    <SolidColorBrush x:Key="PrimaryButtonHoverBackgroundBrush" Color="#1E293B" />
+    <SolidColorBrush x:Key="TabStripBackgroundBrush" Color="#FAFAF8" />
+    <SolidColorBrush x:Key="TabItemBackgroundBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="TabItemSelectedBackgroundBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="TabHoverBackgroundBrush" Color="#12808080" />
+    <SolidColorBrush x:Key="ButtonBackgroundBrush" Color="#E9E9E5" />
+    <SolidColorBrush x:Key="ButtonHoverBackgroundBrush" Color="#DFDFDA" />
+    <SolidColorBrush x:Key="ButtonPressedBackgroundBrush" Color="#CECEC8" />
+    <SolidColorBrush x:Key="PrimaryButtonBackgroundBrush" Color="#18181B" />
+    <SolidColorBrush x:Key="PrimaryButtonHoverBackgroundBrush" Color="#252528" />
     <SolidColorBrush x:Key="PrimaryButtonForegroundBrush" Color="#FFFFFF" />
-    <SolidColorBrush x:Key="TealButtonBackgroundBrush" Color="#2D7D9A" />
-    <SolidColorBrush x:Key="BlueButtonBackgroundBrush" Color="#0E639C" />
+    <SolidColorBrush x:Key="TealButtonBackgroundBrush" Color="#225E6A" />
+    <SolidColorBrush x:Key="BlueButtonBackgroundBrush" Color="#1A4B55" />
 
-    <!-- Soft Semantic Accent Chips / Buttons -->
-    <SolidColorBrush x:Key="AccentSoftBackgroundBrush" Color="#EEF2FF" />
-    <SolidColorBrush x:Key="AccentSoftForegroundBrush" Color="#3730A3" />
-    <SolidColorBrush x:Key="AccentSoftBorderBrush" Color="#C7D2FE" />
-    <SolidColorBrush x:Key="InfoSoftBackgroundBrush" Color="#EFF6FF" />
-    <SolidColorBrush x:Key="InfoSoftForegroundBrush" Color="#1D4ED8" />
-    <SolidColorBrush x:Key="InfoSoftBorderBrush" Color="#93C5FD" />
+    <!-- Restrained Steel-Teal Accent Chips / Banners -->
+    <SolidColorBrush x:Key="AccentSoftBackgroundBrush" Color="#EEF5F6" />
+    <SolidColorBrush x:Key="AccentSoftForegroundBrush" Color="#153C44" />
+    <SolidColorBrush x:Key="AccentSoftBorderBrush" Color="#8AB6BE" />
+    <SolidColorBrush x:Key="InfoSoftBackgroundBrush" Color="#E6EFF1" />
+    <SolidColorBrush x:Key="InfoSoftForegroundBrush" Color="#153C44" />
+    <SolidColorBrush x:Key="InfoSoftBorderBrush" Color="#8AB6BE" />
 
-    <!-- Borders & Splitters -->
-    <SolidColorBrush x:Key="BorderBrushPrimary" Color="#CBD5E1" />
-    <SolidColorBrush x:Key="BorderBrushSubtle" Color="#E2E8F0" />
+    <!-- Hairline Borders & Splitters -->
+    <SolidColorBrush x:Key="BorderBrushPrimary" Color="#CECEC8" />
+    <SolidColorBrush x:Key="BorderBrushSubtle" Color="#D9D9D4" />
 
     <!-- Typography & Status -->
-    <SolidColorBrush x:Key="TextPrimaryBrush" Color="#0F172A" />
-    <SolidColorBrush x:Key="TextSecondaryBrush" Color="#475569" />
-    <SolidColorBrush x:Key="TextMutedBrush" Color="#64748B" />
-    <SolidColorBrush x:Key="TextDarkAccentBrush" Color="#1E293B" />
-    <SolidColorBrush x:Key="SuccessForegroundBrush" Color="#059669" />
-    <SolidColorBrush x:Key="SuccessDarkForegroundBrush" Color="#047857" />
-    <SolidColorBrush x:Key="WarningDarkForegroundBrush" Color="#B45309" />
-    <SolidColorBrush x:Key="DangerForegroundBrush" Color="#DC2626" />
+    <SolidColorBrush x:Key="TextPrimaryBrush" Color="#171717" />
+    <SolidColorBrush x:Key="TextSecondaryBrush" Color="#4F4F4A" />
+    <SolidColorBrush x:Key="TextMutedBrush" Color="#6E6E68" />
+    <SolidColorBrush x:Key="TextDarkAccentBrush" Color="#252528" />
+    <SolidColorBrush x:Key="SuccessForegroundBrush" Color="#15803D" />
+    <SolidColorBrush x:Key="SuccessDarkForegroundBrush" Color="#166534" />
+    <SolidColorBrush x:Key="WarningDarkForegroundBrush" Color="#92400E" />
+    <SolidColorBrush x:Key="DangerForegroundBrush" Color="#B91C1C" />
 
     <!-- Code / Diagnostics Consoles -->
-    <SolidColorBrush x:Key="ConsoleBackgroundBrush" Color="#1E293B" />
-    <SolidColorBrush x:Key="ConsoleForegroundTealBrush" Color="#5EEAD4" />
-    <SolidColorBrush x:Key="ConsoleForegroundGoldBrush" Color="#FDE68A" />
-    <SolidColorBrush x:Key="ConsoleForegroundCyanBrush" Color="#7DD3FC" />
+    <SolidColorBrush x:Key="ConsoleBackgroundBrush" Color="#18181B" />
+    <SolidColorBrush x:Key="ConsoleForegroundTealBrush" Color="#8AB6BE" />
+    <SolidColorBrush x:Key="ConsoleForegroundGoldBrush" Color="#E5C07B" />
+    <SolidColorBrush x:Key="ConsoleForegroundCyanBrush" Color="#9CD0D9" />
 
     <!-- DataGrid -->
     <SolidColorBrush x:Key="DataGridRowBackgroundBrush" Color="#FFFFFF" />
-    <SolidColorBrush x:Key="DataGridAltRowBackgroundBrush" Color="#F8FAFC" />
-    <SolidColorBrush x:Key="DataGridHeaderBackgroundBrush" Color="#F1F5F9" />
-    <SolidColorBrush x:Key="DataGridGridLinesBrush" Color="#E2E8F0" />
-    <SolidColorBrush x:Key="DataGridSelectionBrush" Color="#DBEAFE" />
-    <SolidColorBrush x:Key="DataGridSelectionForegroundBrush" Color="#0F172A" />
+    <SolidColorBrush x:Key="DataGridAltRowBackgroundBrush" Color="#F7F7F5" />
+    <SolidColorBrush x:Key="DataGridHeaderBackgroundBrush" Color="#F4F4F1" />
+    <SolidColorBrush x:Key="DataGridGridLinesBrush" Color="#E2E2DE" />
+    <SolidColorBrush x:Key="DataGridSelectionBrush" Color="#DAE9EC" />
+    <SolidColorBrush x:Key="DataGridSelectionForegroundBrush" Color="#153C44" />
 
     <!-- Vector Script Canvases -->
     <SolidColorBrush x:Key="CanvasPaperBrush" Color="#FFFFFF" />
-    <SolidColorBrush x:Key="CanvasInkBrush" Color="#0F172A" />
-    <SolidColorBrush x:Key="CanvasInkSecondaryBrush" Color="#1E293B" />
-    <SolidColorBrush x:Key="CanvasGridBrush" Color="#E2E8F0" />
+    <SolidColorBrush x:Key="CanvasInkBrush" Color="#171717" />
+    <SolidColorBrush x:Key="CanvasInkSecondaryBrush" Color="#4A4A45" />
+    <SolidColorBrush x:Key="CanvasGridBrush" Color="#E2E2DE" />
     <SolidColorBrush x:Key="AnchorStrokeBrush" Color="#FFFFFF" />
 
-    <!-- Per-Tab Linguistic Color Hints -->
-    <SolidColorBrush x:Key="PhonologyTabBgBrush" Color="#F0F9FF" />
-    <SolidColorBrush x:Key="PhonologyTabActiveBgBrush" Color="#E0F2FE" />
-    <SolidColorBrush x:Key="PhonologyTabAccentBrush" Color="#0284C7" />
+    <!-- Uniform Neutral Studio Tabs (single steel-teal active underline, zero rainbow pastels) -->
+    <SolidColorBrush x:Key="PhonologyTabBgBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="PhonologyTabActiveBgBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="PhonologyTabAccentBrush" Color="#225E6A" />
 
-    <SolidColorBrush x:Key="MorphologyTabBgBrush" Color="#ECFDF5" />
-    <SolidColorBrush x:Key="MorphologyTabActiveBgBrush" Color="#D1FAE5" />
-    <SolidColorBrush x:Key="MorphologyTabAccentBrush" Color="#059669" />
+    <SolidColorBrush x:Key="MorphologyTabBgBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="MorphologyTabActiveBgBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="MorphologyTabAccentBrush" Color="#225E6A" />
 
-    <SolidColorBrush x:Key="SyntaxTabBgBrush" Color="#EEF2FF" />
-    <SolidColorBrush x:Key="SyntaxTabActiveBgBrush" Color="#E0E7FF" />
-    <SolidColorBrush x:Key="SyntaxTabAccentBrush" Color="#4F46E5" />
+    <SolidColorBrush x:Key="SyntaxTabBgBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="SyntaxTabActiveBgBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="SyntaxTabAccentBrush" Color="#225E6A" />
 
-    <SolidColorBrush x:Key="OrthographyTabBgBrush" Color="#FFFBEB" />
-    <SolidColorBrush x:Key="OrthographyTabActiveBgBrush" Color="#FEF3C7" />
-    <SolidColorBrush x:Key="OrthographyTabAccentBrush" Color="#D97706" />
+    <SolidColorBrush x:Key="OrthographyTabBgBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="OrthographyTabActiveBgBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="OrthographyTabAccentBrush" Color="#225E6A" />
 
-    <SolidColorBrush x:Key="WritingSystemsTabBgBrush" Color="#FFF1F2" />
-    <SolidColorBrush x:Key="WritingSystemsTabActiveBgBrush" Color="#FFE4E6" />
-    <SolidColorBrush x:Key="WritingSystemsTabAccentBrush" Color="#E11D48" />
+    <SolidColorBrush x:Key="WritingSystemsTabBgBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="WritingSystemsTabActiveBgBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="WritingSystemsTabAccentBrush" Color="#225E6A" />
 
-    <SolidColorBrush x:Key="EvolutionTabBgBrush" Color="#FFF7ED" />
-    <SolidColorBrush x:Key="EvolutionTabActiveBgBrush" Color="#FFEDD5" />
-    <SolidColorBrush x:Key="EvolutionTabAccentBrush" Color="#EA580C" />
+    <SolidColorBrush x:Key="EvolutionTabBgBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="EvolutionTabActiveBgBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="EvolutionTabAccentBrush" Color="#225E6A" />
 
-    <SolidColorBrush x:Key="OutputTabBgBrush" Color="#EFF6FF" />
-    <SolidColorBrush x:Key="OutputTabActiveBgBrush" Color="#DBEAFE" />
-    <SolidColorBrush x:Key="OutputTabAccentBrush" Color="#2563EB" />
+    <SolidColorBrush x:Key="OutputTabBgBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="OutputTabActiveBgBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="OutputTabAccentBrush" Color="#225E6A" />
 
-    <SolidColorBrush x:Key="InspectorsTabBgBrush" Color="#F0FDFA" />
-    <SolidColorBrush x:Key="InspectorsTabActiveBgBrush" Color="#CCFBF1" />
-    <SolidColorBrush x:Key="InspectorsTabAccentBrush" Color="#0D9488" />
+    <SolidColorBrush x:Key="InspectorsTabBgBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="InspectorsTabActiveBgBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="InspectorsTabAccentBrush" Color="#225E6A" />
 
-    <SolidColorBrush x:Key="ExtensionsTabBgBrush" Color="#F5F3FF" />
-    <SolidColorBrush x:Key="ExtensionsTabActiveBgBrush" Color="#EDE9FE" />
-    <SolidColorBrush x:Key="ExtensionsTabAccentBrush" Color="#7C3AED" />
+    <SolidColorBrush x:Key="ExtensionsTabBgBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="ExtensionsTabActiveBgBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="ExtensionsTabAccentBrush" Color="#225E6A" />
 </ResourceDictionary>

@@ -57,7 +57,7 @@
                     <ListBox ItemsSource="{Binding CustomPluginFolders}"
                              SelectedItem="{Binding SelectedCustomPluginFolder}"
                              Height="58"
-                             FontFamily="Consolas"
+                             FontFamily="IBM Plex Mono, Cascadia Mono, Consolas"
                              FontSize="11.5" />
                 </DockPanel>
 
@@ -67,14 +67,14 @@
                     <TextBlock DockPanel.Dock="Top" Text="Active Search Paths (in priority order):" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" Margin="0,0,0,4" />
                     <ListBox ItemsSource="{Binding ActivePluginSearchPaths}"
                              Height="86"
-                             FontFamily="Consolas"
+                             FontFamily="IBM Plex Mono, Cascadia Mono, Consolas"
                              FontSize="11"
                              Background="{DynamicResource SubtleSurfaceBrush}" />
                 </DockPanel>
             </Grid>
         </GroupBox>
 
-        <!-- Row 2: Phase 4 Runtime Pipeline Stage Swapper -->
+        <!-- Row 2: Runtime Pipeline Stage Swapper -->
         <GroupBox Grid.Row="2" Header="Runtime Pipeline Stage Swapper (Built-In + Loaded Plugin &amp; Pack Modules)">
             <Grid>
                 <Grid.RowDefinitions>
@@ -127,7 +127,7 @@
         <Border Grid.Row="3" Visibility="{Binding IsAdvancedMode, Converter={StaticResource BoolToVis}}" Background="{DynamicResource AccentSoftBackgroundBrush}" BorderBrush="{DynamicResource AccentSoftBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="8,5" Margin="0,0,0,8">
             <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <TextBlock Text="Plugin SDK Template (.NET 10):" FontWeight="SemiBold" Foreground="{DynamicResource AccentSoftForegroundBrush}" Margin="0,0,10,0" VerticalAlignment="Center" />
-                <TextBox Text="dotnet new install ./dotnet/templates  &amp;&amp;  dotnet new conlanger-plugin -n MyConlangPlugin" IsReadOnly="True" FontFamily="Consolas" FontSize="11.5" BorderThickness="0" Background="Transparent" Padding="2" VerticalAlignment="Center" ToolTip="Command to scaffold a custom Conlanger .NET extension plugin (IPlugin, IOrthographyRenderer, IPhonoRule, IProjectValidator)" />
+                <TextBox Text="dotnet new install ./dotnet/templates  &amp;&amp;  dotnet new conlanger-plugin -n MyConlangPlugin" IsReadOnly="True" FontFamily="IBM Plex Mono, Cascadia Mono, Consolas" FontSize="11.5" BorderThickness="0" Background="Transparent" Padding="2" VerticalAlignment="Center" ToolTip="Command to scaffold a custom Conlanger .NET extension plugin (IPlugin, IOrthographyRenderer, IPhonoRule, IProjectValidator)" />
             </WrapPanel>
         </Border>
 
@@ -235,7 +235,7 @@
                             <DataGridTextColumn Header="Value" Binding="{Binding Value, UpdateSourceTrigger=PropertyChanged}" Width="*" />
                         </DataGrid.Columns>
                     </DataGrid>
-                    <TextBox Text="{Binding PluginLogsText, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="11.5" Background="{DynamicResource SubtleSurfaceBrush}" />
+                    <TextBox Text="{Binding PluginLogsText, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" FontFamily="IBM Plex Mono, Cascadia Mono, Consolas" FontSize="11" Background="{DynamicResource SubtleSurfaceBrush}" />
                 </DockPanel>
             </GroupBox>
 
@@ -248,7 +248,7 @@
                         <ComboBox ItemsSource="{Binding PluginOutputs}" SelectedItem="{Binding SelectedPluginOutput}" DisplayMemberPath="FileName" Width="210" Margin="0,0,8,0" />
                         <Button Content="Save Output..." Click="OnSavePluginOutputClick" ToolTip="Save generated plugin output artifact to disk." />
                     </StackPanel>
-                    <TextBox Text="{Binding SelectedPluginOutput.Content, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="12" Background="{DynamicResource SubtleSurfaceBrush}" />
+                    <TextBox Text="{Binding SelectedPluginOutput.Content, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" FontFamily="IBM Plex Mono, Cascadia Mono, Consolas" FontSize="11" Background="{DynamicResource SubtleSurfaceBrush}" />
                 </DockPanel>
             </GroupBox>
         </Grid>

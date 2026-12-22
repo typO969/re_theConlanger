@@ -45,11 +45,11 @@
                     <RowDefinition Height="6" />
                     <RowDefinition Height="1.35*" MinHeight="100" />
                 </Grid.RowDefinitions>
-                <TextBox Grid.Row="0" Text="{Binding InspectorLexemeText, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="12" Background="{DynamicResource SubtleSurfaceBrush}" BorderThickness="0" Margin="0,0,0,2"
+                <TextBox Grid.Row="0" Text="{Binding InspectorLexemeText, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" FontFamily="IBM Plex Mono, Cascadia Mono, Consolas" FontSize="11" Background="{DynamicResource SubtleSurfaceBrush}" BorderThickness="0" Margin="0,0,0,2"
                          ToolTip="Summary metadata for the selected root word." />
                 <GridSplitter Grid.Row="1" Height="6" HorizontalAlignment="Stretch" VerticalAlignment="Center" Cursor="SizeNS"
                               ToolTip="Drag vertically to resize lexeme summary and paradigm grid" />
-                <DataGrid Grid.Row="2" ItemsSource="{Binding InspectorParadigmRows}" AutoGenerateColumns="False" IsReadOnly="True" FontSize="11.5" Margin="0,2,0,0"
+                <DataGrid Grid.Row="2" ItemsSource="{Binding InspectorParadigmRows}" AutoGenerateColumns="False" IsReadOnly="True" FontSize="10.5" Margin="0,2,0,0"
                           ToolTip="UR = Underlying root+affixes, SR = Surface pronunciation after sound rules, Orth = Written spelling.">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="Features" Binding="{Binding FeatureCombo}" Width="1.2*" />
@@ -66,7 +66,7 @@
                       ToolTip="Drag horizontally to resize Paradigm Matrix and Syntax Tree" />
 
         <GroupBox Grid.Row="1" Grid.Column="2" Header="2. Syntax Tree Hierarchy" Margin="4,0,4,0">
-            <TextBox Text="{Binding InspectorSyntaxTreeText, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="12.5" Background="{DynamicResource SubtleSurfaceBrush}" BorderThickness="0"
+            <TextBox Text="{Binding InspectorSyntaxTreeText, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" FontFamily="IBM Plex Mono, Cascadia Mono, Consolas" FontSize="11" Background="{DynamicResource SubtleSurfaceBrush}" BorderThickness="0"
                      ToolTip="Indented phrase-structure parse tree for the active preview sentence." />
         </GroupBox>
 
@@ -74,7 +74,7 @@
                       ToolTip="Drag horizontally to resize Syntax Tree and Phonology Derivation" />
 
         <GroupBox Grid.Row="1" Grid.Column="4" Header="3. Phonology Derivation &amp; Stress Trace" Margin="4,0,0,0">
-            <TextBox Text="{Binding InspectorPhonologyTraceText, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="12.5" Background="{DynamicResource SubtleSurfaceBrush}" BorderThickness="0"
+            <TextBox Text="{Binding InspectorPhonologyTraceText, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" FontFamily="IBM Plex Mono, Cascadia Mono, Consolas" FontSize="11" Background="{DynamicResource SubtleSurfaceBrush}" BorderThickness="0"
                      ToolTip="Step-by-step sound rule applications and primary stress assignment." />
         </GroupBox>
     </Grid>

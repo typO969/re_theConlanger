@@ -152,14 +152,14 @@ export const InspectorsTab: React.FC<InspectorsTabProps> = ({
 
   return (
     <div className="p-5 space-y-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <label className="flex items-center gap-2 text-sm">
-          <span className="font-medium text-slate-700">Lexeme:</span>
+      <div className="flex flex-wrap items-center gap-2.5">
+        <label className="flex items-center gap-2 text-xs">
+          <span className="font-medium text-slate-700 dark:text-slate-300">Lexeme:</span>
           <select
             value={activeLexeme}
             onChange={(e) => setSelectedLexeme(e.target.value)}
             title={tip('Choose a root word to inspect its forms, spelling, and inflection table')}
-            className="w-56 px-2.5 py-1.5 text-sm bg-white border border-slate-300 rounded"
+            className="w-56 px-2.5 py-1.5 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded text-slate-900 dark:text-slate-100"
           >
             {lexemeIds.map((id) => (
               <option key={id} value={id}>
@@ -172,7 +172,7 @@ export const InspectorsTab: React.FC<InspectorsTabProps> = ({
           type="button"
           onClick={() => setRefreshTick((n) => n + 1)}
           title={tip('Recompute inflection forms, trees, and traces')}
-          className="px-3 py-1.5 text-sm bg-slate-200 hover:bg-slate-300 border border-slate-300 rounded"
+          className="px-3 py-1.5 text-xs font-medium bg-slate-200 hover:bg-slate-300 border border-slate-300 text-slate-800 rounded"
         >
           Refresh Inspectors
         </button>
@@ -183,9 +183,9 @@ export const InspectorsTab: React.FC<InspectorsTabProps> = ({
             speakIpaSequence(sr, activeLexeme);
           }}
           title={tip('Hear synthesized IPA speech for this word')}
-          className="px-3 py-1.5 text-sm bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-indigo-800 rounded"
+          className="px-3 py-1.5 text-xs font-medium bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-indigo-800 rounded"
         >
-          🔊 Pronounce Lexeme
+          Pronounce Lexeme
         </button>
         <button
           type="button"
@@ -195,52 +195,52 @@ export const InspectorsTab: React.FC<InspectorsTabProps> = ({
             if (wav.length > 0) downloadBinaryFile(`${activeLexeme || 'lexeme'}.wav`, wav, 'audio/wav');
           }}
           title={tip('Download synthesized pronunciation audio as a WAV file')}
-          className="px-2.5 py-1.5 text-sm bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 rounded"
+          className="px-2.5 py-1.5 text-xs font-medium bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 rounded"
         >
-          ⬇ .wav
+          Download .wav
         </button>
       </div>
 
       <div className={isAdvancedMode ? 'grid grid-cols-1 md:grid-cols-3 gap-4' : 'grid grid-cols-1 gap-4'}>
         <div>
-          <div className="text-sm font-semibold text-slate-800 mb-1.5">Lexeme Inspector</div>
+          <div className="text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400 mb-1.5">Lexeme Inspector</div>
           <textarea
             readOnly
             value={lexemeInspector}
-            rows={isAdvancedMode ? 14 : 10}
-            className="w-full p-2.5 text-sm font-mono bg-white border border-slate-300 rounded"
+            rows={isAdvancedMode ? 15 : 11}
+            className="w-full p-2.5 text-xs leading-relaxed font-mono bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 rounded"
           />
         </div>
 
         {isAdvancedMode && (
           <>
             <div>
-              <div className="text-sm font-semibold text-slate-800 mb-1.5">Syntax Tree Viewer</div>
+              <div className="text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400 mb-1.5">Syntax Tree Viewer</div>
               <textarea
                 readOnly
                 value={syntaxTreeInspector}
-                rows={14}
-                className="w-full p-2.5 text-sm font-mono bg-white border border-slate-300 rounded"
+                rows={15}
+                className="w-full p-2.5 text-xs leading-relaxed font-mono bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 rounded"
               />
             </div>
 
             <div>
-              <div className="text-sm font-semibold text-slate-800 mb-1.5">Phonology & Syllable Trace</div>
+              <div className="text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400 mb-1.5">Phonology & Syllable Trace</div>
               <textarea
                 readOnly
                 value={phonologyTraceInspector}
-                rows={14}
-                className="w-full p-2.5 text-sm font-mono bg-white border border-slate-300 rounded"
+                rows={15}
+                className="w-full p-2.5 text-xs leading-relaxed font-mono bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 rounded"
               />
             </div>
           </>
         )}
       </div>
 
-      <div className="border border-slate-300 bg-white rounded p-3">
+      <div className="border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded p-3">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-          <div className="text-sm font-semibold text-slate-800">
-            Auto-Generated Inflectional Paradigm Matrix ({activeLexeme})
+          <div className="text-xs font-semibold uppercase tracking-wide text-slate-700 dark:text-slate-300">
+            Inflectional Paradigm Matrix · <span className="normal-case font-mono text-slate-900 dark:text-slate-100">{activeLexeme}</span>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             <button
@@ -251,7 +251,7 @@ export const InspectorsTab: React.FC<InspectorsTabProps> = ({
                 const md = exportSingleLexemeParadigmMarkdown(state, activeLexState);
                 triggerDownload(`${safeSlug(activeLexState.Lemma)}-paradigm.md`, md, 'text/markdown;charset=utf-8');
               }}
-              className="px-2.5 py-1 text-xs font-medium bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded disabled:opacity-40"
+              className="px-2.5 py-1 text-[11px] font-medium bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 rounded disabled:opacity-40"
             >
               Export Lexeme (.md)
             </button>
@@ -261,7 +261,7 @@ export const InspectorsTab: React.FC<InspectorsTabProps> = ({
                 const md = exportAllParadigmsMarkdown(state);
                 triggerDownload(`${safeSlug(state.Name)}-paradigms.md`, md, 'text/markdown;charset=utf-8');
               }}
-              className="px-2.5 py-1 text-xs font-medium bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-indigo-800 rounded"
+              className="px-2.5 py-1 text-[11px] font-medium bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-indigo-800 rounded"
             >
               Export All Paradigms (.md)
             </button>
@@ -271,36 +271,36 @@ export const InspectorsTab: React.FC<InspectorsTabProps> = ({
                 const csv = exportParadigmsCsv(state);
                 triggerDownload(`${safeSlug(state.Name)}-paradigms.csv`, csv, 'text/csv;charset=utf-8');
               }}
-              className="px-2.5 py-1 text-xs font-medium bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 rounded"
+              className="px-2.5 py-1 text-[11px] font-medium bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 rounded"
             >
               Export CSV
             </button>
           </div>
         </div>
         <div className="overflow-x-auto max-h-64 overflow-y-auto">
-          <table className="w-full text-xs border-collapse">
+          <table className="w-full text-[11px] leading-snug border-collapse">
             <thead>
-              <tr className="bg-slate-100 text-left text-slate-700 border-b border-slate-300">
-                <th className="py-1.5 px-2">Feature Combination</th>
-                <th className="py-1.5 px-2">Underlying (UR)</th>
-                <th className="py-1.5 px-2">Surface (SR)</th>
-                <th className="py-1.5 px-2">Orthography</th>
-                <th className="py-1.5 px-2">Origin</th>
+              <tr className="bg-slate-100 dark:bg-slate-800 text-left text-slate-700 dark:text-slate-300 border-b border-slate-300 dark:border-slate-700">
+                <th className="py-1.5 px-2 font-semibold">Feature Combination</th>
+                <th className="py-1.5 px-2 font-semibold">Underlying (UR)</th>
+                <th className="py-1.5 px-2 font-semibold">Surface (SR)</th>
+                <th className="py-1.5 px-2 font-semibold">Orthography</th>
+                <th className="py-1.5 px-2 font-semibold">Origin</th>
               </tr>
             </thead>
             <tbody>
               {paradigmRows.map((row) => (
-                <tr key={row.featureCombo} className="border-b border-slate-100 hover:bg-slate-50">
-                  <td className="py-1 px-2 font-mono text-slate-700">{row.featureCombo}</td>
-                  <td className="py-1 px-2 font-mono text-slate-600">{row.ur}</td>
-                  <td className="py-1 px-2 font-mono text-slate-900">{row.sr}</td>
-                  <td className="py-1 px-2 font-semibold text-slate-900">{row.orthography}</td>
+                <tr key={row.featureCombo} className="border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60">
+                  <td className="py-1 px-2 font-mono text-slate-700 dark:text-slate-300">{row.featureCombo}</td>
+                  <td className="py-1 px-2 font-ipa text-slate-600 dark:text-slate-400">{row.ur}</td>
+                  <td className="py-1 px-2 font-ipa text-slate-900 dark:text-slate-100">{row.sr}</td>
+                  <td className="py-1 px-2 font-semibold text-slate-900 dark:text-slate-100">{row.orthography}</td>
                   <td className="py-1 px-2">
                     <span
-                      className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${
+                      className={`font-medium ${
                         row.origin === 'Irregular'
-                          ? 'bg-amber-100 text-amber-800'
-                          : 'bg-emerald-100 text-emerald-800'
+                          ? 'text-amber-700 dark:text-amber-400'
+                          : 'text-slate-500 dark:text-slate-400'
                       }`}
                     >
                       {row.origin}
