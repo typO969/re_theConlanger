@@ -164,7 +164,23 @@ public static class ProjectFactory
         ["ɨː"] = new() { Voicing = "voiced", Manner = "vowel", Height = "high", Backness = "central", Roundness = "unrounded", Custom = "tense long" },
         ["tɬ"] = new() { Voicing = "voiceless", Manner = "affricate", Place = "alveolar", Custom = "lateral" },
         ["ʌ̃"] = new() { Voicing = "voiced", Manner = "vowel", Height = "mid", Backness = "central", Roundness = "unrounded", Custom = "nasalized" },
-        ["ʌ̃ː"] = new() { Voicing = "voiced", Manner = "vowel", Height = "mid", Backness = "central", Roundness = "unrounded", Custom = "nasalized long" }
+        ["ʌ̃ː"] = new() { Voicing = "voiced", Manner = "vowel", Height = "mid", Backness = "central", Roundness = "unrounded", Custom = "nasalized long" },
+        ["ɢ"] = new() { Voicing = "voiced", Manner = "stop", Place = "uvular" },
+        ["tɬʰ"] = new() { Voicing = "voiceless", Manner = "affricate", Place = "alveolar", Custom = "aspirated lateral" },
+        ["tɬʼ"] = new() { Voicing = "voiceless", Manner = "affricate", Place = "alveolar", Custom = "ejective lateral" },
+        ["tʃʰ"] = new() { Voicing = "voiceless", Manner = "affricate", Place = "postalveolar", Custom = "aspirated sibilant" },
+        ["cʰ"] = new() { Voicing = "voiceless", Manner = "stop", Place = "palatal", Custom = "aspirated" },
+        ["ɵ"] = new() { Voicing = "voiced", Manner = "vowel", Height = "mid", Backness = "central", Roundness = "rounded" },
+        ["ɵː"] = new() { Voicing = "voiced", Manner = "vowel", Height = "mid", Backness = "central", Roundness = "rounded", Custom = "tense long" },
+        ["ʊː"] = new() { Voicing = "voiced", Manner = "vowel", Height = "high", Backness = "back", Roundness = "rounded", Custom = "tense long" },
+        ["ã"] = new() { Voicing = "voiced", Manner = "vowel", Height = "low", Backness = "central", Roundness = "unrounded", Custom = "nasalized" },
+        ["ãː"] = new() { Voicing = "voiced", Manner = "vowel", Height = "low", Backness = "central", Roundness = "unrounded", Custom = "nasalized long" },
+        ["ẽ"] = new() { Voicing = "voiced", Manner = "vowel", Height = "mid", Backness = "front", Roundness = "unrounded", Custom = "nasalized" },
+        ["ẽː"] = new() { Voicing = "voiced", Manner = "vowel", Height = "mid", Backness = "front", Roundness = "unrounded", Custom = "nasalized long" },
+        ["ĩ"] = new() { Voicing = "voiced", Manner = "vowel", Height = "high", Backness = "front", Roundness = "unrounded", Custom = "nasalized" },
+        ["ĩː"] = new() { Voicing = "voiced", Manner = "vowel", Height = "high", Backness = "front", Roundness = "unrounded", Custom = "nasalized long" },
+        ["õ"] = new() { Voicing = "voiced", Manner = "vowel", Height = "mid", Backness = "back", Roundness = "rounded", Custom = "nasalized" },
+        ["õː"] = new() { Voicing = "voiced", Manner = "vowel", Height = "mid", Backness = "back", Roundness = "rounded", Custom = "nasalized long" }
     };
 
     internal static PhonologicalFeatures? TryGetKnownFeatures(string symbol)
@@ -1182,7 +1198,11 @@ public static class ProjectFactory
         new("korean", "Korean (한국어)", "Koreanic / Agglutinative, SOV, Hangul Syllable Blocks & 3-Way Laryngeal Contrasts"),
         new("welsh", "Welsh (Cymraeg)", "Celtic / VSO, Consonant Mutations, Vigesimal Numerals & Coelbren Script"),
         new("aramaic", "Imperial & Syriac Aramaic (ܐܪܡܝܐ)", "Semitic / Root-and-Pattern, VSO, Begadkefat Spirantization & Estrangelo Abjad"),
-        new("cherokee", "Cherokee (ᏣᎳᎩ / Tsalagi)", "Iroquoian / Polysynthetic Noun Incorporation, SOV & Sequoyah Syllabary")
+        new("cherokee", "Cherokee (ᏣᎳᎩ / Tsalagi)", "Iroquoian / Polysynthetic Noun Incorporation, SOV & Sequoyah Syllabary"),
+        new("mongolian", "Mongolian (Монгол / ᠮᠣᠩᠭᠣᠯ)", "Mongolic / Agglutinative SOV, Vowel Harmony & Traditional Vertical Script"),
+        new("egyptian", "Middle Egyptian (𓂋𓈖 𓆎𓅓𓏏𓊖)", "Afroasiatic / VSO, Root-and-Pattern Morphology & Egyptian Hieroglyphs"),
+        new("coptic", "Coptic Egyptian (ⲙⲉⲧⲣⲉⲙⲛ̀ⲭⲏⲙⲓ)", "Afroasiatic / SVO, Prefixal Tense-Aspect & Coptic Alphabet"),
+        new("navajo", "Navajo (Diné Bizaad)", "Athabaskan / Polysynthetic SOV, Ejectives, Nasal & Tone Vowels, Sibilant Harmony")
     };
 
     public static LanguageProject CreatePresetProject(string? id) => (id?.ToLowerInvariant()) switch
@@ -1205,6 +1225,10 @@ public static class ProjectFactory
         "welsh" => CreateWelshPresetProject(),
         "aramaic" => CreateAramaicPresetProject(),
         "cherokee" => CreateCherokeePresetProject(),
+        "mongolian" => CreateMongolianPresetProject(),
+        "egyptian" => CreateEgyptianPresetProject(),
+        "coptic" => CreateCopticPresetProject(),
+        "navajo" => CreateNavajoPresetProject(),
         _ => CreateEnglishPresetProject()
     };
 
@@ -3174,7 +3198,652 @@ public static class ProjectFactory
                 EnabledPhonoPluginRules = new()
             }
         };
-    }  
+    }
+
+    public static LanguageProject CreateMongolianPresetProject()
+    {
+        var consonants = new[]
+        {
+            "p", "pʰ", "b", "t", "tʰ", "d", "k", "g", "q", "ɢ",
+            "ts", "tsʰ", "tʃ", "tʃʰ", "dʒ", "s", "ʃ", "x", "m", "n", "ŋ", "l", "ɮ", "r", "j", "w"
+        };
+        var vowels = new[] { "a", "aː", "e", "eː", "i", "iː", "o", "oː", "u", "uː", "ɵ", "ɵː", "ʊ", "ʊː" };
+        var phonemes = consonants.Select(c => CreatePhoneme(c, "C", c == "p" || c == "k" ? 1 : 2))
+            .Concat(vowels.Select(v => CreatePhoneme(v, "V")))
+            .ToList();
+
+        return new LanguageProject
+        {
+            SchemaVersion = 2,
+            Name = "Mongolian (Монгол / ᠮᠣᠩᠭᠣᠯ)",
+            Phonemes = phonemes,
+            Consonants = consonants.ToList(),
+            Vowels = vowels.ToList(),
+            SyllableTemplates = new()
+            {
+                new() { Pattern = "CV", Weight = 4 },
+                new() { Pattern = "CVC", Weight = 4 },
+                new() { Pattern = "V", Weight = 1 },
+                new() { Pattern = "VC", Weight = 1 }
+            },
+            Phonotactics = new PhonotacticsConfig
+            {
+                AllowedOnsets = consonants.ToList(),
+                AllowedCodas = new()
+                {
+                    "p", "b", "t", "d", "k", "g", "q", "ɢ", "ts", "tʃ", "s", "ʃ", "x",
+                    "m", "n", "ŋ", "l", "ɮ", "r", "j", "w",
+                    "nt", "ŋg", "lt", "rt", "rs", "xt", "lg", "jn", "jm"
+                },
+                MaxOnsetCluster = 1,
+                MaxCodaCluster = 2,
+                ForbiddenPatterns = new()
+            },
+            GeneratorOptions = new GeneratorOptions { HyphenateSyllables = false, AllowDuplicates = true },
+            StressPattern = StressPattern.Initial,
+            PhonologyRules = new()
+            {
+                new() { Name = "2-way Backness Vowel Harmony", Target = "e", Replacement = "[αback]", PrevPhone = "C", NextPhone = null, Condition = "", Enabled = true },
+                new() { Name = "Velar-to-Uvular Backing (k -> q / __a)", Target = "k", Replacement = "q", PrevPhone = null, NextPhone = "a", Condition = "", Enabled = true },
+                new() { Name = "Voiced Velar Backing (g -> ɢ / __a)", Target = "g", Replacement = "ɢ", PrevPhone = null, NextPhone = "a", Condition = "", Enabled = true }
+            },
+            DiachronicRules = new()
+            {
+                new() { Name = "Proto-Mongolic Initial Bilabial Lenition (*p -> x / #__)", Era = "Middle Mongolian", Target = "p", Replacement = "x", PrevPhone = "#", Enabled = true },
+                new() { Name = "Middle Mongolian Initial *x Loss (*x -> ∅ / #__)", Era = "Classical Mongolian", Target = "x", Replacement = "∅", PrevPhone = "#", Enabled = true },
+                new() { Name = "Khalkha Lateral Fricativization (*l -> ɮ)", Era = "Modern Khalkha", Target = "l", Replacement = "ɮ", Enabled = true },
+                new() { Name = "Pre-Nonfront Affricate De-palatalization (*tʃ -> ts)", Era = "Modern Khalkha", Target = "tʃ", Replacement = "ts", NextPhone = "a", Enabled = true }
+            },
+            Lexemes = new()
+            {
+                new() { Lemma = "ene", Pos = "DET", UR = "e n e", Gloss = "this (proximal)", Spelling = "энэ", SemanticTags = ["det:def"] },
+                new() { Lemma = "ter", Pos = "DET", UR = "tʰ e r", Gloss = "that (distal)", Spelling = "тэр", SemanticTags = ["det:def"] },
+                new() { Lemma = "neg_det", Pos = "DET", UR = "n e g", Gloss = "a / one (indef)", Spelling = "нэг", SemanticTags = ["det:indef"] },
+                new() { Lemma = "khün", Pos = "N", UR = "x u n", Gloss = "person / human", Etymology = "Classical ᠬᠦᠮᠦᠨ (kümün)", Spelling = "хүн", ProtoUR = "kʰ y m y n", SemanticTags = ["animate", "human"] },
+                new() { Lemma = "nokhoi", Pos = "N", UR = "n o x o j", Gloss = "dog", Etymology = "Classical ᠨᠣᠬᠠᠢ (noqai)", Spelling = "нохой", SemanticTags = ["animate", "animal"] },
+                new() { Lemma = "mori", Pos = "N", UR = "m o r i", Gloss = "horse", Etymology = "Classical ᠮᠣﾘ (morin)", Spelling = "морь", ProtoUR = "m o r i n", SemanticTags = ["animate", "animal"] },
+                new() { Lemma = "muur", Pos = "N", UR = "m ʊː r", Gloss = "cat", Spelling = "муур", SemanticTags = ["animate", "animal"] },
+                new() { Lemma = "us", Pos = "N", UR = "ʊ s", Gloss = "water", Etymology = "Classical ᠤᠰᠤ (usun)", Spelling = "ус", ProtoUR = "u s u n", SemanticTags = ["liquid", "mass"] },
+                new() { Lemma = "gal", Pos = "N", UR = "ɢ a ɮ", Gloss = "fire", Etymology = "Classical ᠭᠠᠯ (gal)", Spelling = "гал", SemanticTags = ["fire", "concrete"] },
+                new() { Lemma = "ger", Pos = "N", UR = "g e r", Gloss = "yurt / home", Etymology = "Classical ᠭᠡᠷ (ger)", Spelling = "гэр", SemanticTags = ["place", "concrete"] },
+                new() { Lemma = "nom", Pos = "N", UR = "n o m", Gloss = "book", Spelling = "ном", SemanticTags = ["concrete"] },
+                new() { Lemma = "nar", Pos = "N", UR = "n a r", Gloss = "sun", Etymology = "Classical ᠨᠠᠷᠠ (naran)", Spelling = "нар", SemanticTags = ["time"] },
+                new() { Lemma = "aav", Pos = "N", UR = "aː w", Gloss = "father", Spelling = "аав", SemanticTags = ["animate", "human"] },
+                new() { Lemma = "eej", Pos = "N", UR = "eː dʒ", Gloss = "mother", Spelling = "ээж", SemanticTags = ["animate", "human"] },
+                new() { Lemma = "kharakh", Pos = "V", UR = "x a r a x", Gloss = "see / look", Spelling = "харах", Irregulars = new(StringComparer.OrdinalIgnoreCase) { ["Tense=Past"] = "x a r s a n" } },
+                new() { Lemma = "idekh", Pos = "V", UR = "i d e x", Gloss = "eat", Spelling = "идэх", Irregulars = new(StringComparer.OrdinalIgnoreCase) { ["Tense=Past"] = "i d s e n" } },
+                new() { Lemma = "uukh", Pos = "V", UR = "ʊː x", Gloss = "drink", Spelling = "уух", Irregulars = new(StringComparer.OrdinalIgnoreCase) { ["Tense=Past"] = "ʊː s a n" } },
+                new() { Lemma = "ögökh", Pos = "V", UR = "ɵ g ɵ x", Gloss = "give", Spelling = "өгөх", Irregulars = new(StringComparer.OrdinalIgnoreCase) { ["Tense=Past"] = "ɵ g s ɵ n" } },
+                new() { Lemma = "yavakh", Pos = "V", UR = "j a w a x", Gloss = "go / walk", Spelling = "явах" },
+                new() { Lemma = "sain", Pos = "ADJ", UR = "s a j n", Gloss = "good / fine", Spelling = "сайн" },
+                new() { Lemma = "tom", Pos = "ADJ", UR = "tʰ o m", Gloss = "big / large", Spelling = "том" },
+                new() { Lemma = "jijig", Pos = "ADJ", UR = "dʒ i dʒ i g", Gloss = "small / little", Spelling = "жижиг" },
+                new() { Lemma = "dotor", Pos = "PREP", UR = "d o tʰ o r", Gloss = "inside / in", Spelling = "дотор" },
+                new() { Lemma = "ba", Pos = "CONJ", UR = "b a", Gloss = "and", Spelling = "ба" },
+                new() { Lemma = "bish", Pos = "NEG", UR = "b i ʃ", Gloss = "not", Spelling = "биш" },
+                new() { Lemma = "bi", Pos = "PRON", UR = "b i", Gloss = "I (1sg)", Spelling = "би", SemanticTags = ["pron:1sg", "animate", "human"] },
+                new() { Lemma = "chi", Pos = "PRON", UR = "tʃʰ i", Gloss = "you (2sg)", Spelling = "чи", SemanticTags = ["pron:2sg", "animate", "human"] },
+                new() { Lemma = "ter_pron", Pos = "PRON", UR = "tʰ e r", Gloss = "he / she (3sg)", Spelling = "тэр", SemanticTags = ["pron:3sg", "animate", "human"] },
+                new() { Lemma = "teg", Pos = "NUM", UR = "tʰ e g", Gloss = "zero (0)", Spelling = "тэг", SemanticTags = ["num:0"] },
+                new() { Lemma = "neg", Pos = "NUM", UR = "n e g", Gloss = "one (1)", Spelling = "нэг", SemanticTags = ["num:1"] },
+                new() { Lemma = "khoyor", Pos = "NUM", UR = "x o j o r", Gloss = "two (2)", Spelling = "хоёр", SemanticTags = ["num:2"] },
+                new() { Lemma = "gurav", Pos = "NUM", UR = "g ʊ r a w", Gloss = "three (3)", Spelling = "гурав", SemanticTags = ["num:3"] },
+                new() { Lemma = "döröv", Pos = "NUM", UR = "d ɵ r ɵ w", Gloss = "four (4)", Spelling = "дөрөв", SemanticTags = ["num:4"] },
+                new() { Lemma = "tav", Pos = "NUM", UR = "tʰ a w", Gloss = "five (5)", Spelling = "тав", SemanticTags = ["num:5"] },
+                new() { Lemma = "zurgaa", Pos = "NUM", UR = "dʒ ʊ r ɢ aː", Gloss = "six (6)", Spelling = "зургаа", SemanticTags = ["num:6"] },
+                new() { Lemma = "doloo", Pos = "NUM", UR = "d o ɮ oː", Gloss = "seven (7)", Spelling = "долоо", SemanticTags = ["num:7"] },
+                new() { Lemma = "naim", Pos = "NUM", UR = "n a j m", Gloss = "eight (8)", Spelling = "найм", SemanticTags = ["num:8"] },
+                new() { Lemma = "yös", Pos = "NUM", UR = "j ɵ s", Gloss = "nine (9)", Spelling = "ес", SemanticTags = ["num:9"] },
+                new() { Lemma = "arav", Pos = "NUM", UR = "a r a w", Gloss = "ten (10)", Spelling = "арав", SemanticTags = ["num:10"] },
+                new() { Lemma = "zuu", Pos = "NUM", UR = "ts uː", Gloss = "one hundred (100)", Spelling = "зуу", SemanticTags = ["num:100"] }
+            },
+            Affixes = new()
+            {
+                new() { Name = "Genitive -iin", Pos = "N", FeatureName = "Case", FeatureValue = "Gen", Affix = "-iː n", IsPrefix = false, Enabled = true },
+                new() { Name = "Accusative -iig", Pos = "N", FeatureName = "Case", FeatureValue = "Acc", Affix = "-iː g", IsPrefix = false, Enabled = true },
+                new() { Name = "Dative-Locative -d", Pos = "N", FeatureName = "Case", FeatureValue = "Loc", Affix = "-d", IsPrefix = false, Enabled = true },
+                new() { Name = "Plural -uud", Pos = "N", FeatureName = "Number", FeatureValue = "Pl", Affix = "-uː d", IsPrefix = false, Enabled = true },
+                new() { Name = "Past -san", Pos = "V", FeatureName = "Tense", FeatureValue = "Past", Affix = "-s a n", IsPrefix = false, Enabled = true },
+                new() { Name = "Non-Past -na", Pos = "V", FeatureName = "Tense", FeatureValue = "Pres", Affix = "-n a", IsPrefix = false, Enabled = true },
+                new() { Name = "Future -kh", Pos = "V", FeatureName = "Tense", FeatureValue = "Fut", Affix = "-x", IsPrefix = false, Enabled = true }
+            },
+            WordOrder = WordOrder.SOV,
+            ClauseTemplate = ClauseTemplate.Transitive,
+            SyntaxConfig = new SyntaxConfig
+            {
+                Alignment = AlignmentSystem.NomAcc,
+                AdjectiveOrder = ModifierOrder.BeforeNoun,
+                DeterminerOrder = ModifierOrder.BeforeNoun,
+                AdpositionType = AdpositionOrder.Postposition,
+                ProDrop = true,
+                AllowPassive = true,
+                AllowEmbeddedClauses = true,
+                AllowRelativeClauses = true,
+                MaxClauseDepth = 1
+            },
+            NumeralConfig = new NumeralConfig
+            {
+                Base = 10,
+                SubBase = 0,
+                Order = NumeralOrder.BigToSmall,
+                AdditiveLinker = "",
+                MultiplierLinker = "",
+                OrdinalPrefix = "",
+                OrdinalSuffix = "-d ʊ ɢ aː r",
+                Classifier = ""
+            },
+            OrthographyRules = new()
+            {
+                new() { Phone = "pʰ", Grapheme = "p", Enabled = true },
+                new() { Phone = "tʰ", Grapheme = "t", Enabled = true },
+                new() { Phone = "tsʰ", Grapheme = "ts", Enabled = true },
+                new() { Phone = "tʃʰ", Grapheme = "ch", Enabled = true },
+                new() { Phone = "tʃ", Grapheme = "ch", Enabled = true },
+                new() { Phone = "dʒ", Grapheme = "j", Enabled = true },
+                new() { Phone = "ʃ", Grapheme = "sh", Enabled = true },
+                new() { Phone = "ɢ", Grapheme = "gh", Enabled = true },
+                new() { Phone = "x", Grapheme = "kh", Enabled = true },
+                new() { Phone = "ŋ", Grapheme = "ng", Enabled = true },
+                new() { Phone = "ɮ", Grapheme = "lh", Enabled = true },
+                new() { Phone = "j", Grapheme = "y", Enabled = true },
+                new() { Phone = "aː", Grapheme = "aa", Enabled = true },
+                new() { Phone = "eː", Grapheme = "ee", Enabled = true },
+                new() { Phone = "iː", Grapheme = "ii", Enabled = true },
+                new() { Phone = "oː", Grapheme = "oo", Enabled = true },
+                new() { Phone = "uː", Grapheme = "uu", Enabled = true },
+                new() { Phone = "ɵ", Grapheme = "ö", Enabled = true },
+                new() { Phone = "ɵː", Grapheme = "öö", Enabled = true },
+                new() { Phone = "ʊ", Grapheme = "u", Enabled = true },
+                new() { Phone = "ʊː", Grapheme = "uu", Enabled = true }
+            },
+            OrthographyExceptions = new(),
+            Capitalization = CapitalizationMode.None,
+            WritingSystem = WritingSystemEngine.CreateForLanguage("mongolian"),
+            Pipeline = new PipelineSelection
+            {
+                SyntaxGeneratorId = "phrase-structure-syntax",
+                MorphologyRealizerId = "standard-morphology",
+                OrthographyRendererId = "standard-orthography",
+                EnabledPhonoPluginRules = new()
+            }
+        };
+    }
+
+    public static LanguageProject CreateEgyptianPresetProject()
+    {
+        var consonants = new[]
+        {
+            "ʔ", "j", "ʕ", "w", "b", "p", "f", "m", "n", "r",
+            "h", "ħ", "x", "ç", "z", "s", "ʃ", "q", "k", "g", "t", "c", "d", "ɟ"
+        };
+        var vowels = new[] { "a", "aː", "i", "iː", "u", "uː", "e", "o" };
+        var phonemes = consonants.Select(c => CreatePhoneme(c, "C", c == "ç" || c == "ɟ" ? 1 : 2))
+            .Concat(vowels.Select(v => CreatePhoneme(v, "V")))
+            .ToList();
+
+        return new LanguageProject
+        {
+            SchemaVersion = 2,
+            Name = "Middle Egyptian (𓂋𓈖 𓆎𓅓𓏏𓊖)",
+            Phonemes = phonemes,
+            Consonants = consonants.ToList(),
+            Vowels = vowels.ToList(),
+            SyllableTemplates = new()
+            {
+                new() { Pattern = "CV", Weight = 4 },
+                new() { Pattern = "CVC", Weight = 4 },
+                new() { Pattern = "CVCC", Weight = 1 }
+            },
+            Phonotactics = new PhonotacticsConfig
+            {
+                AllowedOnsets = consonants.ToList(),
+                AllowedCodas = consonants.Concat(new[] { "mt", "mc", "wt", "st", "dj", "fr", "tr", "nʕ" }).ToList(),
+                MaxOnsetCluster = 1,
+                MaxCodaCluster = 2,
+                ForbiddenPatterns = new()
+            },
+            GeneratorOptions = new GeneratorOptions { HyphenateSyllables = false, AllowDuplicates = true },
+            StressPattern = StressPattern.Penultimate,
+            PhonologyRules = new()
+            {
+                new() { Name = "Final Rhotic Debuccalization (r -> j / __#)", Target = "r", Replacement = "j", PrevPhone = null, NextPhone = "#", Condition = "", Enabled = true },
+                new() { Name = "Palatal Stop Dentalization (c -> t / __#)", Target = "c", Replacement = "t", PrevPhone = null, NextPhone = "#", Condition = "", Enabled = true }
+            },
+            DiachronicRules = new()
+            {
+                new() { Name = "Late Egyptian Palatal Merger (*c -> t)", Era = "Late Egyptian", Target = "c", Replacement = "t", Enabled = true },
+                new() { Name = "Voiced Palatal Merger (*ɟ -> d)", Era = "Late Egyptian", Target = "ɟ", Replacement = "d", Enabled = true },
+                new() { Name = "Canaanite Shift (*aː -> oː)", Era = "Demotic -> Coptic", Target = "aː", Replacement = "o", Enabled = true },
+                new() { Name = "Velar Fricative Fronting (*x -> ʃ)", Era = "Old Coptic", Target = "x", Replacement = "ʃ", Enabled = true }
+            },
+            Lexemes = new()
+            {
+                new() { Lemma = "pn", Pos = "DET", UR = "p e n", Gloss = "this (masc)", Spelling = "𓊪𓈖", SemanticTags = ["det:def"] },
+                new() { Lemma = "tn", Pos = "DET", UR = "t e n", Gloss = "this (fem)", Spelling = "𓏏𓈖", SemanticTags = ["det:def"] },
+                new() { Lemma = "rmt", Pos = "N", UR = "r e m e c", Gloss = "person / humankind", Spelling = "𓂋𓅓𓍿𓀀", SemanticTags = ["animate", "human"] },
+                new() { Lemma = "pr", Pos = "N", UR = "p e r", Gloss = "house / estate", Spelling = "𓉐", SemanticTags = ["place", "concrete"] },
+                new() { Lemma = "mw", Pos = "N", UR = "m uː", Gloss = "water", Spelling = "𓈗", SemanticTags = ["liquid", "mass"] },
+                new() { Lemma = "ht", Pos = "N", UR = "x e t", Gloss = "fire", Spelling = "𓐍𓏏𓊮", SemanticTags = ["fire", "concrete"] },
+                new() { Lemma = "ra", Pos = "N", UR = "r aː ʕ", Gloss = "sun / Ra", Spelling = "𓇳", SemanticTags = ["time"] },
+                new() { Lemma = "nswt", Pos = "N", UR = "n e s u t", Gloss = "king (Upper & Lower Egypt)", Spelling = "𓇓𓏏𓈖", SemanticTags = ["animate", "human"] },
+                new() { Lemma = "ntr", Pos = "N", UR = "n e c e r", Gloss = "god / deity", Spelling = "𓊹", SemanticTags = ["animate"] },
+                new() { Lemma = "kmt", Pos = "N", UR = "k uː m e t", Gloss = "Egypt (Black Land)", Spelling = "𓆎𓅓𓏏𓊖", SemanticTags = ["place"] },
+                new() { Lemma = "pt", Pos = "N", UR = "p e t", Gloss = "sky / heaven", Spelling = "𓊪𓏏𓇯", SemanticTags = ["place"] },
+                new() { Lemma = "it", Pos = "N", UR = "j o t", Gloss = "father", Spelling = "𓇋𓏏𓆑", SemanticTags = ["animate", "human"] },
+                new() { Lemma = "mwt", Pos = "N", UR = "m uː t", Gloss = "mother", Spelling = "𓅐𓏏", SemanticTags = ["animate", "human"] },
+                new() { Lemma = "miw", Pos = "N", UR = "m iː w", Gloss = "cat", Spelling = "𓏇𓇋𓅱𓃠", SemanticTags = ["animate", "animal"] },
+                new() { Lemma = "iw", Pos = "N", UR = "j uː w", Gloss = "dog / hound", Spelling = "𓇋𓅱𓃡", SemanticTags = ["animate", "animal"] },
+                new() { Lemma = "m33", Pos = "V", UR = "m a ʔ", Gloss = "see / behold", Spelling = "𓌳𓁹" },
+                new() { Lemma = "sdm", Pos = "V", UR = "s e ɟ e m", Gloss = "hear / listen", Spelling = "𓋴𓄔𓅓" },
+                new() { Lemma = "dd", Pos = "V", UR = "ɟ e d", Gloss = "speak / say", Spelling = "𓆓𓂧" },
+                new() { Lemma = "iri", Pos = "V", UR = "j e r i", Gloss = "make / do", Spelling = "𓁹" },
+                new() { Lemma = "rdj", Pos = "V", UR = "r e d i", Gloss = "give / place", Spelling = "𓂞" },
+                new() { Lemma = "wnm", Pos = "V", UR = "w e n e m", Gloss = "eat", Spelling = "𓅱𓈖𓅓" },
+                new() { Lemma = "nfr", Pos = "ADJ", UR = "n e f e r", Gloss = "good / beautiful / complete", Spelling = "𓄤" },
+                new() { Lemma = "wr", Pos = "ADJ", UR = "w e r", Gloss = "great / elder", Spelling = "𓅨" },
+                new() { Lemma = "nds", Pos = "ADJ", UR = "n e ɟ e s", Gloss = "small / humble", Spelling = "𓈖𓆓𓋴" },
+                new() { Lemma = "m_prep", Pos = "PREP", UR = "e m", Gloss = "in / as", Spelling = "𓅓" },
+                new() { Lemma = "n_prep", Pos = "PREP", UR = "e n", Gloss = "to / for", Spelling = "𓈖" },
+                new() { Lemma = "hn", Pos = "CONJ", UR = "ħ e n ʕ", Gloss = "with / and", Spelling = "𓎛𓈖𓂝" },
+                new() { Lemma = "nn", Pos = "NEG", UR = "n e n", Gloss = "not", Spelling = "𓂜" },
+                new() { Lemma = "ink", Pos = "PRON", UR = "j e n e k", Gloss = "I (1sg)", Spelling = "𓇋𓈖𓎡", SemanticTags = ["pron:1sg", "animate", "human"] },
+                new() { Lemma = "ntk", Pos = "PRON", UR = "n e t e k", Gloss = "you (2sgm)", Spelling = "𓈖𓏏𓎡", SemanticTags = ["pron:2sg", "animate", "human"] },
+                new() { Lemma = "wa", Pos = "NUM", UR = "w e ʕ", Gloss = "one (1)", Spelling = "𓏤", SemanticTags = ["num:1"] },
+                new() { Lemma = "snw", Pos = "NUM", UR = "s e n u", Gloss = "two (2)", Spelling = "𓏥", SemanticTags = ["num:2"] },
+                new() { Lemma = "xmt", Pos = "NUM", UR = "x e m e t", Gloss = "three (3)", Spelling = "𓏦", SemanticTags = ["num:3"] },
+                new() { Lemma = "fdw", Pos = "NUM", UR = "f e d u", Gloss = "four (4)", Spelling = "𓏧", SemanticTags = ["num:4"] },
+                new() { Lemma = "djw", Pos = "NUM", UR = "d iː u", Gloss = "five (5)", Spelling = "𓏨", SemanticTags = ["num:5"] },
+                new() { Lemma = "srsw", Pos = "NUM", UR = "s e r s u", Gloss = "six (6)", Spelling = "𓏪", SemanticTags = ["num:6"] },
+                new() { Lemma = "sfx", Pos = "NUM", UR = "s e f e x", Gloss = "seven (7)", Spelling = "𓏫", SemanticTags = ["num:7"] },
+                new() { Lemma = "xmnw", Pos = "NUM", UR = "x e m e n u", Gloss = "eight (8)", Spelling = "𓏬", SemanticTags = ["num:8"] },
+                new() { Lemma = "psd", Pos = "NUM", UR = "p e s e ɟ", Gloss = "nine (9)", Spelling = "𓏭", SemanticTags = ["num:9"] },
+                new() { Lemma = "md", Pos = "NUM", UR = "m e ɟ", Gloss = "ten (10)", Spelling = "𓎆", SemanticTags = ["num:10"] },
+                new() { Lemma = "st_num", Pos = "NUM", UR = "ʃ e t", Gloss = "one hundred (100)", Spelling = "𓍢", SemanticTags = ["num:100"] }
+            },
+            Affixes = new()
+            {
+                new() { Name = "Plural -w", Pos = "N", FeatureName = "Number", FeatureValue = "Pl", Affix = "-u", IsPrefix = false, Enabled = true },
+                new() { Name = "sḏm.n=f Past -n", Pos = "V", FeatureName = "Tense", FeatureValue = "Past", Affix = "-e n", IsPrefix = false, Enabled = true },
+                new() { Name = "1sg Suffix -j", Pos = "V", FeatureName = "Agreement", FeatureValue = "1sg", Affix = "-i", IsPrefix = false, Enabled = true },
+                new() { Name = "3sg Suffix -f", Pos = "V", FeatureName = "Agreement", FeatureValue = "3sg", Affix = "-e f", IsPrefix = false, Enabled = true },
+                new() { Name = "Passive -tw", Pos = "V", FeatureName = "Voice", FeatureValue = "Passive", Affix = "-t u", IsPrefix = false, Enabled = true }
+            },
+            WordOrder = WordOrder.VSO,
+            ClauseTemplate = ClauseTemplate.Transitive,
+            SyntaxConfig = new SyntaxConfig
+            {
+                Alignment = AlignmentSystem.NomAcc,
+                AdjectiveOrder = ModifierOrder.AfterNoun,
+                DeterminerOrder = ModifierOrder.AfterNoun,
+                AdpositionType = AdpositionOrder.Preposition,
+                ProDrop = true,
+                AllowPassive = true,
+                AllowEmbeddedClauses = true,
+                AllowRelativeClauses = true,
+                MaxClauseDepth = 1
+            },
+            NumeralConfig = new NumeralConfig
+            {
+                Base = 10,
+                SubBase = 0,
+                Order = NumeralOrder.BigToSmall,
+                AdditiveLinker = "hr",
+                MultiplierLinker = "",
+                OrdinalPrefix = "m h-",
+                OrdinalSuffix = "-n w",
+                Classifier = ""
+            },
+            OrthographyRules = new()
+            {
+                new() { Phone = "ʔ", Grapheme = "'", Enabled = true },
+                new() { Phone = "ʕ", Grapheme = "aa", Enabled = true },
+                new() { Phone = "ħ", Grapheme = "hh", Enabled = true },
+                new() { Phone = "x", Grapheme = "kh", Enabled = true },
+                new() { Phone = "ç", Grapheme = "xh", Enabled = true },
+                new() { Phone = "ʃ", Grapheme = "sh", Enabled = true },
+                new() { Phone = "c", Grapheme = "th", Enabled = true },
+                new() { Phone = "ɟ", Grapheme = "dj", Enabled = true },
+                new() { Phone = "j", Grapheme = "i", Enabled = true },
+                new() { Phone = "aː", Grapheme = "ā", Enabled = true },
+                new() { Phone = "iː", Grapheme = "ī", Enabled = true },
+                new() { Phone = "uː", Grapheme = "ū", Enabled = true }
+            },
+            OrthographyExceptions = new(),
+            Capitalization = CapitalizationMode.None,
+            WritingSystem = WritingSystemEngine.CreateForLanguage("egyptian"),
+            Pipeline = new PipelineSelection
+            {
+                SyntaxGeneratorId = "phrase-structure-syntax",
+                MorphologyRealizerId = "standard-morphology",
+                OrthographyRendererId = "standard-orthography",
+                EnabledPhonoPluginRules = new()
+            }
+        };
+    }
+
+    public static LanguageProject CreateCopticPresetProject()
+    {
+        var consonants = new[]
+        {
+            "p", "pʰ", "b", "t", "tʰ", "d", "k", "kʰ", "g", "c", "tʃ", "ʔ",
+            "f", "s", "ʃ", "x", "h", "m", "n", "l", "r", "w", "j"
+        };
+        var vowels = new[] { "a", "e", "eː", "i", "o", "oː", "u", "ə" };
+        var phonemes = consonants.Select(c => CreatePhoneme(c, "C", c == "ʔ" || c == "b" ? 1 : 2))
+            .Concat(vowels.Select(v => CreatePhoneme(v, "V")))
+            .ToList();
+
+        return new LanguageProject
+        {
+            SchemaVersion = 2,
+            Name = "Coptic Egyptian (ⲙⲉⲧⲣⲉⲙⲛ̀ⲭⲏⲙⲓ)",
+            Phonemes = phonemes,
+            Consonants = consonants.ToList(),
+            Vowels = vowels.ToList(),
+            SyllableTemplates = new()
+            {
+                new() { Pattern = "CV", Weight = 4 },
+                new() { Pattern = "CVC", Weight = 4 },
+                new() { Pattern = "CCV", Weight = 1 },
+                new() { Pattern = "VC", Weight = 1 }
+            },
+            Phonotactics = new PhonotacticsConfig
+            {
+                AllowedOnsets = consonants.Concat(new[] { "kr", "mn", "nt", "pn", "tn", "sn", "ft", "ʃm", "ps" }).ToList(),
+                AllowedCodas = consonants.Concat(new[] { "tm", "nf", "ns", "st", "nk", "mt", "ʃf" }).ToList(),
+                MaxOnsetCluster = 2,
+                MaxCodaCluster = 2,
+                ForbiddenPatterns = new()
+            },
+            GeneratorOptions = new GeneratorOptions { HyphenateSyllables = false, AllowDuplicates = true },
+            StressPattern = StressPattern.Final,
+            PhonologyRules = new()
+            {
+                new() { Name = "Word-Final Aspirate Merge (pʰ -> p / __#)", Target = "pʰ", Replacement = "p", PrevPhone = null, NextPhone = "#", Condition = "", Enabled = true },
+                new() { Name = "Glottal Stop Deletion Word-Initially (ʔ -> ∅ / #__)", Target = "ʔ", Replacement = "∅", PrevPhone = "#", NextPhone = null, Condition = "", Enabled = true }
+            },
+            DiachronicRules = new()
+            {
+                new() { Name = "Bohairic Stop Aspiration (*p -> pʰ / #__)", Era = "Bohairic Dialect", Target = "p", Replacement = "pʰ", PrevPhone = "#", Enabled = true },
+                new() { Name = "Palatal Stop Affrication (*c -> tʃ)", Era = "Late Coptic", Target = "c", Replacement = "tʃ", Enabled = true },
+                new() { Name = "Sahidic Open-Mid Rounding (*a -> o)", Era = "Old Coptic", Target = "a", Replacement = "o", Enabled = true }
+            },
+            Lexemes = new()
+            {
+                new() { Lemma = "pi", Pos = "DET", UR = "p i", Gloss = "the (masc sg)", Spelling = "ⲡⲓ", SemanticTags = ["det:def"] },
+                new() { Lemma = "ti", Pos = "DET", UR = "t i", Gloss = "the (fem sg)", Spelling = "ⲧⲓ", SemanticTags = ["det:def"] },
+                new() { Lemma = "ou", Pos = "DET", UR = "u", Gloss = "a / an (indef)", Spelling = "ⲟⲩ", SemanticTags = ["det:indef"] },
+                new() { Lemma = "rome", Pos = "N", UR = "r oː m i", Gloss = "person / man", Etymology = "Middle Egyptian rmt", Spelling = "ⲣⲱⲙⲓ", ProtoUR = "r e m e c", SemanticTags = ["animate", "human"] },
+                new() { Lemma = "ouhor", Pos = "N", UR = "u h oː r", Gloss = "dog", Etymology = "Middle Egyptian wḥr", Spelling = "ⲟⲩϩⲱⲣ", SemanticTags = ["animate", "animal"] },
+                new() { Lemma = "emou", Pos = "N", UR = "e m u", Gloss = "cat", Spelling = "ⲉⲙⲟⲩ", SemanticTags = ["animate", "animal"] },
+                new() { Lemma = "mou", Pos = "N", UR = "m oː u", Gloss = "water", Etymology = "Middle Egyptian mw", Spelling = "ⲙⲱⲟⲩ", ProtoUR = "m uː", SemanticTags = ["liquid", "mass"] },
+                new() { Lemma = "krom", Pos = "N", UR = "k r oː m", Gloss = "fire", Spelling = "ⲕⲣⲱⲙ", SemanticTags = ["fire", "concrete"] },
+                new() { Lemma = "ei", Pos = "N", UR = "eː i", Gloss = "house / home", Spelling = "ⲏⲓ", SemanticTags = ["place", "concrete"] },
+                new() { Lemma = "jome", Pos = "N", UR = "tʃ oː m e", Gloss = "book / scroll", Spelling = "ϫⲱⲱⲙⲉ", SemanticTags = ["concrete"] },
+                new() { Lemma = "re", Pos = "N", UR = "r eː", Gloss = "sun", Etymology = "Middle Egyptian rꜥ", Spelling = "ⲣⲏ", SemanticTags = ["time"] },
+                new() { Lemma = "iot", Pos = "N", UR = "i oː t", Gloss = "father", Etymology = "Middle Egyptian jt", Spelling = "ⲓⲱⲧ", SemanticTags = ["animate", "human"] },
+                new() { Lemma = "maau", Pos = "N", UR = "m a u", Gloss = "mother", Etymology = "Middle Egyptian mwt", Spelling = "ⲙⲁⲁⲩ", SemanticTags = ["animate", "human"] },
+                new() { Lemma = "nau", Pos = "V", UR = "n a u", Gloss = "see / look", Spelling = "ⲛⲁⲩ" },
+                new() { Lemma = "sotm", Pos = "V", UR = "s oː t ə m", Gloss = "hear / obey", Etymology = "Middle Egyptian sḏm", Spelling = "ⲥⲱⲧⲙ", ProtoUR = "s e ɟ e m" },
+                new() { Lemma = "jo", Pos = "V", UR = "tʃ oː", Gloss = "speak / say", Etymology = "Middle Egyptian ḏd", Spelling = "ϫⲱ" },
+                new() { Lemma = "iri", Pos = "V", UR = "i r i", Gloss = "make / do", Etymology = "Middle Egyptian jri", Spelling = "ⲓⲣⲓ" },
+                new() { Lemma = "ti_verb", Pos = "V", UR = "t i", Gloss = "give", Etymology = "Middle Egyptian rdi", Spelling = "ϯ" },
+                new() { Lemma = "ouom", Pos = "V", UR = "u oː m", Gloss = "eat", Etymology = "Middle Egyptian wnm", Spelling = "ⲟⲩⲱⲙ" },
+                new() { Lemma = "nanouf", Pos = "ADJ", UR = "n a n u f", Gloss = "good", Spelling = "ⲛⲁⲛⲟⲩϥ" },
+                new() { Lemma = "noc", Pos = "ADJ", UR = "n o c", Gloss = "great / big", Spelling = "ⲛⲟϭ" },
+                new() { Lemma = "kouji", Pos = "ADJ", UR = "k u tʃ i", Gloss = "small / little", Spelling = "ⲕⲟⲩϫⲓ" },
+                new() { Lemma = "khen", Pos = "PREP", UR = "x e n", Gloss = "in / within", Spelling = "ϧⲉⲛ" },
+                new() { Lemma = "mn", Pos = "CONJ", UR = "m ə n", Gloss = "and / with", Spelling = "ⲙⲛ" },
+                new() { Lemma = "an", Pos = "NEG", UR = "a n", Gloss = "not", Spelling = "ⲁⲛ" },
+                new() { Lemma = "anok", Pos = "PRON", UR = "a n o k", Gloss = "I (1sg)", Etymology = "Middle Egyptian jnk", Spelling = "ⲁⲛⲟⲕ", SemanticTags = ["pron:1sg", "animate", "human"] },
+                new() { Lemma = "ntok", Pos = "PRON", UR = "n ə t o k", Gloss = "you (2sgm)", Etymology = "Middle Egyptian ntk", Spelling = "ⲛⲧⲟⲕ", SemanticTags = ["pron:2sg", "animate", "human"] },
+                new() { Lemma = "ouai", Pos = "NUM", UR = "u a j", Gloss = "one (1)", Spelling = "ⲟⲩⲁⲓ", SemanticTags = ["num:1"] },
+                new() { Lemma = "snau", Pos = "NUM", UR = "s n a u", Gloss = "two (2)", Spelling = "ⲥⲛⲁⲩ", SemanticTags = ["num:2"] },
+                new() { Lemma = "shomt", Pos = "NUM", UR = "ʃ o m t", Gloss = "three (3)", Spelling = "ϣⲟⲙⲧ", SemanticTags = ["num:3"] },
+                new() { Lemma = "ftoou", Pos = "NUM", UR = "f t o u", Gloss = "four (4)", Spelling = "ϥⲧⲟⲟⲩ", SemanticTags = ["num:4"] },
+                new() { Lemma = "tiou", Pos = "NUM", UR = "t i u", Gloss = "five (5)", Spelling = "ϯⲟⲩ", SemanticTags = ["num:5"] },
+                new() { Lemma = "soou", Pos = "NUM", UR = "s oː u", Gloss = "six (6)", Spelling = "ⲥⲟⲟⲩ", SemanticTags = ["num:6"] },
+                new() { Lemma = "shashf", Pos = "NUM", UR = "ʃ a ʃ f", Gloss = "seven (7)", Spelling = "ϣⲁϣϥ", SemanticTags = ["num:7"] },
+                new() { Lemma = "shmoun", Pos = "NUM", UR = "ʃ m u n", Gloss = "eight (8)", Spelling = "ϣⲙⲟⲩⲛ", SemanticTags = ["num:8"] },
+                new() { Lemma = "psis", Pos = "NUM", UR = "p s i s", Gloss = "nine (9)", Spelling = "ⲯⲓⲥ", SemanticTags = ["num:9"] },
+                new() { Lemma = "met", Pos = "NUM", UR = "m eː t", Gloss = "ten (10)", Spelling = "ⲙⲏⲧ", SemanticTags = ["num:10"] },
+                new() { Lemma = "she", Pos = "NUM", UR = "ʃ e", Gloss = "one hundred (100)", Spelling = "ϣⲉ", SemanticTags = ["num:100"] }
+            },
+            Affixes = new()
+            {
+                new() { Name = "Plural -u", Pos = "N", FeatureName = "Number", FeatureValue = "Pl", Affix = "-u", IsPrefix = false, Enabled = true },
+                new() { Name = "Perfect Past a-", Pos = "V", FeatureName = "Tense", FeatureValue = "Past", Affix = "a-", IsPrefix = true, Enabled = true },
+                new() { Name = "Future na-", Pos = "V", FeatureName = "Tense", FeatureValue = "Fut", Affix = "n a-", IsPrefix = true, Enabled = true },
+                new() { Name = "1sg ti-", Pos = "V", FeatureName = "Agreement", FeatureValue = "1sg", Affix = "t i-", IsPrefix = true, Enabled = true },
+                new() { Name = "3sg f-", Pos = "V", FeatureName = "Agreement", FeatureValue = "3sg", Affix = "f-", IsPrefix = true, Enabled = true }
+            },
+            WordOrder = WordOrder.SVO,
+            ClauseTemplate = ClauseTemplate.Transitive,
+            SyntaxConfig = new SyntaxConfig
+            {
+                Alignment = AlignmentSystem.NomAcc,
+                AdjectiveOrder = ModifierOrder.AfterNoun,
+                DeterminerOrder = ModifierOrder.BeforeNoun,
+                AdpositionType = AdpositionOrder.Preposition,
+                ProDrop = false,
+                AllowPassive = true,
+                AllowEmbeddedClauses = true,
+                AllowRelativeClauses = true,
+                MaxClauseDepth = 1
+            },
+            NumeralConfig = new NumeralConfig
+            {
+                Base = 10,
+                SubBase = 0,
+                Order = NumeralOrder.BigToSmall,
+                AdditiveLinker = "",
+                MultiplierLinker = "",
+                OrdinalPrefix = "m a h-",
+                OrdinalSuffix = "",
+                Classifier = ""
+            },
+            OrthographyRules = new()
+            {
+                new() { Phone = "pʰ", Grapheme = "ph", Enabled = true },
+                new() { Phone = "tʰ", Grapheme = "th", Enabled = true },
+                new() { Phone = "kʰ", Grapheme = "kh", Enabled = true },
+                new() { Phone = "tʃ", Grapheme = "j", Enabled = true },
+                new() { Phone = "ʔ", Grapheme = "'", Enabled = true },
+                new() { Phone = "ʃ", Grapheme = "sh", Enabled = true },
+                new() { Phone = "x", Grapheme = "kh", Enabled = true },
+                new() { Phone = "eː", Grapheme = "ē", Enabled = true },
+                new() { Phone = "oː", Grapheme = "ō", Enabled = true },
+                new() { Phone = "ə", Grapheme = "e", Enabled = true },
+                new() { Phone = "j", Grapheme = "i", Enabled = true }
+            },
+            OrthographyExceptions = new(),
+            Capitalization = CapitalizationMode.None,
+            WritingSystem = WritingSystemEngine.CreateForLanguage("coptic"),
+            Pipeline = new PipelineSelection
+            {
+                SyntaxGeneratorId = "phrase-structure-syntax",
+                MorphologyRealizerId = "standard-morphology",
+                OrthographyRendererId = "standard-orthography",
+                EnabledPhonoPluginRules = new()
+            }
+        };
+    }
+
+    public static LanguageProject CreateNavajoPresetProject()
+    {
+        var consonants = new[]
+        {
+            "p", "t", "tʰ", "tʼ", "k", "kʰ", "kʼ", "kʷ", "ʔ",
+            "ts", "tsʰ", "tsʼ", "tʃ", "tʃʰ", "tʃʼ", "tɬ", "tɬʰ", "tɬʼ",
+            "s", "z", "ʃ", "ʒ", "ɬ", "l", "x", "ɣ", "h", "m", "n", "j", "w"
+        };
+        var vowels = new[] { "a", "aː", "ã", "ãː", "e", "eː", "ẽ", "ẽː", "i", "iː", "ĩ", "ĩː", "o", "oː", "õ", "õː" };
+        var phonemes = consonants.Select(c => CreatePhoneme(c, "C", c == "p" ? 1 : 2))
+            .Concat(vowels.Select(v => CreatePhoneme(v, "V")))
+            .ToList();
+
+        return new LanguageProject
+        {
+            SchemaVersion = 2,
+            Name = "Navajo (Diné Bizaad)",
+            Phonemes = phonemes,
+            Consonants = consonants.ToList(),
+            Vowels = vowels.ToList(),
+            SyllableTemplates = new()
+            {
+                new() { Pattern = "CV", Weight = 5 },
+                new() { Pattern = "CVC", Weight = 4 },
+                new() { Pattern = "V", Weight = 1 }
+            },
+            Phonotactics = new PhonotacticsConfig
+            {
+                AllowedOnsets = consonants.ToList(),
+                AllowedCodas = new() { "ʔ", "t", "k", "s", "z", "ʃ", "ʒ", "ɬ", "l", "x", "ɣ", "h", "n", "m" },
+                MaxOnsetCluster = 1,
+                MaxCodaCluster = 1,
+                ForbiddenPatterns = new()
+            },
+            GeneratorOptions = new GeneratorOptions { HyphenateSyllables = false, AllowDuplicates = true },
+            StressPattern = StressPattern.Final,
+            PhonologyRules = new()
+            {
+                new() { Name = "Anterior-to-Postalveolar Sibilant Harmony (s -> ʃ / __ʃ)", Target = "s", Replacement = "ʃ", PrevPhone = null, NextPhone = "ʃ", Condition = "", Enabled = true },
+                new() { Name = "Postalveolar-to-Alveolar Sibilant Harmony (ʃ -> s / __s)", Target = "ʃ", Replacement = "s", PrevPhone = null, NextPhone = "s", Condition = "", Enabled = true },
+                new() { Name = "Velar Spirantization (k -> x / V__V)", Target = "k", Replacement = "x", PrevPhone = "V", NextPhone = "V", Condition = "", Enabled = true }
+            },
+            DiachronicRules = new()
+            {
+                new() { Name = "Proto-Athabaskan Lateral Merge (*θ -> s)", Era = "Proto-Apachean", Target = "θ", Replacement = "s", Enabled = true },
+                new() { Name = "Nasal Vowel Genesis (*a -> ã / __n#)", Era = "Navajo Innovation", Target = "a", Replacement = "ã", NextPhone = "n", Enabled = true },
+                new() { Name = "Intervocalic Dorsal Spirantization (*g -> ɣ / V__V)", Era = "Early Navajo", Target = "g", Replacement = "ɣ", PrevPhone = "V", NextPhone = "V", Enabled = true }
+            },
+            Lexemes = new()
+            {
+                new() { Lemma = "dii", Pos = "DET", UR = "t iː", Gloss = "this (proximal)", Spelling = "díí", SemanticTags = ["det:def"] },
+                new() { Lemma = "ei", Pos = "DET", UR = "eː i", Gloss = "that (distal)", Spelling = "éí", SemanticTags = ["det:def"] },
+                new() { Lemma = "dine", Pos = "N", UR = "t i n é", Gloss = "person / Navajo", Spelling = "diné", SemanticTags = ["animate", "human"] },
+                new() { Lemma = "ashkii", Pos = "N", UR = "ʔ a ʃ kʰ iː", Gloss = "boy", Spelling = "ashkii", SemanticTags = ["animate", "human"] },
+                new() { Lemma = "leechaaii", Pos = "N", UR = "ɬ éː tʃʰ ãː ʔ í", Gloss = "dog", Spelling = "łééchąąʼí", SemanticTags = ["animate", "animal"] },
+                new() { Lemma = "mosi", Pos = "N", UR = "m ó s í", Gloss = "cat", Spelling = "mósí", SemanticTags = ["animate", "animal"] },
+                new() { Lemma = "shash", Pos = "N", UR = "ʃ a ʃ", Gloss = "bear", Spelling = "shash", SemanticTags = ["animate", "animal"] },
+                new() { Lemma = "liii", Pos = "N", UR = "ɬ ĩ́ː ʔ", Gloss = "horse", Spelling = "łį́į́ʼ", SemanticTags = ["animate", "animal"] },
+                new() { Lemma = "to", Pos = "N", UR = "tʰ ó", Gloss = "water", Spelling = "tó", SemanticTags = ["liquid", "mass"] },
+                new() { Lemma = "ko", Pos = "N", UR = "kʰ õ ʔ", Gloss = "fire", Spelling = "kǫʼ", SemanticTags = ["fire", "concrete"] },
+                new() { Lemma = "hooghan", Pos = "N", UR = "h oː ɣ a n", Gloss = "hogan / house", Spelling = "hooghan", SemanticTags = ["place", "concrete"] },
+                new() { Lemma = "naaltsoos", Pos = "N", UR = "n aː l tsʰ oː s", Gloss = "book / paper", Spelling = "naaltsoos", SemanticTags = ["concrete"] },
+                new() { Lemma = "johonaaei", Pos = "N", UR = "tʃ ó h o n aː ʔ éː i", Gloss = "sun", Spelling = "jóhonaaʼéí", SemanticTags = ["time"] },
+                new() { Lemma = "azhee", Pos = "N", UR = "ʔ a ʒ é ʔ é", Gloss = "father", Spelling = "azhéʼé", SemanticTags = ["animate", "human"] },
+                new() { Lemma = "ama", Pos = "N", UR = "ʔ a m á", Gloss = "mother", Spelling = "amá", SemanticTags = ["animate", "human"] },
+                new() { Lemma = "yiyiiltsa", Pos = "V", UR = "j i j iː ɬ tsʰ ã́", Gloss = "see / spot", Spelling = "yiyiiłtsą́", Irregulars = new(StringComparer.OrdinalIgnoreCase) { ["Tense=Past"] = "j iː ɬ tsʰ ã́" } },
+                new() { Lemma = "yiya", Pos = "V", UR = "j i j ã́", Gloss = "eat", Spelling = "yiyą́", Irregulars = new(StringComparer.OrdinalIgnoreCase) { ["Tense=Past"] = "ʔ a j íː j ã́ ʔ" } },
+                new() { Lemma = "yidiitsaa", Pos = "V", UR = "j i t iː tsʼ a ʔ", Gloss = "hear", Spelling = "yidiitsʼaʼ" },
+                new() { Lemma = "yeenil", Pos = "V", UR = "j eː ʔ n i ɬ", Gloss = "give (plural objects)", Spelling = "yeeʼnił" },
+                new() { Lemma = "yaateeh", Pos = "ADJ", UR = "j á ʔ á tʼ éː h", Gloss = "good / well", Spelling = "yáʼátʼééh" },
+                new() { Lemma = "nitsaaz", Pos = "ADJ", UR = "n i tsʰ aː z", Gloss = "big / large", Spelling = "nitsaaz" },
+                new() { Lemma = "yazhi", Pos = "ADJ", UR = "j á ʒ í", Gloss = "small / little", Spelling = "yázhí" },
+                new() { Lemma = "di", Pos = "PREP", UR = "t i", Gloss = "at / in", Spelling = "di" },
+                new() { Lemma = "doo_conj", Pos = "CONJ", UR = "t óː", Gloss = "and", Spelling = "dóó" },
+                new() { Lemma = "doo_neg", Pos = "NEG", UR = "t oː", Gloss = "not", Spelling = "doo" },
+                new() { Lemma = "shi", Pos = "PRON", UR = "ʃ í", Gloss = "I / me (1sg)", Spelling = "shí", SemanticTags = ["pron:1sg", "animate", "human"] },
+                new() { Lemma = "ni", Pos = "PRON", UR = "n i", Gloss = "you (2sg)", Spelling = "ni", SemanticTags = ["pron:2sg", "animate", "human"] },
+                new() { Lemma = "laai", Pos = "NUM", UR = "ɬ á ʔ í", Gloss = "one (1)", Spelling = "łáʼí", SemanticTags = ["num:1"] },
+                new() { Lemma = "naaki", Pos = "NUM", UR = "n aː kʰ i", Gloss = "two (2)", Spelling = "naaki", SemanticTags = ["num:2"] },
+                new() { Lemma = "taa", Pos = "NUM", UR = "tʰ áː ʔ", Gloss = "three (3)", Spelling = "tááʼ", SemanticTags = ["num:3"] },
+                new() { Lemma = "dii_num", Pos = "NUM", UR = "t ĩ́ː ʔ", Gloss = "four (4)", Spelling = "dį́į́ʼ", SemanticTags = ["num:4"] },
+                new() { Lemma = "ashdla", Pos = "NUM", UR = "ʔ a ʃ tɬʼ a ʔ", Gloss = "five (5)", Spelling = "ashdlaʼ", SemanticTags = ["num:5"] },
+                new() { Lemma = "hastaah", Pos = "NUM", UR = "h a s tʰ ã́ː", Gloss = "six (6)", Spelling = "hastą́ą́", SemanticTags = ["num:6"] },
+                new() { Lemma = "tsostsʼid", Pos = "NUM", UR = "tsʰ o s tsʼ i t", Gloss = "seven (7)", Spelling = "tsostsʼid", SemanticTags = ["num:7"] },
+                new() { Lemma = "tseebii", Pos = "NUM", UR = "tsʰ eː p iː", Gloss = "eight (8)", Spelling = "tseebíí", SemanticTags = ["num:8"] },
+                new() { Lemma = "nahastʼei", Pos = "NUM", UR = "n á h á s tʼ é i", Gloss = "nine (9)", Spelling = "náhástʼéí", SemanticTags = ["num:9"] },
+                new() { Lemma = "neeznáá", Pos = "NUM", UR = "n eː z n áː", Gloss = "ten (10)", Spelling = "neeznáá", SemanticTags = ["num:10"] },
+                new() { Lemma = "neeznaadiin", Pos = "NUM", UR = "n eː z n aː t iː n", Gloss = "one hundred (100)", Spelling = "neeznádiin", SemanticTags = ["num:100"] }
+            },
+            Affixes = new()
+            {
+                new() { Name = "1sg Subject sh-", Pos = "V", FeatureName = "Agreement", FeatureValue = "1sg", Affix = "ʃ i-", IsPrefix = true, Enabled = true },
+                new() { Name = "2sg Subject ni-", Pos = "V", FeatureName = "Agreement", FeatureValue = "2sg", Affix = "n i-", IsPrefix = true, Enabled = true },
+                new() { Name = "3sg Direct yi-", Pos = "V", FeatureName = "Agreement", FeatureValue = "3sg", Affix = "j i-", IsPrefix = true, Enabled = true },
+                new() { Name = "Distributive Plural da-", Pos = "V", FeatureName = "Number", FeatureValue = "Pl", Affix = "t a-", IsPrefix = true, Enabled = true },
+                new() { Name = "Perfective / Past íí-", Pos = "V", FeatureName = "Tense", FeatureValue = "Past", Affix = "íː-", IsPrefix = true, Enabled = true },
+                new() { Name = "Future doo-", Pos = "V", FeatureName = "Tense", FeatureValue = "Fut", Affix = "t oː-", IsPrefix = true, Enabled = true }
+            },
+            WordOrder = WordOrder.SOV,
+            ClauseTemplate = ClauseTemplate.Transitive,
+            SyntaxConfig = new SyntaxConfig
+            {
+                Alignment = AlignmentSystem.NomAcc,
+                AdjectiveOrder = ModifierOrder.AfterNoun,
+                DeterminerOrder = ModifierOrder.BeforeNoun,
+                AdpositionType = AdpositionOrder.Postposition,
+                ProDrop = true,
+                PolypersonalAgreement = true,
+                AllowNounIncorporation = true,
+                AllowPassive = false,
+                AllowEmbeddedClauses = true,
+                AllowRelativeClauses = true,
+                MaxClauseDepth = 1
+            },
+            NumeralConfig = new NumeralConfig
+            {
+                Base = 10,
+                SubBase = 0,
+                Order = NumeralOrder.BigToSmall,
+                AdditiveLinker = "dóó baʼąą",
+                MultiplierLinker = "",
+                OrdinalPrefix = "",
+                OrdinalSuffix = "-d i",
+                Classifier = ""
+            },
+            OrthographyRules = new()
+            {
+                new() { Phone = "tɬʰ", Grapheme = "tł", Enabled = true },
+                new() { Phone = "tɬʼ", Grapheme = "tłʼ", Enabled = true },
+                new() { Phone = "tɬ", Grapheme = "tł", Enabled = true },
+                new() { Phone = "tʃʰ", Grapheme = "ch", Enabled = true },
+                new() { Phone = "tʃʼ", Grapheme = "chʼ", Enabled = true },
+                new() { Phone = "tʃ", Grapheme = "j", Enabled = true },
+                new() { Phone = "tsʰ", Grapheme = "ts", Enabled = true },
+                new() { Phone = "tsʼ", Grapheme = "tsʼ", Enabled = true },
+                new() { Phone = "ts", Grapheme = "dz", Enabled = true },
+                new() { Phone = "kʰ", Grapheme = "k", Enabled = true },
+                new() { Phone = "tʰ", Grapheme = "t", Enabled = true },
+                new() { Phone = "kʼ", Grapheme = "kʼ", Enabled = true },
+                new() { Phone = "tʼ", Grapheme = "tʼ", Enabled = true },
+                new() { Phone = "kʷ", Grapheme = "kw", Enabled = true },
+                new() { Phone = "p", Grapheme = "b", Enabled = true },
+                new() { Phone = "t", Grapheme = "d", Enabled = true },
+                new() { Phone = "k", Grapheme = "g", Enabled = true },
+                new() { Phone = "ʔ", Grapheme = "ʼ", Enabled = true },
+                new() { Phone = "ɬ", Grapheme = "ł", Enabled = true },
+                new() { Phone = "ʃ", Grapheme = "sh", Enabled = true },
+                new() { Phone = "ʒ", Grapheme = "zh", Enabled = true },
+                new() { Phone = "ɣ", Grapheme = "gh", Enabled = true },
+                new() { Phone = "j", Grapheme = "y", Enabled = true },
+                new() { Phone = "aː", Grapheme = "aa", Enabled = true },
+                new() { Phone = "eː", Grapheme = "ee", Enabled = true },
+                new() { Phone = "iː", Grapheme = "ii", Enabled = true },
+                new() { Phone = "oː", Grapheme = "oo", Enabled = true },
+                new() { Phone = "ã", Grapheme = "ą", Enabled = true },
+                new() { Phone = "ãː", Grapheme = "ąą", Enabled = true },
+                new() { Phone = "ẽ", Grapheme = "ę", Enabled = true },
+                new() { Phone = "ẽː", Grapheme = "ęę", Enabled = true },
+                new() { Phone = "ĩ", Grapheme = "į", Enabled = true },
+                new() { Phone = "ĩː", Grapheme = "įį", Enabled = true },
+                new() { Phone = "õ", Grapheme = "ǫ", Enabled = true },
+                new() { Phone = "õː", Grapheme = "ǫǫ", Enabled = true }
+            },
+            OrthographyExceptions = new(),
+            Capitalization = CapitalizationMode.None,
+            WritingSystem = WritingSystemEngine.CreateForLanguage("navajo"),
+            Pipeline = new PipelineSelection
+            {
+                SyntaxGeneratorId = "phrase-structure-syntax",
+                MorphologyRealizerId = "standard-morphology",
+                OrthographyRendererId = "standard-orthography",
+                EnabledPhonoPluginRules = new()
+            }
+        };
+    }
 
     public static void SyncLegacyLists(LanguageProject project)
     {

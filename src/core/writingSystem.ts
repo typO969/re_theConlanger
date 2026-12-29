@@ -1367,6 +1367,402 @@ function createCherokeeWritingSystem(): WritingSystemConfig {
   };
 }
 
+function createMongolianWritingSystem(): WritingSystemConfig {
+  // Traditional Vertical Mongolian Script (Монгол бичиг / ᠮᠣᠩᠭᠣᠯ ᠪᠢᠴᠢᠭ):
+  // Top-to-Bottom words connected along a vertical x=50 spine, columns flowing Left-to-Right (TTB_LTR).
+  const vm = (
+    id: string,
+    label: string,
+    svgPath: string,
+    opts?: { initialPath?: string; medialPath?: string; finalPath?: string; advanceHeight?: number }
+  ): GlyphDefinition =>
+    g(id, label, svgPath, {
+      enteringAnchor: { x: 50, y: 10 },
+      exitingAnchor: { x: 50, y: 90 },
+      advanceWidth: 74,
+      advanceHeight: opts?.advanceHeight ?? 78,
+      initialPath: opts?.initialPath,
+      medialPath: opts?.medialPath,
+      finalPath: opts?.finalPath,
+    });
+
+  // Crown (titem) / Tooth (shud) / Shin (shilbe) / Belly (gedes) / Bow (num) / Tail (suul) geometry
+  const aDef = vm('a', 'ᠠ (a)', 'M 50 10 L 50 90 M 50 42 L 74 48 L 50 56', {
+    initialPath: 'M 32 16 C 44 12, 66 20, 50 32 L 50 90 M 50 50 L 74 56 L 50 64',
+    finalPath: 'M 50 10 L 50 66 Q 66 86 86 72',
+  });
+  const eDef = vm('e', 'ᠡ (e)', 'M 50 10 L 50 90 M 50 44 L 72 52 L 50 58', {
+    initialPath: 'M 50 14 L 50 90 M 50 42 L 74 48 L 50 56',
+    finalPath: 'M 50 10 L 50 68 Q 34 86 18 72',
+  });
+  const iDef = vm('i', 'ᠢ (i)', 'M 50 10 L 50 90 M 50 32 C 74 36, 74 62, 50 66', {
+    initialPath: 'M 34 16 L 50 28 L 50 90 M 50 42 L 74 50 L 50 58',
+    finalPath: 'M 50 10 L 50 54 C 76 58, 76 80, 50 86 L 26 78',
+  });
+  const oDef = vm('o', 'ᠣ (o/u)', 'M 50 10 L 50 34 C 78 38, 78 72, 50 74 L 50 90', {
+    initialPath: 'M 32 16 L 50 30 C 78 34, 78 68, 50 70 L 50 90',
+    finalPath: 'M 50 10 L 50 44 C 78 48, 78 78, 50 80 Q 62 92 84 82',
+  });
+  const oeDef = vm('ö', 'ᠥ (ö/ü)', 'M 50 10 L 50 30 C 78 34, 78 66, 50 68 L 50 90 M 50 68 L 76 76 L 50 82', {
+    initialPath: 'M 32 16 L 50 28 C 78 32, 78 64, 50 66 L 50 90 M 50 66 L 76 74',
+    finalPath: 'M 50 10 L 50 42 C 78 46, 78 74, 50 76 L 24 84',
+  });
+  const nDef = vm('n', 'ᠨ (n)', 'M 50 10 L 50 90 M 50 42 L 72 48 L 50 54 M 24 44 A 4 4 0 1 0 32 44 A 4 4 0 1 0 24 44', {
+    finalPath: 'M 50 10 L 50 62 Q 68 84 86 70',
+  });
+  const ngDef = vm('ng', 'ᠩ (ng)', 'M 50 10 L 50 90 M 50 36 L 72 42 L 50 50 M 50 56 C 72 60, 72 78, 50 82');
+  const bDef = vm('b', 'ᠪ (b/p)', 'M 50 10 L 50 28 C 22 32, 22 68, 50 72 L 50 90', {
+    finalPath: 'M 50 10 L 50 44 C 24 48, 24 78, 50 80 L 76 76',
+  });
+  const pDef = vm('p', 'ᠫ (p)', 'M 50 10 L 50 28 C 22 32, 22 68, 50 72 L 50 90 M 20 26 L 34 32');
+  const khDef = vm('kh', 'ᠬ (kh/q)', 'M 50 10 L 50 30 L 74 38 L 50 48 L 74 58 L 50 68 L 50 90 M 22 36 A 4 4 0 1 0 30 36 A 4 4 0 1 0 22 36');
+  const ghDef = vm('gh', 'ᠭ (gh)', 'M 50 10 L 50 30 L 74 38 L 50 48 L 74 58 L 50 68 L 50 90 M 22 34 A 4 4 0 1 0 30 34 M 22 52 A 4 4 0 1 0 30 52');
+  const gDef = vm('g', 'ᠺ (k/g)', 'M 50 10 L 50 28 C 22 32, 22 58, 50 62 L 50 90 M 50 44 L 74 52');
+  const mDef = vm('m', 'ᠮ (m)', 'M 50 10 L 50 34 L 22 46 L 50 58 L 50 90 M 50 46 L 74 54', {
+    finalPath: 'M 50 10 L 50 44 L 24 54 L 50 66 Q 68 88 86 72',
+  });
+  const lDef = vm('l', 'ᠯ (l)', 'M 50 10 L 50 44 L 76 34 L 50 64 L 50 90', {
+    finalPath: 'M 50 10 L 50 50 L 78 38 L 50 72 Q 70 90 86 76',
+  });
+  const sDef = vm('s', 'ᠰ (s)', 'M 50 10 L 50 28 L 76 36 L 56 54 L 76 62 L 50 70 L 50 90');
+  const shDef = vm('sh', 'ᠱ (sh)', 'M 50 10 L 50 28 L 76 36 L 56 54 L 76 62 L 50 70 L 50 90 M 22 36 A 4 4 0 1 0 30 36 M 22 54 A 4 4 0 1 0 30 54');
+  const tDef = vm('t', 'ᠲ (t/d)', 'M 50 10 L 50 34 L 26 26 L 26 58 L 50 50 L 50 90 M 50 44 L 74 52');
+  const dDef = vm('d', 'ᠳ (d)', 'M 50 10 L 50 34 C 24 38, 24 62, 50 66 L 50 90 M 50 48 L 76 54');
+  const chDef = vm('ch', 'ᠴ (ch)', 'M 50 10 L 50 32 L 26 42 L 74 42 L 50 56 L 50 90');
+  const jDef = vm('j', 'ᠵ (j)', 'M 50 10 L 50 32 L 76 48 L 50 64 L 50 90');
+  const yDef = vm('y', 'ᠶ (y)', 'M 50 10 L 50 34 L 24 52 L 50 62 L 50 90');
+  const rDef = vm('r', 'ᠷ (r)', 'M 50 10 L 50 36 L 76 46 L 50 54 L 30 66 L 50 72 L 50 90');
+  const wDef = vm('w', 'ᠸ (w)', 'M 50 10 L 50 32 L 74 44 L 56 64 L 50 64 L 50 90');
+  const tsDef = vm('ts', 'ᠼ (ts)', 'M 50 10 L 50 30 L 24 44 L 76 44 L 50 60 L 72 72 L 50 90');
+  const lhDef = vm('lh', 'ᡀ (lh)', 'M 50 10 L 50 38 L 76 28 L 50 56 L 76 66 L 50 74 L 50 90');
+
+  const glyphs: Record<string, GlyphDefinition> = {
+    a: aDef, e: eDef, i: iDef, o: oDef, u: oDef, ö: oeDef, ü: oeDef,
+    aa: aDef, ee: eDef, ii: iDef, oo: oDef, uu: oDef, öö: oeDef, üü: oeDef,
+    ā: aDef, ē: eDef, ī: iDef, ō: oDef, ū: oDef, ɵ: oeDef, ʊ: oDef,
+    n: nDef, ng: ngDef, b: bDef, p: pDef, kh: khDef, q: khDef, gh: ghDef, x: khDef,
+    k: gDef, g: gDef, m: mDef, l: lDef, s: sDef, sh: shDef, t: tDef, d: dDef,
+    ch: chDef, j: jDef, y: yDef, r: rDef, w: wDef, ts: tsDef, dz: tsDef, lh: lhDef,
+    '-': vm('-', '-', 'M 50 10 L 50 90', { advanceHeight: 42 }),
+    // Mongolian Unicode (U+1820..U+1842)
+    'ᠠ': aDef, 'ᠡ': eDef, 'ᠢ': iDef, 'ᠣ': oDef, 'ᠤ': oDef, 'ᠥ': oeDef, 'ᠦ': oeDef, 'ᠧ': eDef,
+    'ᠨ': nDef, 'ᠩ': ngDef, 'ᠪ': bDef, 'ᠫ': pDef, 'ᠬ': khDef, 'ᠭ': ghDef,
+    'ᠮ': mDef, 'ᠯ': lDef, 'ᠰ': sDef, 'ᠱ': shDef, 'ᠲ': tDef, 'ᠳ': dDef,
+    'ᠴ': chDef, 'ᠵ': jDef, 'ᠶ': yDef, 'ᠷ': rDef, 'ᠸ': wDef, 'ᠺ': gDef, 'ᠼ': tsDef, 'ᡀ': lhDef,
+    // Cyrillic Mongolian keys
+    'а': aDef, 'э': eDef, 'и': iDef, 'о': oDef, 'у': oDef, 'ө': oeDef, 'ү': oeDef,
+    'н': nDef, 'б': bDef, 'п': pDef, 'х': khDef, 'г': ghDef, 'к': gDef,
+    'м': mDef, 'л': lDef, 'с': sDef, 'ш': shDef, 'т': tDef, 'д': dDef,
+    'ч': chDef, 'ж': jDef, 'й': yDef, 'р': rDef, 'в': wDef, 'ц': tsDef, 'з': tsDef, 'я': aDef, 'е': eDef, 'ё': oDef, 'ю': oDef,
+  };
+
+  return {
+    name: 'Traditional Vertical Mongolian (ᠮᠣᠩᠭᠣᠯ ᠪᠢᠴᠢᠭ)',
+    flowDirection: 'TTB_LTR',
+    cursiveBonding: true,
+    contextualVariants: true,
+    glyphScale: 0.72,
+    letterSpacing: 0,
+    lineSpacing: 84,
+    wrapLimit: 360,
+    glyphs,
+    featuricRules: [
+      {
+        id: 'mongolian-suul',
+        name: 'Final Spine Sweep (Suul)',
+        targetGlyphId: '*',
+        contextPosition: 'final',
+        appendSvgPath: 'M 50 84 Q 70 96 86 78',
+        offsetX: 0,
+        offsetY: 0,
+        enabled: true,
+      },
+    ],
+  };
+}
+
+function createEgyptianWritingSystem(): WritingSystemConfig {
+  const hg = (id: string, label: string, svgPath: string, adv = 78): GlyphDefinition =>
+    g(id, label, svgPath, {
+      enteringAnchor: { x: 12, y: 52 },
+      exitingAnchor: { x: 88, y: 52 },
+      advanceWidth: adv,
+      advanceHeight: 84,
+    });
+
+  // Iconic Middle Egyptian Uniliterals + Biliterals/Triliterals & Determinatives
+  const aleph = hg("'", '𓄿 (ꜣ Vulture)', 'M 54 22 C 66 20, 72 30, 58 34 C 66 48, 56 68, 38 74 M 50 48 L 28 66 M 48 74 L 66 74');
+  const reed = hg('i', '𓇋 (j Reed)', 'M 42 78 L 42 20 C 58 18, 62 42, 42 46 M 32 78 L 54 78');
+  const ayin = hg('aa', '𓂝 (ꜥ Forearm)', 'M 22 48 L 56 58 L 76 58 M 76 58 C 82 54, 82 64, 72 64 M 22 48 L 28 36 L 34 48');
+  const chick = hg('w', '𓅱 (w Quail Chick)', 'M 60 28 C 72 28, 72 42, 58 42 C 64 56, 48 68, 34 62 L 26 68 M 48 66 L 46 78 M 58 64 L 62 78');
+  const foot = hg('b', '𓃀 (b Foot)', 'M 44 20 L 44 62 L 22 72 L 72 72 L 72 64 L 54 60 L 54 20 Z');
+  const stool = hg('p', '𓊪 (p Stool)', 'M 24 30 L 76 30 L 76 72 L 24 72 Z M 36 42 L 64 42 M 36 58 L 64 58');
+  const viper = hg('f', '𓆑 (f Horned Viper)', 'M 22 64 C 36 48, 54 74, 76 56 M 72 52 L 68 38 M 78 52 L 82 38');
+  const owl = hg('m', '𓅓 (m Owl)', 'M 36 28 C 36 18, 62 18, 62 28 C 66 52, 58 72, 40 74 M 38 30 A 3 3 0 1 0 44 30 M 54 30 A 3 3 0 1 0 60 30 M 46 74 L 46 80 M 54 74 L 54 80');
+  const water = hg('n', '𓈖 (n Water Ripple)', 'M 18 54 L 30 42 L 42 54 L 54 42 L 66 54 L 78 42 L 84 48');
+  const mouth = hg('r', '𓂋 (r Mouth)', 'M 20 50 Q 50 30 80 50 Q 50 70 20 50 Z');
+  const shelter = hg('h', '𓉔 (h Reed Shelter)', 'M 28 74 L 28 24 L 72 24 L 72 56 L 44 56 L 44 74');
+  const flax = hg('hh', '𓎛 (ḥ Twisted Flax)', 'M 50 18 C 34 26, 66 38, 50 48 C 34 58, 66 70, 50 78 C 38 78, 38 66, 50 64');
+  const placenta = hg('kh', '𓐍 (ḫ Sieve)', 'M 50 22 A 26 26 0 1 0 50 74 A 26 26 0 1 0 50 22 M 26 38 L 74 38 M 24 48 L 76 48 M 26 58 L 74 58');
+  const belly = hg('xh', '𓄡 (ẖ Belly/Tail)', 'M 24 42 C 42 26, 64 26, 74 44 C 78 58, 66 72, 48 64 M 24 42 L 18 68');
+  const cloth = hg('s', '𓋴 (s Folded Cloth)', 'M 38 76 L 38 24 C 38 14, 62 14, 62 28 L 62 56 L 38 56');
+  const bolt = hg('z', '𓊃 (z Door Bolt)', 'M 18 50 L 82 50 M 36 40 L 36 60 M 64 40 L 64 60');
+  const pool = hg('sh', '𓈙 (š Pool)', 'M 20 36 L 80 36 L 80 64 L 20 64 Z M 28 46 L 72 46 M 28 54 L 72 54');
+  const hill = hg('q', '𓈎 (q Hill Slope)', 'M 22 70 L 74 70 L 74 26 C 54 32, 36 48, 22 70 Z');
+  const basket = hg('k', '𓎡 (k Basket w/ Handle)', 'M 28 44 L 74 44 C 74 72, 28 72, 28 44 Z M 28 50 C 16 48, 16 62, 28 60');
+  const stand = hg('g', '𓎼 (g Jar Stand)', 'M 26 28 L 74 28 L 66 74 L 34 74 Z M 42 54 L 58 54');
+  const loaf = hg('t', '𓏏 (t Bread Loaf)', 'M 22 64 C 22 32, 78 32, 78 64 Z');
+  const tether = hg('th', '𓍿 (ṯ Tethering Rope)', 'M 24 50 C 32 34, 68 34, 76 50 M 34 40 L 34 70 M 66 40 L 66 70 M 22 50 A 4 4 0 1 0 22 51 M 78 50 A 4 4 0 1 0 78 51');
+  const hand = hg('d', '𓂧 (d Hand)', 'M 20 56 L 64 56 C 78 56, 78 44, 64 44 L 40 44 L 34 32 L 24 44');
+  const cobra = hg('dj', '𓆓 (ḏ Cobra)', 'M 32 76 L 68 76 C 58 64, 48 56, 56 34 C 60 22, 44 18, 40 28 C 36 38, 48 48, 44 76');
+
+  // Famous Biliterals / Triliterals / Logograms
+  const ankh = hg('ankh', '𓋹 (ꜥnḫ Life)', 'M 50 42 C 36 42, 36 18, 50 18 C 64 18, 64 42, 50 42 M 50 42 L 50 82 M 28 48 L 72 48');
+  const nefer = hg('nfr', '𓄤 (nfr Good/Beauty)', 'M 50 18 L 50 54 M 36 30 L 64 30 M 36 40 L 64 40 M 50 54 C 30 56, 30 82, 50 82 C 70 82, 70 56, 50 54');
+  const house = hg('pr', '𓉐 (pr House)', 'M 24 24 L 76 24 L 76 74 L 58 74 M 42 74 L 24 74 L 24 24');
+  const sun = hg('ra', '𓇳 (rꜥ Sun Disk)', 'M 50 22 A 28 28 0 1 0 50 78 A 28 28 0 1 0 50 22 M 46 50 A 4 4 0 1 0 54 50 A 4 4 0 1 0 46 50');
+  const god = hg('ntr', '𓊹 (nṯr God/Standard)', 'M 36 20 L 36 80 M 36 22 L 72 22 L 72 42 L 36 42 M 36 30 L 66 30');
+  const eye = hg('ir', '𓁹 (jr Eye)', 'M 18 50 Q 50 28 82 50 Q 50 72 18 50 Z M 44 50 A 6 6 0 1 0 56 50 A 6 6 0 1 0 44 50');
+  const waters = hg('mw', '𓈗 (mw Waters)', 'M 18 34 L 30 24 L 42 34 L 54 24 L 66 34 L 78 24 M 18 52 L 30 42 L 42 52 L 54 42 L 66 52 L 78 42 M 18 70 L 30 60 L 42 70 L 54 60 L 66 70 L 78 60');
+  const swallow = hg('wr', '𓅨 (wr Great)', 'M 24 58 L 54 46 C 68 38, 72 22, 58 24 C 48 26, 46 40, 32 48 L 18 52 M 44 54 L 42 74 M 54 52 L 58 74');
+  const town = hg('kmt', '𓊖 (niwt/kmt Town)', 'M 50 22 A 28 28 0 1 0 50 78 A 28 28 0 1 0 50 22 M 30 30 L 70 70 M 70 30 L 30 70');
+
+  const glyphs: Record<string, GlyphDefinition> = {
+    "'": aleph, '3': aleph, 'ʔ': aleph, 'ꜣ': aleph, a: aleph, ā: aleph,
+    i: reed, j: reed, y: reed, ī: reed,
+    aa: ayin, 'ʕ': ayin, 'ꜥ': ayin,
+    w: chick, u: chick, ū: chick, o: chick,
+    b: foot, p: stool, f: viper, m: owl, n: water, r: mouth,
+    h: shelter, hh: flax, 'ħ': flax, kh: placenta, x: placenta, 'ḫ': placenta,
+    xh: belly, 'ç': belly, 'ẖ': belly,
+    s: cloth, z: bolt, sh: pool, 'ʃ': pool, 'š': pool,
+    q: hill, k: basket, g: stand,
+    t: loaf, e: loaf, th: tether, tj: tether, c: tether, 'ṯ': tether,
+    d: hand, dj: cobra, 'ɟ': cobra, 'ḏ': cobra,
+    '-': hg('-', '-', 'M 28 50 L 72 50', 44),
+    ankh, '☥': ankh, nfr: nefer, pr: house, ra: sun, ntr: god, ir: eye, mw: waters, wr: swallow, kmt: town,
+    // Gardiner / Unicode Egyptian Hieroglyphs
+    '𓄿': aleph, '𓇋': reed, '𓂝': ayin, '𓅱': chick, '𓃀': foot, '𓊪': stool, '𓆑': viper,
+    '𓅓': owl, '𓈖': water, '𓂋': mouth, '𓉔': shelter, '𓎛': flax, '𓐍': placenta, '𓄡': belly,
+    '𓋴': cloth, '𓊃': bolt, '𓈙': pool, '𓈎': hill, '𓎡': basket, '𓎼': stand, '𓏏': loaf,
+    '𓍿': tether, '𓂧': hand, '𓆓': cobra,
+    '𓋹': ankh, '𓄤': nefer, '𓉐': house, '𓇳': sun, '𓊹': god, '𓁹': eye, '𓈗': waters, '𓅨': swallow, '𓊖': town, '𓆎': town,
+    '𓀀': hg('𓀀', '𓀀 (Man det.)', 'M 50 22 A 8 8 0 1 0 50 38 A 8 8 0 1 0 50 22 M 46 38 L 46 60 L 30 76 L 56 76 L 56 58'),
+    '𓊮': hg('𓊮', '𓊮 (Fire det.)', 'M 26 72 L 74 72 M 50 72 C 36 52, 46 34, 52 22 C 62 38, 66 54, 50 72'),
+    '𓇯': hg('𓇯', '𓇯 (Sky det.)', 'M 20 32 L 80 32 L 72 44 L 28 44 Z M 22 44 L 22 56 M 78 44 L 78 56'),
+    '𓏤': hg('𓏤', '𓏤 (One stroke)', 'M 50 24 L 50 76', 40),
+  };
+
+  return {
+    name: 'Egyptian Hieroglyphs (𓂋𓈖 𓆎𓅓𓏏𓊖)',
+    flowDirection: 'LTR',
+    cursiveBonding: false,
+    contextualVariants: false,
+    glyphScale: 0.72,
+    letterSpacing: 6,
+    lineSpacing: 90,
+    wrapLimit: 680,
+    glyphs,
+    featuricRules: [
+      {
+        id: 'egyptian-cartouche',
+        name: 'Royal Cartouche Frame (Initial)',
+        targetGlyphId: '*',
+        contextPosition: 'initial',
+        appendSvgPath: 'M 14 14 L 88 14 M 14 86 L 88 86 M 14 14 C 4 30, 4 70, 14 86',
+        offsetX: 0,
+        offsetY: 0,
+        enabled: false,
+      },
+    ],
+  };
+}
+
+function createCopticWritingSystem(): WritingSystemConfig {
+  const cp = (id: string, label: string, svgPath: string, advanceWidth = 74): GlyphDefinition =>
+    g(id, label, svgPath, {
+      enteringAnchor: { x: 14, y: 52 },
+      exitingAnchor: { x: 86, y: 52 },
+      advanceWidth,
+      advanceHeight: 82,
+    });
+
+  const glyphs: Record<string, GlyphDefinition> = {};
+  const addCopt = (keys: string[], label: string, svgPath: string, adv = 74) => {
+    const def = cp(keys[0], label, svgPath, adv);
+    for (const k of keys) {
+      glyphs[k] = def;
+      glyphs[k.toLowerCase()] = def;
+    }
+  };
+
+  // 24 Greek-derived Coptic letters + 7 Demotic-derived letters (with uppercase, lowercase & Romanized keys)
+  addCopt(['a', 'Ⲁ', 'ⲁ'], 'Ⲁ/ⲁ (Alpha)', 'M 26 74 L 50 22 L 74 74 M 34 54 L 66 54');
+  addCopt(['b', 'v', 'Ⲃ', 'ⲃ'], 'Ⲃ/ⲃ (Vida)', 'M 30 22 L 30 74 M 30 22 L 56 22 C 70 22, 70 46, 54 46 L 30 46 C 72 46, 72 74, 54 74 L 30 74');
+  addCopt(['g', 'Ⲅ', 'ⲅ'], 'Ⲅ/ⲅ (Gamma)', 'M 32 74 L 32 24 L 72 24 L 72 34');
+  addCopt(['d', 'Ⲇ', 'ⲇ'], 'Ⲇ/ⲇ (Dalda)', 'M 26 74 L 50 22 L 74 74 Z M 20 74 L 80 74');
+  addCopt(['e', 'Ⲉ', 'ⲉ'], 'Ⲉ/ⲉ (Eie)', 'M 68 28 C 28 18, 28 78, 68 68 M 28 48 L 62 48');
+  addCopt(['z', 'Ⲍ', 'ⲍ'], 'Ⲍ/ⲍ (Zeta)', 'M 26 24 L 72 24 L 26 74 L 74 74');
+  addCopt(['ē', 'ee', 'Ⲏ', 'ⲏ'], 'Ⲏ/ⲏ (Hate)', 'M 28 22 L 28 74 M 70 22 L 70 74 M 28 48 L 70 48');
+  addCopt(['th', 'Ⲑ', 'ⲑ'], 'Ⲑ/ⲑ (Thethe)', 'M 50 22 C 74 22, 74 74, 50 74 C 26 74, 26 22, 50 22 M 24 48 L 76 48');
+  addCopt(['i', 'y', 'Ⲓ', 'ⲓ'], 'Ⲓ/ⲓ (Iauda)', 'M 50 22 L 50 74 M 38 22 L 62 22 M 38 74 L 62 74', 52);
+  addCopt(['k', 'Ⲕ', 'ⲕ'], 'Ⲕ/ⲕ (Kapa)', 'M 30 22 L 30 74 M 68 22 L 32 48 L 70 74');
+  addCopt(['l', 'Ⲗ', 'ⲗ'], 'Ⲗ/ⲗ (Laula)', 'M 26 74 L 50 22 L 74 74 M 20 74 L 34 74');
+  addCopt(['m', 'Ⲙ', 'ⲙ'], 'Ⲙ/ⲙ (Mi)', 'M 24 74 L 24 24 C 34 52, 66 52, 76 24 L 76 74');
+  addCopt(['n', 'Ⲛ', 'ⲛ'], 'Ⲛ/ⲛ (Ni)', 'M 28 74 L 28 24 L 72 74 L 72 24');
+  addCopt(['ks', 'Ⲝ', 'ⲝ'], 'Ⲝ/ⲝ (Ksi)', 'M 30 24 L 70 24 M 26 48 L 74 48 M 30 74 L 70 74 M 50 24 L 50 74');
+  addCopt(['o', 'Ⲟ', 'ⲟ'], 'Ⲟ/ⲟ (O)', 'M 50 24 C 74 24, 74 74, 50 74 C 26 74, 26 24, 50 24');
+  addCopt(['p', 'Ⲡ', 'ⲡ'], 'Ⲡ/ⲡ (Pi)', 'M 28 74 L 28 24 L 72 24 L 72 74');
+  addCopt(['r', 'Ⲣ', 'ⲣ'], 'Ⲣ/ⲣ (Ro)', 'M 32 74 L 32 24 L 58 24 C 74 24, 74 52, 56 52 L 32 52');
+  addCopt(['s', 'Ⲥ', 'ⲥ'], 'Ⲥ/ⲥ (Sima)', 'M 68 28 C 28 18, 28 78, 68 68');
+  addCopt(['t', 'Ⲧ', 'ⲧ'], 'Ⲧ/ⲧ (Tau)', 'M 24 24 L 76 24 M 50 24 L 50 74');
+  addCopt(['u', 'w', 'Ⲩ', 'ⲩ'], 'Ⲩ/ⲩ (Ua)', 'M 26 24 L 50 52 L 74 24 M 50 52 L 50 76');
+  addCopt(['ph', 'Ⲫ', 'ⲫ'], 'Ⲫ/ⲫ (Phi)', 'M 50 18 L 50 80 M 50 32 C 74 32, 74 64, 50 64 C 26 64, 26 32, 50 32');
+  addCopt(['kh', 'x', 'Ⲭ', 'ⲭ'], 'Ⲭ/ⲭ (Khi)', 'M 28 24 L 72 74 M 72 24 L 28 74');
+  addCopt(['ps', 'Ⲯ', 'ⲯ'], 'Ⲯ/ⲯ (Psi)', 'M 50 20 L 50 76 M 24 30 C 24 58, 76 58, 76 30');
+  addCopt(['ō', 'oo', 'Ⲱ', 'ⲱ'], 'Ⲱ/ⲱ (Ou)', 'M 24 28 L 24 62 C 24 74, 48 74, 50 50 C 52 74, 76 74, 76 62 L 76 28');
+  // 7 Demotic-derived Coptic letters
+  addCopt(['sh', 'ʃ', 'Ϣ', 'ϣ'], 'Ϣ/ϣ (Shai)', 'M 24 28 L 24 64 L 76 64 L 76 28 M 50 28 L 50 64 M 50 64 L 50 80');
+  addCopt(['f', 'Ϥ', 'ϥ'], 'Ϥ/ϥ (Fai)', 'M 48 20 C 32 28, 32 52, 52 54 L 74 54 M 52 40 L 52 78');
+  addCopt(['hh', 'ⳉ', 'Ϧ', 'ϧ'], 'Ϧ/ϧ (Khai)', 'M 28 26 L 28 62 C 28 76, 68 76, 68 58 C 68 42, 42 42, 42 54 M 22 40 L 42 40');
+  addCopt(['h', 'Ϩ', 'ϩ'], 'Ϩ/ϩ (Hori)', 'M 32 22 L 32 74 M 32 48 C 52 38, 70 46, 70 74');
+  addCopt(['j', 'tʃ', 'Ϫ', 'ϫ'], 'Ϫ/ϫ (Janja)', 'M 26 42 L 66 24 L 46 50 L 72 50 C 72 74, 34 74, 32 58');
+  addCopt(['c', 'ch', 'Ϭ', 'ϭ'], 'Ϭ/ϭ (Chima)', 'M 54 22 C 30 22, 28 74, 56 74 C 74 74, 74 52, 54 52 L 40 52');
+  addCopt(['ti', 'ϯ', 'Ϯ'], 'Ϯ/ϯ (Ti)', 'M 24 24 L 76 24 M 50 24 L 50 76 M 40 52 L 60 52');
+  addCopt(['ə', "'", 'ʔ'], "' (ə)", 'M 48 18 C 54 24, 52 32, 46 36', 40);
+  addCopt(['-'], '-', 'M 28 50 L 72 50', 44);
+  glyphs['̀'] = cp('̀', '̀', 'M 34 16 L 66 16', 24);
+
+  return {
+    name: 'Coptic Alphabet (Ⲙⲉⲧⲣⲉⲙⲛ̀ⲭⲏⲙⲓ)',
+    flowDirection: 'LTR',
+    cursiveBonding: false,
+    contextualVariants: false,
+    glyphScale: 0.70,
+    letterSpacing: 4,
+    lineSpacing: 86,
+    wrapLimit: 680,
+    glyphs,
+    featuricRules: [
+      {
+        id: 'coptic-supralinear',
+        name: 'Syllabic Supralinear Stroke',
+        targetGlyphId: '*',
+        contextPosition: 'initial',
+        appendSvgPath: 'M 28 12 L 72 12',
+        offsetX: 0,
+        offsetY: 0,
+        enabled: false,
+      },
+    ],
+  };
+}
+
+function createNavajoWritingSystem(): WritingSystemConfig {
+  const nv = (id: string, label: string, svgPath: string, advanceWidth = 72): GlyphDefinition =>
+    g(id, label, svgPath, {
+      enteringAnchor: { x: 14, y: 52 },
+      exitingAnchor: { x: 86, y: 52 },
+      advanceWidth,
+      advanceHeight: 82,
+    });
+
+  const base = createLatinPrintGlyphs();
+  const glyphs: Record<string, GlyphDefinition> = { ...base };
+
+  // Navajo-specific barred L, glottal mark, digraphs/trigraphs, nasal & high-tone vowels
+  const glottal = nv('ʼ', 'ʼ (glottal)', 'M 48 16 C 56 22, 54 34, 44 40', 36);
+  const barredL = nv('ł', 'ł (voiceless lateral)', 'M 46 18 L 46 74 L 60 74 M 28 52 L 66 38', 58);
+  const tl = nv('tł', 'tł', 'M 34 22 L 34 74 M 22 36 L 46 36 M 60 18 L 60 74 L 74 74 M 48 52 L 80 38', 80);
+  const tlej = nv('tłʼ', 'tłʼ', 'M 28 22 L 28 74 M 18 36 L 38 36 M 52 18 L 52 74 L 66 74 M 42 52 L 72 38 M 80 18 C 86 24, 84 34, 76 38', 84);
+  const ch = nv('ch', 'ch', 'M 48 40 C 26 32, 22 68, 48 64 M 56 20 L 56 74 M 56 48 C 68 38, 78 44, 78 74', 80);
+  const chej = nv('chʼ', 'chʼ', 'M 44 40 C 24 32, 20 68, 44 64 M 52 20 L 52 74 M 52 48 C 64 38, 72 44, 72 74 M 80 18 C 86 24, 84 34, 76 38', 84);
+  const ts = nv('ts', 'ts', 'M 34 22 L 34 74 M 22 36 L 46 36 M 74 42 C 52 34, 52 50, 66 54 C 80 58, 76 74, 52 68', 78);
+  const tsej = nv('tsʼ', 'tsʼ', 'M 28 22 L 28 74 M 18 36 L 38 36 M 68 42 C 48 34, 48 50, 60 54 C 72 58, 70 74, 48 68 M 80 18 C 86 24, 84 34, 76 38', 84);
+  const tej = nv('tʼ', 'tʼ', 'M 40 22 L 40 74 M 24 36 L 56 36 M 72 18 C 78 24, 76 34, 68 38', 74);
+  const kej = nv('kʼ', 'kʼ', 'M 32 18 L 32 74 M 62 36 L 34 54 L 64 74 M 76 18 C 82 24, 80 34, 72 38', 76);
+  const gh = nv('gh', 'gh', 'M 44 42 C 26 36, 26 68, 46 64 L 46 78 C 46 86, 26 86, 24 76 M 56 20 L 56 74 M 56 48 C 68 38, 78 44, 78 74', 82);
+  const zh = nv('zh', 'zh', 'M 22 40 L 48 40 L 22 72 L 48 72 M 58 20 L 58 74 M 58 48 C 70 38, 80 44, 80 74', 82);
+  const kw = nv('kw', 'kw', 'M 24 20 L 24 74 M 46 38 L 26 54 L 48 74 M 52 40 L 60 74 L 68 50 L 76 74 L 84 40', 86);
+  const hw = nv('hw', 'hw', 'M 24 20 L 24 74 M 24 48 C 36 38, 46 44, 46 74 M 52 40 L 60 74 L 68 50 L 76 74 L 84 40', 86);
+
+  glyphs['ʼ'] = glottal;
+  glyphs["'"] = glottal;
+  glyphs['ʔ'] = glottal;
+  glyphs['ł'] = barredL;
+  glyphs['ɬ'] = barredL;
+  glyphs['tł'] = tl;
+  glyphs['tɬ'] = tl;
+  glyphs['tłʼ'] = tlej;
+  glyphs['tɬʼ'] = tlej;
+  glyphs['tɬʰ'] = tl;
+  glyphs['ch'] = ch;
+  glyphs['chʼ'] = chej;
+  glyphs['tʃ'] = ch;
+  glyphs['tʃʰ'] = ch;
+  glyphs['tʃʼ'] = chej;
+  glyphs['ts'] = ts;
+  glyphs['tsʰ'] = ts;
+  glyphs['tsʼ'] = tsej;
+  glyphs['tʼ'] = tej;
+  glyphs['kʼ'] = kej;
+  glyphs['gh'] = gh;
+  glyphs['ɣ'] = gh;
+  glyphs['zh'] = zh;
+  glyphs['ʒ'] = zh;
+  glyphs['kw'] = kw;
+  glyphs['kʷ'] = kw;
+  glyphs['hw'] = hw;
+  glyphs['dl'] = nv('dl', 'dl', 'M 48 20 L 48 74 M 48 44 C 24 38, 24 72, 48 68 M 66 20 L 66 74', 76);
+  glyphs['dz'] = nv('dz', 'dz', 'M 44 20 L 44 74 M 44 44 C 22 38, 22 72, 44 68 M 54 40 L 80 40 L 54 72 L 80 72', 82);
+
+  // Navajo High-Tone & Nasalized Ogonek Vowels
+  const aPath = base.a.svgPath;
+  const ePath = base.e.svgPath;
+  const iPath = base.i.svgPath;
+  const oPath = base.o.svgPath;
+  const acute = ' M 46 28 L 58 14';
+  const ogonek = ' M 54 74 C 50 84, 62 88, 66 80';
+
+  glyphs['á'] = nv('á', 'á (high tone)', `${aPath}${acute}`, 66);
+  glyphs['é'] = nv('é', 'é (high tone)', `${ePath}${acute}`, 66);
+  glyphs['í'] = nv('í', 'í (high tone)', `${iPath}${acute}`, 48);
+  glyphs['ó'] = nv('ó', 'ó (high tone)', `${oPath}${acute}`, 66);
+  glyphs['ą'] = nv('ą', 'ą (nasal)', `${aPath}${ogonek}`, 66);
+  glyphs['ę'] = nv('ę', 'ę (nasal)', `${ePath}${ogonek}`, 66);
+  glyphs['į'] = nv('į', 'į (nasal)', `${iPath}${ogonek}`, 48);
+  glyphs['ǫ'] = nv('ǫ', 'ǫ (nasal)', `${oPath}${ogonek}`, 66);
+  glyphs['ą́'] = nv('ą́', 'ą́ (nasal high)', `${aPath}${acute}${ogonek}`, 66);
+  glyphs['ę́'] = nv('ę́', 'ę́ (nasal high)', `${ePath}${acute}${ogonek}`, 66);
+  glyphs['į́'] = nv('į́', 'į́ (nasal high)', `${iPath}${acute}${ogonek}`, 48);
+  glyphs['ǫ́'] = nv('ǫ́', 'ǫ́ (nasal high)', `${oPath}${acute}${ogonek}`, 66);
+  glyphs['ã'] = glyphs['ą'];
+  glyphs['ẽ'] = glyphs['ę'];
+  glyphs['ĩ'] = glyphs['į'];
+  glyphs['õ'] = glyphs['ǫ'];
+  glyphs['aa'] = base.a;
+  glyphs['ee'] = base.e;
+  glyphs['ii'] = base.i;
+  glyphs['oo'] = base.o;
+  glyphs['ąą'] = glyphs['ą'];
+  glyphs['ęę'] = glyphs['ę'];
+  glyphs['įį'] = glyphs['į'];
+  glyphs['ǫǫ'] = glyphs['ǫ'];
+
+  return {
+    name: 'Diné Bizaad Orthography (Navajo)',
+    flowDirection: 'LTR',
+    cursiveBonding: false,
+    contextualVariants: false,
+    glyphScale: 0.68,
+    letterSpacing: 4,
+    lineSpacing: 84,
+    wrapLimit: 680,
+    glyphs,
+    featuricRules: [],
+  };
+}
+
 export function createLanguageWritingSystem(langId: string): WritingSystemConfig {
   switch (langId.toLowerCase()) {
     case 'english':
@@ -1429,6 +1825,14 @@ export function createLanguageWritingSystem(langId: string): WritingSystemConfig
       return createAramaicWritingSystem();
     case 'cherokee':
       return createCherokeeWritingSystem();
+    case 'mongolian':
+      return createMongolianWritingSystem();
+    case 'egyptian':
+      return createEgyptianWritingSystem();
+    case 'coptic':
+      return createCopticWritingSystem();
+    case 'navajo':
+      return createNavajoWritingSystem();
     default:
       return createDefaultWritingSystem();
   }
@@ -1474,6 +1878,14 @@ export function getWritingSystemSampleInput(langId: string): string {
       return 'malka rabba katav sefra bayta';
     case 'cherokee':
       return 'ᏣᎳᎩ ᎠᎹ ᎩᎵ ᏪᏌ';
+    case 'mongolian':
+      return 'ᠮᠣᠩᠭᠣᠯ khümüün noqai usun gal ger';
+    case 'egyptian':
+      return '𓉐 𓄤 𓊹 𓇳 𓈗 𓋹';
+    case 'coptic':
+      return 'ⲡⲓ ⲣⲱⲙⲓ ⲛⲁⲩ ⲙⲱⲟⲩ ϧⲉⲛ ⲏⲓ';
+    case 'navajo':
+      return 'diné bizaad tó hooghan shash yáʼátʼééh';
     default:
       return 'shika taka person';
   }

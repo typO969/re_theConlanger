@@ -1237,6 +1237,339 @@ public static class WritingSystemEngine
         };
     }
 
+    private static WritingSystemConfig CreateMongolianWritingSystem()
+    {
+        GlyphDefinition Vm(string id, string label, string svgPath, string? initialPath = null, string? medialPath = null, string? finalPath = null, double advanceHeight = 78) =>
+            MakeGlyph(id, label, svgPath, 74, advanceHeight, new AnchorPoint(50, 10), new AnchorPoint(50, 90), initialPath, medialPath, finalPath);
+
+        var aDef = Vm("a", "ᠠ (a)", "M 50 10 L 50 90 M 50 42 L 74 48 L 50 56",
+            initialPath: "M 32 16 C 44 12, 66 20, 50 32 L 50 90 M 50 50 L 74 56 L 50 64",
+            finalPath: "M 50 10 L 50 66 Q 66 86 86 72");
+        var eDef = Vm("e", "ᠡ (e)", "M 50 10 L 50 90 M 50 44 L 72 52 L 50 58",
+            initialPath: "M 50 14 L 50 90 M 50 42 L 74 48 L 50 56",
+            finalPath: "M 50 10 L 50 68 Q 34 86 18 72");
+        var iDef = Vm("i", "ᠢ (i)", "M 50 10 L 50 90 M 50 32 C 74 36, 74 62, 50 66",
+            initialPath: "M 34 16 L 50 28 L 50 90 M 50 42 L 74 50 L 50 58",
+            finalPath: "M 50 10 L 50 54 C 76 58, 76 80, 50 86 L 26 78");
+        var oDef = Vm("o", "ᠣ (o/u)", "M 50 10 L 50 34 C 78 38, 78 72, 50 74 L 50 90",
+            initialPath: "M 32 16 L 50 30 C 78 34, 78 68, 50 70 L 50 90",
+            finalPath: "M 50 10 L 50 44 C 78 48, 78 78, 50 80 Q 62 92 84 82");
+        var oeDef = Vm("ö", "ᠥ (ö/ü)", "M 50 10 L 50 30 C 78 34, 78 66, 50 68 L 50 90 M 50 68 L 76 76 L 50 82",
+            initialPath: "M 32 16 L 50 28 C 78 32, 78 64, 50 66 L 50 90 M 50 66 L 76 74",
+            finalPath: "M 50 10 L 50 42 C 78 46, 78 74, 50 76 L 24 84");
+        var nDef = Vm("n", "ᠨ (n)", "M 50 10 L 50 90 M 50 42 L 72 48 L 50 54 M 24 44 A 4 4 0 1 0 32 44 A 4 4 0 1 0 24 44",
+            finalPath: "M 50 10 L 50 62 Q 68 84 86 70");
+        var ngDef = Vm("ng", "ᠩ (ng)", "M 50 10 L 50 90 M 50 36 L 72 42 L 50 50 M 50 56 C 72 60, 72 78, 50 82");
+        var bDef = Vm("b", "ᠪ (b/p)", "M 50 10 L 50 28 C 22 32, 22 68, 50 72 L 50 90",
+            finalPath: "M 50 10 L 50 44 C 24 48, 24 78, 50 80 L 76 76");
+        var pDef = Vm("p", "ᠫ (p)", "M 50 10 L 50 28 C 22 32, 22 68, 50 72 L 50 90 M 20 26 L 34 32");
+        var khDef = Vm("kh", "ᠬ (kh/q)", "M 50 10 L 50 30 L 74 38 L 50 48 L 74 58 L 50 68 L 50 90 M 22 36 A 4 4 0 1 0 30 36 A 4 4 0 1 0 22 36");
+        var ghDef = Vm("gh", "ᠭ (gh)", "M 50 10 L 50 30 L 74 38 L 50 48 L 74 58 L 50 68 L 50 90 M 22 34 A 4 4 0 1 0 30 34 M 22 52 A 4 4 0 1 0 30 52");
+        var gDef = Vm("g", "ᠺ (k/g)", "M 50 10 L 50 28 C 22 32, 22 58, 50 62 L 50 90 M 50 44 L 74 52");
+        var mDef = Vm("m", "ᠮ (m)", "M 50 10 L 50 34 L 22 46 L 50 58 L 50 90 M 50 46 L 74 54",
+            finalPath: "M 50 10 L 50 44 L 24 54 L 50 66 Q 68 88 86 72");
+        var lDef = Vm("l", "ᠯ (l)", "M 50 10 L 50 44 L 76 34 L 50 64 L 50 90",
+            finalPath: "M 50 10 L 50 50 L 78 38 L 50 72 Q 70 90 86 76");
+        var sDef = Vm("s", "ᠰ (s)", "M 50 10 L 50 28 L 76 36 L 56 54 L 76 62 L 50 70 L 50 90");
+        var shDef = Vm("sh", "ᠱ (sh)", "M 50 10 L 50 28 L 76 36 L 56 54 L 76 62 L 50 70 L 50 90 M 22 36 A 4 4 0 1 0 30 36 M 22 54 A 4 4 0 1 0 30 54");
+        var tDef = Vm("t", "ᠲ (t/d)", "M 50 10 L 50 34 L 26 26 L 26 58 L 50 50 L 50 90 M 50 44 L 74 52");
+        var dDef = Vm("d", "ᠳ (d)", "M 50 10 L 50 34 C 24 38, 24 62, 50 66 L 50 90 M 50 48 L 76 54");
+        var chDef = Vm("ch", "ᠴ (ch)", "M 50 10 L 50 32 L 26 42 L 74 42 L 50 56 L 50 90");
+        var jDef = Vm("j", "ᠵ (j)", "M 50 10 L 50 32 L 76 48 L 50 64 L 50 90");
+        var yDef = Vm("y", "ᠶ (y)", "M 50 10 L 50 34 L 24 52 L 50 62 L 50 90");
+        var rDef = Vm("r", "ᠷ (r)", "M 50 10 L 50 36 L 76 46 L 50 54 L 30 66 L 50 72 L 50 90");
+        var wDef = Vm("w", "ᠸ (w)", "M 50 10 L 50 32 L 74 44 L 56 64 L 50 64 L 50 90");
+        var tsDef = Vm("ts", "ᠼ (ts)", "M 50 10 L 50 30 L 24 44 L 76 44 L 50 60 L 72 72 L 50 90");
+        var lhDef = Vm("lh", "ᡀ (lh)", "M 50 10 L 50 38 L 76 28 L 50 56 L 76 66 L 50 74 L 50 90");
+
+        var g = new Dictionary<string, GlyphDefinition>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["a"] = aDef, ["e"] = eDef, ["i"] = iDef, ["o"] = oDef, ["u"] = oDef, ["ö"] = oeDef, ["ü"] = oeDef,
+            ["aa"] = aDef, ["ee"] = eDef, ["ii"] = iDef, ["oo"] = oDef, ["uu"] = oDef, ["öö"] = oeDef, ["üü"] = oeDef,
+            ["ā"] = aDef, ["ē"] = eDef, ["ī"] = iDef, ["ō"] = oDef, ["ū"] = oDef, ["ɵ"] = oeDef, ["ʊ"] = oDef,
+            ["n"] = nDef, ["ng"] = ngDef, ["b"] = bDef, ["p"] = pDef, ["kh"] = khDef, ["q"] = khDef, ["gh"] = ghDef, ["x"] = khDef,
+            ["k"] = gDef, ["g"] = gDef, ["m"] = mDef, ["l"] = lDef, ["s"] = sDef, ["sh"] = shDef, ["t"] = tDef, ["d"] = dDef,
+            ["ch"] = chDef, ["j"] = jDef, ["y"] = yDef, ["r"] = rDef, ["w"] = wDef, ["ts"] = tsDef, ["dz"] = tsDef, ["lh"] = lhDef,
+            ["-"] = Vm("-", "-", "M 50 10 L 50 90", advanceHeight: 42),
+            ["ᠠ"] = aDef, ["ᠡ"] = eDef, ["ᠢ"] = iDef, ["ᠣ"] = oDef, ["ᠤ"] = oDef, ["ᠥ"] = oeDef, ["ᠦ"] = oeDef, ["ᠧ"] = eDef,
+            ["ᠨ"] = nDef, ["ᠩ"] = ngDef, ["ᠪ"] = bDef, ["ᠫ"] = pDef, ["ᠬ"] = khDef, ["ᠭ"] = ghDef,
+            ["ᠮ"] = mDef, ["ᠯ"] = lDef, ["ᠰ"] = sDef, ["ᠱ"] = shDef, ["ᠲ"] = tDef, ["ᠳ"] = dDef,
+            ["ᠴ"] = chDef, ["ᠵ"] = jDef, ["ᠶ"] = yDef, ["ᠷ"] = rDef, ["ᠸ"] = wDef, ["ᠺ"] = gDef, ["ᠼ"] = tsDef, ["ᡀ"] = lhDef,
+            ["а"] = aDef, ["э"] = eDef, ["и"] = iDef, ["о"] = oDef, ["у"] = oDef, ["ө"] = oeDef, ["ү"] = oeDef,
+            ["н"] = nDef, ["б"] = bDef, ["п"] = pDef, ["х"] = khDef, ["г"] = ghDef, ["к"] = gDef,
+            ["м"] = mDef, ["л"] = lDef, ["с"] = sDef, ["ш"] = shDef, ["т"] = tDef, ["д"] = dDef,
+            ["ч"] = chDef, ["ж"] = jDef, ["й"] = yDef, ["р"] = rDef, ["в"] = wDef, ["ц"] = tsDef, ["з"] = tsDef, ["я"] = aDef, ["е"] = eDef, ["ё"] = oDef, ["ю"] = oDef
+        };
+
+        return new WritingSystemConfig
+        {
+            Name = "Traditional Vertical Mongolian (ᠮᠣᠩᠭᠣᠯ ᠪᠢᠴᠢᠭ)",
+            FlowDirection = FlowDirection.TTB_LTR,
+            CursiveBonding = true,
+            ContextualVariants = true,
+            GlyphScale = 0.72,
+            LetterSpacing = 0,
+            LineSpacing = 84,
+            WrapLimit = 360,
+            Glyphs = g,
+            FeaturicRules = new()
+            {
+                new() { Id = "mongolian-suul", Name = "Final Spine Sweep (Suul)", TargetGlyphId = "*", ContextPosition = "final", AppendSvgPath = "M 50 84 Q 70 96 86 78", Enabled = true }
+            }
+        };
+    }
+
+    private static WritingSystemConfig CreateEgyptianWritingSystem()
+    {
+        GlyphDefinition Hg(string id, string label, string svgPath, double adv = 78) =>
+            MakeGlyph(id, label, svgPath, adv, 84, new AnchorPoint(12, 52), new AnchorPoint(88, 52));
+
+        var aleph = Hg("'", "𓄿 (ꜣ Vulture)", "M 54 22 C 66 20, 72 30, 58 34 C 66 48, 56 68, 38 74 M 50 48 L 28 66 M 48 74 L 66 74");
+        var reed = Hg("i", "𓇋 (j Reed)", "M 42 78 L 42 20 C 58 18, 62 42, 42 46 M 32 78 L 54 78");
+        var ayin = Hg("aa", "𓂝 (ꜥ Forearm)", "M 22 48 L 56 58 L 76 58 M 76 58 C 82 54, 82 64, 72 64 M 22 48 L 28 36 L 34 48");
+        var chick = Hg("w", "𓅱 (w Quail Chick)", "M 60 28 C 72 28, 72 42, 58 42 C 64 56, 48 68, 34 62 L 26 68 M 48 66 L 46 78 M 58 64 L 62 78");
+        var foot = Hg("b", "𓃀 (b Foot)", "M 44 20 L 44 62 L 22 72 L 72 72 L 72 64 L 54 60 L 54 20 Z");
+        var stool = Hg("p", "𓊪 (p Stool)", "M 24 30 L 76 30 L 76 72 L 24 72 Z M 36 42 L 64 42 M 36 58 L 64 58");
+        var viper = Hg("f", "𓆑 (f Horned Viper)", "M 22 64 C 36 48, 54 74, 76 56 M 72 52 L 68 38 M 78 52 L 82 38");
+        var owl = Hg("m", "𓅓 (m Owl)", "M 36 28 C 36 18, 62 18, 62 28 C 66 52, 58 72, 40 74 M 38 30 A 3 3 0 1 0 44 30 M 54 30 A 3 3 0 1 0 60 30 M 46 74 L 46 80 M 54 74 L 54 80");
+        var water = Hg("n", "𓈖 (n Water Ripple)", "M 18 54 L 30 42 L 42 54 L 54 42 L 66 54 L 78 42 L 84 48");
+        var mouth = Hg("r", "𓂋 (r Mouth)", "M 20 50 Q 50 30 80 50 Q 50 70 20 50 Z");
+        var shelter = Hg("h", "𓉔 (h Reed Shelter)", "M 28 74 L 28 24 L 72 24 L 72 56 L 44 56 L 44 74");
+        var flax = Hg("hh", "𓎛 (ḥ Twisted Flax)", "M 50 18 C 34 26, 66 38, 50 48 C 34 58, 66 70, 50 78 C 38 78, 38 66, 50 64");
+        var placenta = Hg("kh", "𓐍 (ḫ Sieve)", "M 50 22 A 26 26 0 1 0 50 74 A 26 26 0 1 0 50 22 M 26 38 L 74 38 M 24 48 L 76 48 M 26 58 L 74 58");
+        var belly = Hg("xh", "𓄡 (ẖ Belly/Tail)", "M 24 42 C 42 26, 64 26, 74 44 C 78 58, 66 72, 48 64 M 24 42 L 18 68");
+        var cloth = Hg("s", "𓋴 (s Folded Cloth)", "M 38 76 L 38 24 C 38 14, 62 14, 62 28 L 62 56 L 38 56");
+        var bolt = Hg("z", "𓊃 (z Door Bolt)", "M 18 50 L 82 50 M 36 40 L 36 60 M 64 40 L 64 60");
+        var pool = Hg("sh", "𓈙 (š Pool)", "M 20 36 L 80 36 L 80 64 L 20 64 Z M 28 46 L 72 46 M 28 54 L 72 54");
+        var hill = Hg("q", "𓈎 (q Hill Slope)", "M 22 70 L 74 70 L 74 26 C 54 32, 36 48, 22 70 Z");
+        var basket = Hg("k", "𓎡 (k Basket w/ Handle)", "M 28 44 L 74 44 C 74 72, 28 72, 28 44 Z M 28 50 C 16 48, 16 62, 28 60");
+        var stand = Hg("g", "𓎼 (g Jar Stand)", "M 26 28 L 74 28 L 66 74 L 34 74 Z M 42 54 L 58 54");
+        var loaf = Hg("t", "𓏏 (t Bread Loaf)", "M 22 64 C 22 32, 78 32, 78 64 Z");
+        var tether = Hg("th", "𓍿 (ṯ Tethering Rope)", "M 24 50 C 32 34, 68 34, 76 50 M 34 40 L 34 70 M 66 40 L 66 70 M 22 50 A 4 4 0 1 0 22 51 M 78 50 A 4 4 0 1 0 78 51");
+        var hand = Hg("d", "𓂧 (d Hand)", "M 20 56 L 64 56 C 78 56, 78 44, 64 44 L 40 44 L 34 32 L 24 44");
+        var cobra = Hg("dj", "𓆓 (ḏ Cobra)", "M 32 76 L 68 76 C 58 64, 48 56, 56 34 C 60 22, 44 18, 40 28 C 36 38, 48 48, 44 76");
+
+        var ankh = Hg("ankh", "𓋹 (ꜥnḫ Life)", "M 50 42 C 36 42, 36 18, 50 18 C 64 18, 64 42, 50 42 M 50 42 L 50 82 M 28 48 L 72 48");
+        var nefer = Hg("nfr", "𓄤 (nfr Good/Beauty)", "M 50 18 L 50 54 M 36 30 L 64 30 M 36 40 L 64 40 M 50 54 C 30 56, 30 82, 50 82 C 70 82, 70 56, 50 54");
+        var house = Hg("pr", "𓉐 (pr House)", "M 24 24 L 76 24 L 76 74 L 58 74 M 42 74 L 24 74 L 24 24");
+        var sun = Hg("ra", "𓇳 (rꜥ Sun Disk)", "M 50 22 A 28 28 0 1 0 50 78 A 28 28 0 1 0 50 22 M 46 50 A 4 4 0 1 0 54 50 A 4 4 0 1 0 46 50");
+        var god = Hg("ntr", "𓊹 (nṯr God/Standard)", "M 36 20 L 36 80 M 36 22 L 72 22 L 72 42 L 36 42 M 36 30 L 66 30");
+        var eye = Hg("ir", "𓁹 (jr Eye)", "M 18 50 Q 50 28 82 50 Q 50 72 18 50 Z M 44 50 A 6 6 0 1 0 56 50 A 6 6 0 1 0 44 50");
+        var waters = Hg("mw", "𓈗 (mw Waters)", "M 18 34 L 30 24 L 42 34 L 54 24 L 66 34 L 78 24 M 18 52 L 30 42 L 42 52 L 54 42 L 66 52 L 78 42 M 18 70 L 30 60 L 42 70 L 54 60 L 66 70 L 78 60");
+        var swallow = Hg("wr", "𓅨 (wr Great)", "M 24 58 L 54 46 C 68 38, 72 22, 58 24 C 48 26, 46 40, 32 48 L 18 52 M 44 54 L 42 74 M 54 52 L 58 74");
+        var town = Hg("kmt", "𓊖 (kmt Town)", "M 50 22 A 28 28 0 1 0 50 78 A 28 28 0 1 0 50 22 M 30 30 L 70 70 M 70 30 L 30 70");
+
+        var g = new Dictionary<string, GlyphDefinition>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["'"] = aleph, ["3"] = aleph, ["ʔ"] = aleph, ["ꜣ"] = aleph, ["a"] = aleph, ["ā"] = aleph,
+            ["i"] = reed, ["j"] = reed, ["y"] = reed, ["ī"] = reed,
+            ["aa"] = ayin, ["ʕ"] = ayin, ["ꜥ"] = ayin,
+            ["w"] = chick, ["u"] = chick, ["ū"] = chick, ["o"] = chick,
+            ["b"] = foot, ["p"] = stool, ["f"] = viper, ["m"] = owl, ["n"] = water, ["r"] = mouth,
+            ["h"] = shelter, ["hh"] = flax, ["ħ"] = flax, ["kh"] = placenta, ["x"] = placenta, ["ḫ"] = placenta,
+            ["xh"] = belly, ["ç"] = belly, ["ẖ"] = belly,
+            ["s"] = cloth, ["z"] = bolt, ["sh"] = pool, ["ʃ"] = pool, ["š"] = pool,
+            ["q"] = hill, ["k"] = basket, ["g"] = stand,
+            ["t"] = loaf, ["e"] = loaf, ["th"] = tether, ["tj"] = tether, ["c"] = tether, ["ṯ"] = tether,
+            ["d"] = hand, ["dj"] = cobra, ["ɟ"] = cobra, ["ḏ"] = cobra,
+            ["-"] = Hg("-", "-", "M 28 50 L 72 50", 44),
+            ["ankh"] = ankh, ["☥"] = ankh, ["nfr"] = nefer, ["pr"] = house, ["ra"] = sun, ["ntr"] = god, ["ir"] = eye, ["mw"] = waters, ["wr"] = swallow, ["kmt"] = town,
+            ["𓄿"] = aleph, ["𓇋"] = reed, ["𓂝"] = ayin, ["𓅱"] = chick, ["𓃀"] = foot, ["𓊪"] = stool, ["𓆑"] = viper,
+            ["𓅓"] = owl, ["𓈖"] = water, ["𓂋"] = mouth, ["𓉔"] = shelter, ["𓎛"] = flax, ["𓐍"] = placenta, ["𓄡"] = belly,
+            ["𓋴"] = cloth, ["𓊃"] = bolt, ["𓈙"] = pool, ["𓈎"] = hill, ["𓎡"] = basket, ["𓎼"] = stand, ["𓏏"] = loaf,
+            ["𓍿"] = tether, ["𓂧"] = hand, ["𓆓"] = cobra,
+            ["𓋹"] = ankh, ["𓄤"] = nefer, ["𓉐"] = house, ["𓇳"] = sun, ["𓊹"] = god, ["𓁹"] = eye, ["𓈗"] = waters, ["𓅨"] = swallow, ["𓊖"] = town, ["𓆎"] = town,
+            ["𓀀"] = Hg("𓀀", "𓀀 (Man det.)", "M 50 22 A 8 8 0 1 0 50 38 A 8 8 0 1 0 50 22 M 46 38 L 46 60 L 30 76 L 56 76 L 56 58"),
+            ["𓊮"] = Hg("𓊮", "𓊮 (Fire det.)", "M 26 72 L 74 72 M 50 72 C 36 52, 46 34, 52 22 C 62 38, 66 54, 50 72"),
+            ["𓇯"] = Hg("𓇯", "𓇯 (Sky det.)", "M 20 32 L 80 32 L 72 44 L 28 44 Z M 22 44 L 22 56 M 78 44 L 78 56"),
+            ["𓏤"] = Hg("𓏤", "𓏤 (One stroke)", "M 50 24 L 50 76", 40)
+        };
+
+        return new WritingSystemConfig
+        {
+            Name = "Egyptian Hieroglyphs (𓂋𓈖 𓆎𓅓𓏏𓊖)",
+            FlowDirection = FlowDirection.LTR,
+            CursiveBonding = false,
+            ContextualVariants = false,
+            GlyphScale = 0.72,
+            LetterSpacing = 6,
+            LineSpacing = 90,
+            WrapLimit = 680,
+            Glyphs = g,
+            FeaturicRules = new()
+            {
+                new() { Id = "egyptian-cartouche", Name = "Royal Cartouche Frame (Initial)", TargetGlyphId = "*", ContextPosition = "initial", AppendSvgPath = "M 14 14 L 88 14 M 14 86 L 88 86 M 14 14 C 4 30, 4 70, 14 86", Enabled = false }
+            }
+        };
+    }
+
+    private static WritingSystemConfig CreateCopticWritingSystem()
+    {
+        GlyphDefinition Cp(string id, string label, string svgPath, double advanceWidth = 74) =>
+            MakeGlyph(id, label, svgPath, advanceWidth, 82, new AnchorPoint(14, 52), new AnchorPoint(86, 52));
+
+        var g = new Dictionary<string, GlyphDefinition>(StringComparer.OrdinalIgnoreCase);
+        void AddCopt(string[] keys, string label, string svgPath, double adv = 74)
+        {
+            var def = Cp(keys[0], label, svgPath, adv);
+            foreach (var k in keys)
+            {
+                g[k] = def;
+                g[k.ToLowerInvariant()] = def;
+            }
+        }
+
+        AddCopt(["a", "Ⲁ", "ⲁ"], "Ⲁ/ⲁ (Alpha)", "M 26 74 L 50 22 L 74 74 M 34 54 L 66 54");
+        AddCopt(["b", "v", "Ⲃ", "ⲃ"], "Ⲃ/ⲃ (Vida)", "M 30 22 L 30 74 M 30 22 L 56 22 C 70 22, 70 46, 54 46 L 30 46 C 72 46, 72 74, 54 74 L 30 74");
+        AddCopt(["g", "Ⲅ", "ⲅ"], "Ⲅ/ⲅ (Gamma)", "M 32 74 L 32 24 L 72 24 L 72 34");
+        AddCopt(["d", "Ⲇ", "ⲇ"], "Ⲇ/ⲇ (Dalda)", "M 26 74 L 50 22 L 74 74 Z M 20 74 L 80 74");
+        AddCopt(["e", "Ⲉ", "ⲉ"], "Ⲉ/ⲉ (Eie)", "M 68 28 C 28 18, 28 78, 68 68 M 28 48 L 62 48");
+        AddCopt(["z", "Ⲍ", "ⲍ"], "Ⲍ/ⲍ (Zeta)", "M 26 24 L 72 24 L 26 74 L 74 74");
+        AddCopt(["ē", "ee", "Ⲏ", "ⲏ"], "Ⲏ/ⲏ (Hate)", "M 28 22 L 28 74 M 70 22 L 70 74 M 28 48 L 70 48");
+        AddCopt(["th", "Ⲑ", "ⲑ"], "Ⲑ/ⲑ (Thethe)", "M 50 22 C 74 22, 74 74, 50 74 C 26 74, 26 22, 50 22 M 24 48 L 76 48");
+        AddCopt(["i", "y", "Ⲓ", "ⲓ"], "Ⲓ/ⲓ (Iauda)", "M 50 22 L 50 74 M 38 22 L 62 22 M 38 74 L 62 74", 52);
+        AddCopt(["k", "Ⲕ", "ⲕ"], "Ⲕ/ⲕ (Kapa)", "M 30 22 L 30 74 M 68 22 L 32 48 L 70 74");
+        AddCopt(["l", "Ⲗ", "ⲗ"], "Ⲗ/ⲗ (Laula)", "M 26 74 L 50 22 L 74 74 M 20 74 L 34 74");
+        AddCopt(["m", "Ⲙ", "ⲙ"], "Ⲙ/ⲙ (Mi)", "M 24 74 L 24 24 C 34 52, 66 52, 76 24 L 76 74");
+        AddCopt(["n", "Ⲛ", "ⲛ"], "Ⲛ/ⲛ (Ni)", "M 28 74 L 28 24 L 72 74 L 72 24");
+        AddCopt(["ks", "Ⲝ", "ⲝ"], "Ⲝ/ⲝ (Ksi)", "M 30 24 L 70 24 M 26 48 L 74 48 M 30 74 L 70 74 M 50 24 L 50 74");
+        AddCopt(["o", "Ⲟ", "ⲟ"], "Ⲟ/ⲟ (O)", "M 50 24 C 74 24, 74 74, 50 74 C 26 74, 26 24, 50 24");
+        AddCopt(["p", "Ⲡ", "ⲡ"], "Ⲡ/ⲡ (Pi)", "M 28 74 L 28 24 L 72 24 L 72 74");
+        AddCopt(["r", "Ⲣ", "ⲣ"], "Ⲣ/ⲣ (Ro)", "M 32 74 L 32 24 L 58 24 C 74 24, 74 52, 56 52 L 32 52");
+        AddCopt(["s", "Ⲥ", "ⲥ"], "Ⲥ/ⲥ (Sima)", "M 68 28 C 28 18, 28 78, 68 68");
+        AddCopt(["t", "Ⲧ", "ⲧ"], "Ⲧ/ⲧ (Tau)", "M 24 24 L 76 24 M 50 24 L 50 74");
+        AddCopt(["u", "w", "Ⲩ", "ⲩ"], "Ⲩ/ⲩ (Ua)", "M 26 24 L 50 52 L 74 24 M 50 52 L 50 76");
+        AddCopt(["ph", "Ⲫ", "ⲫ"], "Ⲫ/ⲫ (Phi)", "M 50 18 L 50 80 M 50 32 C 74 32, 74 64, 50 64 C 26 64, 26 32, 50 32");
+        AddCopt(["kh", "x", "Ⲭ", "ⲭ"], "Ⲭ/ⲭ (Khi)", "M 28 24 L 72 74 M 72 24 L 28 74");
+        AddCopt(["ps", "Ⲯ", "ⲯ"], "Ⲯ/ⲯ (Psi)", "M 50 20 L 50 76 M 24 30 C 24 58, 76 58, 76 30");
+        AddCopt(["ō", "oo", "Ⲱ", "ⲱ"], "Ⲱ/ⲱ (Ou)", "M 24 28 L 24 62 C 24 74, 48 74, 50 50 C 52 74, 76 74, 76 62 L 76 28");
+        AddCopt(["sh", "ʃ", "Ϣ", "ϣ"], "Ϣ/ϣ (Shai)", "M 24 28 L 24 64 L 76 64 L 76 28 M 50 28 L 50 64 M 50 64 L 50 80");
+        AddCopt(["f", "Ϥ", "ϥ"], "Ϥ/ϥ (Fai)", "M 48 20 C 32 28, 32 52, 52 54 L 74 54 M 52 40 L 52 78");
+        AddCopt(["hh", "ⳉ", "Ϧ", "ϧ"], "Ϧ/ϧ (Khai)", "M 28 26 L 28 62 C 28 76, 68 76, 68 58 C 68 42, 42 42, 42 54 M 22 40 L 42 40");
+        AddCopt(["h", "Ϩ", "ϩ"], "Ϩ/ϩ (Hori)", "M 32 22 L 32 74 M 32 48 C 52 38, 70 46, 70 74");
+        AddCopt(["j", "tʃ", "Ϫ", "ϫ"], "Ϫ/ϫ (Janja)", "M 26 42 L 66 24 L 46 50 L 72 50 C 72 74, 34 74, 32 58");
+        AddCopt(["c", "ch", "Ϭ", "ϭ"], "Ϭ/ϭ (Chima)", "M 54 22 C 30 22, 28 74, 56 74 C 74 74, 74 52, 54 52 L 40 52");
+        AddCopt(["ti", "ϯ", "Ϯ"], "Ϯ/ϯ (Ti)", "M 24 24 L 76 24 M 50 24 L 50 76 M 40 52 L 60 52");
+        AddCopt(["ə", "'", "ʔ"], "' (ə)", "M 48 18 C 54 24, 52 32, 46 36", 40);
+        AddCopt(["-"], "-", "M 28 50 L 72 50", 44);
+        g["̀"] = Cp("̀", "̀", "M 34 16 L 66 16", 24);
+
+        return new WritingSystemConfig
+        {
+            Name = "Coptic Alphabet (Ⲙⲉⲧⲣⲉⲙⲛ̀ⲭⲏⲙⲓ)",
+            FlowDirection = FlowDirection.LTR,
+            CursiveBonding = false,
+            ContextualVariants = false,
+            GlyphScale = 0.70,
+            LetterSpacing = 4,
+            LineSpacing = 86,
+            WrapLimit = 680,
+            Glyphs = g,
+            FeaturicRules = new()
+            {
+                new() { Id = "coptic-supralinear", Name = "Syllabic Supralinear Stroke", TargetGlyphId = "*", ContextPosition = "initial", AppendSvgPath = "M 28 12 L 72 12", Enabled = false }
+            }
+        };
+    }
+
+    private static WritingSystemConfig CreateNavajoWritingSystem()
+    {
+        GlyphDefinition Nv(string id, string label, string svgPath, double advanceWidth = 72) =>
+            MakeGlyph(id, label, svgPath, advanceWidth, 82, new AnchorPoint(14, 52), new AnchorPoint(86, 52));
+
+        var g = CreateLatinPrintGlyphs();
+        var glottal = Nv("ʼ", "ʼ (glottal)", "M 48 16 C 56 22, 54 34, 44 40", 36);
+        var barredL = Nv("ł", "ł (voiceless lateral)", "M 46 18 L 46 74 L 60 74 M 28 52 L 66 38", 58);
+        var tl = Nv("tł", "tł", "M 34 22 L 34 74 M 22 36 L 46 36 M 60 18 L 60 74 L 74 74 M 48 52 L 80 38", 80);
+        var tlej = Nv("tłʼ", "tłʼ", "M 28 22 L 28 74 M 18 36 L 38 36 M 52 18 L 52 74 L 66 74 M 42 52 L 72 38 M 80 18 C 86 24, 84 34, 76 38", 84);
+        var ch = Nv("ch", "ch", "M 48 40 C 26 32, 22 68, 48 64 M 56 20 L 56 74 M 56 48 C 68 38, 78 44, 78 74", 80);
+        var chej = Nv("chʼ", "chʼ", "M 44 40 C 24 32, 20 68, 44 64 M 52 20 L 52 74 M 52 48 C 64 38, 72 44, 72 74 M 80 18 C 86 24, 84 34, 76 38", 84);
+        var ts = Nv("ts", "ts", "M 34 22 L 34 74 M 22 36 L 46 36 M 74 42 C 52 34, 52 50, 66 54 C 80 58, 76 74, 52 68", 78);
+        var tsej = Nv("tsʼ", "tsʼ", "M 28 22 L 28 74 M 18 36 L 38 36 M 68 42 C 48 34, 48 50, 60 54 C 72 58, 70 74, 48 68 M 80 18 C 86 24, 84 34, 76 38", 84);
+        var tej = Nv("tʼ", "tʼ", "M 40 22 L 40 74 M 24 36 L 56 36 M 72 18 C 78 24, 76 34, 68 38", 74);
+        var kej = Nv("kʼ", "kʼ", "M 32 18 L 32 74 M 62 36 L 34 54 L 64 74 M 76 18 C 82 24, 80 34, 72 38", 76);
+        var gh = Nv("gh", "gh", "M 44 42 C 26 36, 26 68, 46 64 L 46 78 C 46 86, 26 86, 24 76 M 56 20 L 56 74 M 56 48 C 68 38, 78 44, 78 74", 82);
+        var zh = Nv("zh", "zh", "M 22 40 L 48 40 L 22 72 L 48 72 M 58 20 L 58 74 M 58 48 C 70 38, 80 44, 80 74", 82);
+        var kw = Nv("kw", "kw", "M 24 20 L 24 74 M 46 38 L 26 54 L 48 74 M 52 40 L 60 74 L 68 50 L 76 74 L 84 40", 86);
+        var hw = Nv("hw", "hw", "M 24 20 L 24 74 M 24 48 C 36 38, 46 44, 46 74 M 52 40 L 60 74 L 68 50 L 76 74 L 84 40", 86);
+
+        g["ʼ"] = glottal;
+        g["'"] = glottal;
+        g["ʔ"] = glottal;
+        g["ł"] = barredL;
+        g["ɬ"] = barredL;
+        g["tł"] = tl;
+        g["tɬ"] = tl;
+        g["tłʼ"] = tlej;
+        g["tɬʼ"] = tlej;
+        g["tɬʰ"] = tl;
+        g["ch"] = ch;
+        g["chʼ"] = chej;
+        g["tʃ"] = ch;
+        g["tʃʰ"] = ch;
+        g["tʃʼ"] = chej;
+        g["ts"] = ts;
+        g["tsʰ"] = ts;
+        g["tsʼ"] = tsej;
+        g["tʼ"] = tej;
+        g["kʼ"] = kej;
+        g["gh"] = gh;
+        g["ɣ"] = gh;
+        g["zh"] = zh;
+        g["ʒ"] = zh;
+        g["kw"] = kw;
+        g["kʷ"] = kw;
+        g["hw"] = hw;
+        g["dl"] = Nv("dl", "dl", "M 48 20 L 48 74 M 48 44 C 24 38, 24 72, 48 68 M 66 20 L 66 74", 76);
+        g["dz"] = Nv("dz", "dz", "M 44 20 L 44 74 M 44 44 C 22 38, 22 72, 44 68 M 54 40 L 80 40 L 54 72 L 80 72", 82);
+
+        string aPath = g["a"].SvgPath;
+        string ePath = g["e"].SvgPath;
+        string iPath = g["i"].SvgPath;
+        string oPath = g["o"].SvgPath;
+        const string acute = " M 46 28 L 58 14";
+        const string ogonek = " M 54 74 C 50 84, 62 88, 66 80";
+
+        g["á"] = Nv("á", "á (high tone)", $"{aPath}{acute}", 66);
+        g["é"] = Nv("é", "é (high tone)", $"{ePath}{acute}", 66);
+        g["í"] = Nv("í", "í (high tone)", $"{iPath}{acute}", 48);
+        g["ó"] = Nv("ó", "ó (high tone)", $"{oPath}{acute}", 66);
+        g["ą"] = Nv("ą", "ą (nasal)", $"{aPath}{ogonek}", 66);
+        g["ę"] = Nv("ę", "ę (nasal)", $"{ePath}{ogonek}", 66);
+        g["į"] = Nv("į", "į (nasal)", $"{iPath}{ogonek}", 48);
+        g["ǫ"] = Nv("ǫ", "ǫ (nasal)", $"{oPath}{ogonek}", 66);
+        g["ą́"] = Nv("ą́", "ą́ (nasal high)", $"{aPath}{acute}{ogonek}", 66);
+        g["ę́"] = Nv("ę́", "ę́ (nasal high)", $"{ePath}{acute}{ogonek}", 66);
+        g["į́"] = Nv("į́", "į́ (nasal high)", $"{iPath}{acute}{ogonek}", 48);
+        g["ǫ́"] = Nv("ǫ́", "ǫ́ (nasal high)", $"{oPath}{acute}{ogonek}", 66);
+        g["ã"] = g["ą"];
+        g["ẽ"] = g["ę"];
+        g["ĩ"] = g["į"];
+        g["õ"] = g["ǫ"];
+        g["aa"] = g["a"];
+        g["ee"] = g["e"];
+        g["ii"] = g["i"];
+        g["oo"] = g["o"];
+        g["ąą"] = g["ą"];
+        g["ęę"] = g["ę"];
+        g["įį"] = g["į"];
+        g["ǫǫ"] = g["ǫ"];
+
+        return new WritingSystemConfig
+        {
+            Name = "Diné Bizaad Orthography (Navajo)",
+            FlowDirection = FlowDirection.LTR,
+            CursiveBonding = false,
+            ContextualVariants = false,
+            GlyphScale = 0.68,
+            LetterSpacing = 4,
+            LineSpacing = 84,
+            WrapLimit = 680,
+            Glyphs = g,
+            FeaturicRules = new()
+        };
+    }
+
     public static WritingSystemConfig CreateForLanguage(string? langId) => (langId?.ToLowerInvariant()) switch
     {
         "english" => new WritingSystemConfig
@@ -1273,6 +1606,10 @@ public static class WritingSystemEngine
         "welsh" => CreateWelshWritingSystem(),
         "aramaic" => CreateAramaicWritingSystem(),
         "cherokee" => CreateCherokeeWritingSystem(),
+        "mongolian" => CreateMongolianWritingSystem(),
+        "egyptian" => CreateEgyptianWritingSystem(),
+        "coptic" => CreateCopticWritingSystem(),
+        "navajo" => CreateNavajoWritingSystem(),
         _ => CreateDefaultConfig()
     };
 
@@ -1297,6 +1634,10 @@ public static class WritingSystemEngine
         "welsh" => "mae ci bach a cath fawr yn y tŷ",
         "aramaic" => "malka rabba katav sefra bayta",
         "cherokee" => "ᏣᎳᎩ ᎠᎹ ᎩᎵ ᏪᏌ",
+        "mongolian" => "ᠮᠣᠩᠭᠣᠯ khümüün noqai usun gal ger",
+        "egyptian" => "𓉐 𓄤 𓊹 𓇳 𓈗 𓋹",
+        "coptic" => "ⲡⲓ ⲣⲱⲙⲓ ⲛⲁⲩ ⲙⲱⲟⲩ ϧⲉⲛ ⲏⲓ",
+        "navajo" => "diné bizaad tó hooghan shash yáʼátʼééh",
         _ => "shika taka person"
     };
 

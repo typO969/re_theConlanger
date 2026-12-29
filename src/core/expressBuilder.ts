@@ -37,7 +37,11 @@ export type ExpressScriptLook =
   | 'KoreanHangul'
   | 'WelshInsular'
   | 'AramaicAbjad'
-  | 'CherokeeSyllabary';
+  | 'CherokeeSyllabary'
+  | 'MongolianVertical'
+  | 'EgyptianHieroglyphs'
+  | 'CopticAlphabet'
+  | 'NavajoOrthography';
 
 export interface ExpressLanguageRecipe {
   name: string;
@@ -227,6 +231,14 @@ function buildWritingSystemForLook(look: ExpressScriptLook): WritingSystemConfig
       return createLanguageWritingSystem('aramaic');
     case 'CherokeeSyllabary':
       return createLanguageWritingSystem('cherokee');
+    case 'MongolianVertical':
+      return createLanguageWritingSystem('mongolian');
+    case 'EgyptianHieroglyphs':
+      return createLanguageWritingSystem('egyptian');
+    case 'CopticAlphabet':
+      return createLanguageWritingSystem('coptic');
+    case 'NavajoOrthography':
+      return createLanguageWritingSystem('navajo');
     default:
       return createLanguageWritingSystem('english');
   }

@@ -110,6 +110,7 @@ public static class IpaAudioPlayer
         ["g"] = new(250, 1350, 2200, PhoneManner.Stop, true, 1450, 1150, 0.06, LocusF2: 1350),
         ["ɠ"] = new(230, 1350, 2150, PhoneManner.Stop, true, 1250, 1000, 0.04, IsImplosive: true, LocusF2: 1350),
         ["q"] = new(320, 1050, 2100, PhoneManner.Stop, false, 1100, 1050, 0.10, LocusF2: 1080),
+        ["ɢ"] = new(265, 1050, 2050, PhoneManner.Stop, true, 1050, 950, 0.06, LocusF2: 1080),
         ["ʔ"] = new(360, 1300, 2300, PhoneManner.Stop, false, 1050, 1000, 0.05),
 
         // Clicks
@@ -128,6 +129,7 @@ public static class IpaAudioPlayer
         ["dʑ"] = new(280, 2100, 2950, PhoneManner.Affricate, true, 2800, 1500, 0.11, LocusF2: 2050),
         ["ʈʂ"] = new(340, 1750, 2450, PhoneManner.Affricate, false, 2100, 1400, 0.15, LocusF2: 1680),
         ["ɖʐ"] = new(290, 1750, 2450, PhoneManner.Affricate, true, 2000, 1300, 0.10, LocusF2: 1680),
+        ["tɬ"] = new(330, 1600, 2550, PhoneManner.Affricate, false, 2700, 1700, 0.15, LocusF2: 1720),
         ["pf"] = new(340, 1120, 2300, PhoneManner.Affricate, false, 2850, 2400, 0.13, LocusF2: 880),
 
         // Fricatives
@@ -159,7 +161,7 @@ public static class IpaAudioPlayer
 
     private static readonly HashSet<string> MultiCharAffricates = new(StringComparer.Ordinal)
     {
-        "tʃ", "dʒ", "ts", "dz", "tɕ", "dʑ", "ʈʂ", "ɖʐ", "pf"
+        "tʃ", "dʒ", "ts", "dz", "tɕ", "dʑ", "ʈʂ", "ɖʐ", "tɬ", "pf"
     };
 
     private sealed class Resonator

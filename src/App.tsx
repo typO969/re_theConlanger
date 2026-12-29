@@ -1736,7 +1736,7 @@ export const App: React.FC = () => {
             {helpModal === 'about' && (
               <div className="space-y-2 text-xs leading-relaxed">
                 <p className="font-semibold text-slate-900 dark:text-slate-100">
-                  the.Conlanger Studio v2.1.0 — Unified Schema v{projectState.SchemaVersion}
+                  the.Conlanger Studio v2.2.0 — Unified Schema v{projectState.SchemaVersion}
                 </p>
                 <p>
                   End-to-end constructed language workbench uniting phonology, syllable phonotactics, inflected &amp; derivational morphology, syntax, orthography, OpenType script shaping, diachronic evolution, and formant IPA speech synthesis.

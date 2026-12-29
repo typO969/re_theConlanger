@@ -41,6 +41,10 @@ function inferPresetIdFromOutputState(state: LanguageProjectState): string {
   if (wsName.includes('coelbren') || wsName.includes('welsh') || wsName.includes('cymraeg')) return 'welsh';
   if (wsName.includes('estrangelo') || wsName.includes('aramaic') || wsName.includes('ܐܪܡܝܐ')) return 'aramaic';
   if (wsName.includes('cherokee') || wsName.includes('ᏣᎳᎩ')) return 'cherokee';
+  if (wsName.includes('mongol') || wsName.includes('ᠮᠣᠩᠭᠣᠯ')) return 'mongolian';
+  if (wsName.includes('hieroglyph') || wsName.includes('egyptian') || wsName.includes('𓂋𓈖')) return 'egyptian';
+  if (wsName.includes('coptic') || wsName.includes('ⲙⲉⲧⲣⲉⲙ')) return 'coptic';
+  if (wsName.includes('navajo') || wsName.includes('diné')) return 'navajo';
   return 'default';
 }
 

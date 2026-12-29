@@ -675,12 +675,13 @@ public sealed class LanguageEngineTests
 		Assert.Contains(diachronicPresets, p => p.Id == "pie-to-ancient-greek" && p.SampleProtoForms?.Count > 0);
 
 		var topPresets = ProjectFactory.GetTop10Presets();
-		Assert.Equal(19, topPresets.Count);
+		Assert.Equal(23, topPresets.Count);
 
 		foreach (var id in new[]
 		{
 			"latin", "old-english", "ancient-greek", "proto-indo-european",
-			"korean", "welsh", "aramaic", "cherokee"
+			"korean", "welsh", "aramaic", "cherokee",
+			"mongolian", "egyptian", "coptic", "navajo"
 		})
 		{
 			var project = ProjectFactory.CreatePresetProject(id);
@@ -709,7 +710,11 @@ public sealed class LanguageEngineTests
 			ExpressScriptLook.KoreanHangul,
 			ExpressScriptLook.WelshInsular,
 			ExpressScriptLook.AramaicAbjad,
-			ExpressScriptLook.CherokeeSyllabary
+			ExpressScriptLook.CherokeeSyllabary,
+			ExpressScriptLook.MongolianVertical,
+			ExpressScriptLook.EgyptianHieroglyphs,
+			ExpressScriptLook.CopticAlphabet,
+			ExpressScriptLook.NavajoOrthography
 		})
 		{
 			var built = ExpressLanguageBuilder.BuildFromRecipe(new ExpressLanguageRecipe

@@ -103,13 +103,15 @@ public sealed class WritingSystemTests
 		var zeroFallbackIds = new HashSet<string>(StringComparer.Ordinal)
 		{
 			"latin", "old-english", "ancient-greek",
-			"korean", "welsh", "aramaic", "cherokee"
+			"korean", "welsh", "aramaic", "cherokee",
+			"mongolian", "egyptian", "coptic", "navajo"
 		};
 
 		foreach (var id in new[]
 		{
 			"latin", "old-english", "ancient-greek", "proto-indo-european",
-			"korean", "welsh", "aramaic", "cherokee"
+			"korean", "welsh", "aramaic", "cherokee",
+			"mongolian", "egyptian", "coptic", "navajo"
 		})
 		{
 			var prj = ProjectFactory.CreatePresetProject(id);
@@ -135,6 +137,10 @@ public sealed class WritingSystemTests
 		Assert.Equal(FlowDirection.LTR, ProjectFactory.CreatePresetProject("korean").WritingSystem.FlowDirection);
 		Assert.Equal(FlowDirection.LTR, ProjectFactory.CreatePresetProject("welsh").WritingSystem.FlowDirection);
 		Assert.Equal(FlowDirection.LTR, ProjectFactory.CreatePresetProject("cherokee").WritingSystem.FlowDirection);
+		Assert.Equal(FlowDirection.TTB_LTR, ProjectFactory.CreatePresetProject("mongolian").WritingSystem.FlowDirection);
+		Assert.Equal(FlowDirection.LTR, ProjectFactory.CreatePresetProject("egyptian").WritingSystem.FlowDirection);
+		Assert.Equal(FlowDirection.LTR, ProjectFactory.CreatePresetProject("coptic").WritingSystem.FlowDirection);
+		Assert.Equal(FlowDirection.LTR, ProjectFactory.CreatePresetProject("navajo").WritingSystem.FlowDirection);
 	}
 }
 

@@ -143,6 +143,10 @@
                                         <ComboBoxItem Content="Coelbren &amp; Insular Celtic (LTR)" Tag="WelshInsular" />
                                         <ComboBoxItem Content="Estrangelo Aramaic Abjad (RTL)" Tag="AramaicAbjad" />
                                         <ComboBoxItem Content="Cherokee Sequoyah Syllabary (LTR)" Tag="CherokeeSyllabary" />
+                                        <ComboBoxItem Content="Traditional Vertical Mongolian Spine (TTB-LTR)" Tag="MongolianVertical" />
+                                        <ComboBoxItem Content="Egyptian Hieroglyphs &amp; Determinatives (LTR)" Tag="EgyptianHieroglyphs" />
+                                        <ComboBoxItem Content="Coptic Alphabet (LTR)" Tag="CopticAlphabet" />
+                                        <ComboBoxItem Content="Diné Bizaad / Navajo Orthography (LTR)" Tag="NavajoOrthography" />
                                         <ComboBoxItem Content="Arabic Flowing Ligatures (RTL)" Tag="ArabicCalligraphy" />
                                         <ComboBoxItem Content="Angular Blackletter / Runic Crest (LTR)" Tag="RunicAngular" />
                                         <ComboBoxItem Content="Vertical Top-to-Bottom Brush Script" Tag="VerticalBrush" />

@@ -22,10 +22,11 @@ public static class PhonologyEngine
     private static readonly HashSet<string> KnownVowels = new(StringComparer.Ordinal)
     {
         "a", "e", "i", "o", "u", "ə", "ɛ", "ɔ", "æ", "ø", "œ", "y", "ɨ", "ɯ", "ʌ", "ɑ", "ɒ", "ɐ", "ɤ", "ɪ", "ʊ",
+        "ɵ", "ɵː", "ʊː", "ã", "ãː", "ẽ", "ẽː", "ĩ", "ĩː", "õ", "õː",
         "ɚ", "ɝː", "aː", "eː", "iː", "oː", "uː", "ɑː", "ɔː", "eɪ", "oʊ", "aɪ", "aʊ", "ɔɪ"
     };
 
-    private static readonly HashSet<char> VowelBaseChars = new("aeiouɑɔɛɪʊyøœæəɨʌɒɐɯɤɚɝ");
+    private static readonly HashSet<char> VowelBaseChars = new("aeiouɑɔɛɪʊyøœæəɨʌɒɐɯɤɚɝɵãẽĩõ");
 
     private static readonly HashSet<string> SibilantSymbols = new(StringComparer.Ordinal)
     {

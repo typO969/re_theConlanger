@@ -80,6 +80,7 @@ const IPA_SPECS: Record<string, FormantSpec> = {
   g: { f1: 250, f2: 1350, f3: 2200, manner: 'stop', voiced: true, noiseFreq: 1450, noiseBw: 1150, noiseAmp: 0.06, locusF2: 1350 },
   ɠ: { f1: 230, f2: 1350, f3: 2150, manner: 'stop', voiced: true, noiseFreq: 1250, noiseBw: 1000, noiseAmp: 0.04, isImplosive: true, locusF2: 1350 },
   q: { f1: 320, f2: 1050, f3: 2100, manner: 'stop', voiced: false, noiseFreq: 1100, noiseBw: 1050, noiseAmp: 0.10, locusF2: 1080 },
+  ɢ: { f1: 265, f2: 1050, f3: 2050, manner: 'stop', voiced: true, noiseFreq: 1050, noiseBw: 950, noiseAmp: 0.06, locusF2: 1080 },
   ʔ: { f1: 360, f2: 1300, f3: 2300, manner: 'stop', voiced: false, noiseFreq: 1050, noiseBw: 1000, noiseAmp: 0.05 },
 
   // Clicks
@@ -98,6 +99,7 @@ const IPA_SPECS: Record<string, FormantSpec> = {
   dʑ: { f1: 280, f2: 2100, f3: 2950, manner: 'affricate', voiced: true, noiseFreq: 2800, noiseBw: 1500, noiseAmp: 0.11, locusF2: 2050 },
   ʈʂ: { f1: 340, f2: 1750, f3: 2450, manner: 'affricate', voiced: false, noiseFreq: 2100, noiseBw: 1400, noiseAmp: 0.15, locusF2: 1680 },
   ɖʐ: { f1: 290, f2: 1750, f3: 2450, manner: 'affricate', voiced: true, noiseFreq: 2000, noiseBw: 1300, noiseAmp: 0.10, locusF2: 1680 },
+  tɬ: { f1: 330, f2: 1600, f3: 2550, manner: 'affricate', voiced: false, noiseFreq: 2700, noiseBw: 1700, noiseAmp: 0.15, locusF2: 1720 },
   pf: { f1: 340, f2: 1120, f3: 2300, manner: 'affricate', voiced: false, noiseFreq: 2850, noiseBw: 2400, noiseAmp: 0.13, locusF2: 880 },
 
   // Fricatives
@@ -127,7 +129,7 @@ const IPA_SPECS: Record<string, FormantSpec> = {
   h: { f1: 500, f2: 1500, f3: 2500, manner: 'fricative', voiced: false, noiseFreq: 1450, noiseBw: 1550, noiseAmp: 0.13 },
 };
 
-const MULTI_CHAR_AFFRICATES = new Set(['tʃ', 'dʒ', 'ts', 'dz', 'tɕ', 'dʑ', 'ʈʂ', 'ɖʐ', 'pf']);
+const MULTI_CHAR_AFFRICATES = new Set(['tʃ', 'dʒ', 'ts', 'dz', 'tɕ', 'dʑ', 'ʈʂ', 'ɖʐ', 'tɬ', 'pf']);
 
 const CHAO_LEVELS: Record<string, number> = {
   '˩': 1,
