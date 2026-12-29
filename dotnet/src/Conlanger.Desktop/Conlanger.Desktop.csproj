@@ -15,7 +15,7 @@
     <PackageProjectUrl>https://github.com/typO969/re_theConlanger</PackageProjectUrl>
     <Product>re_theConlanger</Product>
     <Company>969 Studios</Company>
-    <Version>2.2.0</Version>
+    <Version>2.2.1</Version>
   </PropertyGroup>
   <ItemGroup>
     <None Remove="assets\conlanger-icon-v1.ico" />
